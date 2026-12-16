@@ -66,3 +66,16 @@ test('dados também ficam no IndexedDB e voltam se o localStorage sumir', async 
   await page.reload()
   await expect.poll(async () => (await salvo(page)).tasks?.map((t: { title: string }) => t.title)).toEqual(['Tarefa guardada no IndexedDB'])
 })
+
+test('rotina agendada roda sozinha e o resultado abre na tela Rotinas', async ({ page }) => {
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('kairotec:data')!)
+    const agora = new Date(Date.now() - 60000), hora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
+    d.settings.rotinas = { faxina: { on: true, dia: -1, hora } }
+    localStorage.setItem('kairotec:data', JSON.stringify(d))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Ver' }).click({ timeout: 15000 })
+  await expect(page.getByText('Base limpinha')).toBeVisible()
+  expect((await salvo(page)).settings.rotinas.faxina.ultimo).toBeTruthy()
+})

@@ -19,6 +19,7 @@ import { Tour } from './components/Tour'
 import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeShortcut } from './lib/native'
 import { play, setSoundOn } from './lib/sound'
 import { morningBrief } from './lib/dia'
+import { makeRoutines, markReady, slotDue } from './lib/rotinas'
 import { speak } from './lib/speech'
 import { Lock } from './components/Lock'
 import { Evening } from './components/Evening'
@@ -106,6 +107,28 @@ function Shell() {
   useReminders(data)
   const { toast, replaceAll, setSettings } = useStore()
   const live = useRef(data); live.current = data
+  // rotinas agendadas: confere a cada minuto (e ao abrir) se alguma passou do horário
+  const storeApi = useStore()
+  const apiRef = useRef(storeApi); apiRef.current = storeApi
+  useEffect(() => {
+    const ir = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (NAV.some(n => n.id === v)) setView(v) }
+    window.addEventListener('kairotec:ir', ir)
+    const tick = () => {
+      const d = live.current, ag = d.settings.rotinas ?? {}
+      const due = Object.entries(ag).map(([id, a]) => [id, slotDue(a)] as const).filter(([, k]) => k)
+      if (!due.length) return
+      setSettings({ rotinas: { ...ag, ...Object.fromEntries(due.map(([id, k]) => [id, { ...ag[id], ultimo: k! }])) } })
+      const rs = makeRoutines(apiRef.current)
+      for (const [id] of due) {
+        const r = rs.find(x => x.id === id); if (!r) continue
+        const res = r.run(live.current); markReady(id)
+        toast(`${r.icon} ${r.name}: pronto`, { label: 'Ver', run: () => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'rotinas' })) })
+        notify(`${r.name} (Kairotec)`, res.text.split('\n').find(l => l.trim()) ?? 'Pronto', `rotina-${id}`)
+      }
+    }
+    const t = setTimeout(tick, 8000), i = setInterval(tick, 60000)
+    return () => { clearTimeout(t); clearInterval(i); window.removeEventListener('kairotec:ir', ir) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [locked, setLocked] = useState(() => !!data.settings.pinHash)
   // trava de novo depois de 5 min em segundo plano
   useEffect(() => { let hid = 0; const v = () => { if (document.hidden) hid = Date.now(); else if (live.current.settings.pinHash && hid && Date.now() - hid > 5 * 60000) setLocked(true) }
