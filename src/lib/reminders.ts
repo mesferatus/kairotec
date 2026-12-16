@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { eventsOn } from './recur'
 import { useEffect } from 'react'
-import type { Data } from './types'
+import type { Data, RotinaAgenda } from './types'
 import { iso, toMin } from './date'
 
 /** Notificação com botões de ação (Feito / Adiar 1h) quando o navegador permite; senão, simples. */
@@ -59,7 +59,7 @@ export async function scheduleNative(list: Lembrete[]) {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     if ((await LocalNotifications.requestPermissions()).display !== 'granted') return
     const future = list.filter(l => !l.done && new Date(l.at).getTime() > Date.now() + 5000)
-    const pending = (await LocalNotifications.getPending()).notifications.map(n => n.id)
+    const pending = (await LocalNotifications.getPending()).notifications.filter(n => !n.extra?.rotina).map(n => n.id)
     const want = future.map(l => nid(l.id)), drop = pending.filter(id => !want.includes(id))
     if (drop.length) await LocalNotifications.cancel({ notifications: drop.map(id => ({ id })) })
     const add = future.filter(l => !pending.includes(nid(l.id)))
@@ -73,4 +73,25 @@ export function useKaiReminders(data: Data, fire: (l: Lembrete) => void) {
     tick(); const i = setInterval(tick, 15000); return () => clearInterval(i)
   }, [data.lembretes, fire])
   useEffect(() => { scheduleNative(data.lembretes ?? []) }, [data.lembretes])
+}
+
+/**
+ * Rotinas agendadas no app Android: agenda uma notificação do sistema no dia e hora de cada rotina, que chega
+ * mesmo com o app fechado. Ao tocar, o app abre e roda a rotina (o agendador pega o horário que passou).
+ */
+export async function scheduleRoutinesNative(rotinas: Record<string, RotinaAgenda>, nomes: Record<string, string>) {
+  try {
+    if (!Capacitor.isNativePlatform()) return
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    const ligadas = Object.entries(rotinas).filter(([id, a]) => a.on && nomes[id] && /^\d{1,2}:\d{2}$/.test(a.hora))
+    const antigas = (await LocalNotifications.getPending()).notifications.filter(n => n.extra?.rotina)
+    if (antigas.length) await LocalNotifications.cancel({ notifications: antigas.map(n => ({ id: n.id })) })
+    if (!ligadas.length || (await LocalNotifications.requestPermissions()).display !== 'granted') return
+    await LocalNotifications.schedule({ notifications: ligadas.map(([id, a]) => {
+      const [hour, minute] = a.hora.split(':').map(Number)
+      // no Capacitor, weekday 1 = domingo … 7 = sábado
+      return { id: nid('rotina:' + id), title: `⚡ ${nomes[id]}`, body: 'Toque para a Kai rodar agora', extra: { rotina: id },
+        schedule: { on: a.dia === -1 ? { hour, minute } : { weekday: a.dia + 1, hour, minute }, allowWhileIdle: true } }
+    }) })
+  } catch { /* sem plugin (navegador) */ }
 }

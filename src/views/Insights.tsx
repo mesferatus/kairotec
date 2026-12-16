@@ -25,7 +25,7 @@ export default function Insights() {
       <Seg value={days} onChange={setDays} options={[{ v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
       <button className="btn sm ghost" style={{ marginLeft: 8 }} title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button></div>
     <div className="ins">
-      <div className="kpis ins-k">
+      <div className="kpis ins-k" tabIndex={0} aria-label="Indicadores">
         {[
           { l: 'Entregas', v: r.done, s: 'concluídas no período', d: dl(r.done, prev.done) },
           { l: 'No prazo', v: r.onTimeRate, suf: '%', s: r.onTimeRate === null ? 'sem prazos no período' : 'das que tinham prazo', c: r.onTimeRate !== null && r.onTimeRate < 70 ? 'var(--warn)' : 'var(--ok)', d: dl(r.onTimeRate, prev.onTimeRate) },

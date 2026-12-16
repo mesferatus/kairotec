@@ -12,8 +12,9 @@ let ultimo = ''
 /** Guarda um erro. Repetições seguidas do mesmo erro viram uma linha só. */
 export function logErro(onde: string, e: unknown) {
   const m = (e instanceof Error ? (e.stack || e.message) : typeof e === 'string' ? e : (() => { try { return JSON.stringify(e) } catch { return String(e) } })()).slice(0, 800)
-  if (`${onde}|${m}` === ultimo) return
-  ultimo = `${onde}|${m}`
+  const chave = `${onde}|${m.split('\n')[0]}`
+  if (chave === ultimo) return
+  ultimo = chave
   try { localStorage.setItem(K, JSON.stringify([...lerErros(), { t: new Date().toISOString(), m, onde }].slice(-MAX))) } catch { /* sem espaço */ }
 }
 

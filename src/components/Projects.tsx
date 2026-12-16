@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
-import { applyTemplate, PROJ_TEMPLATES, type ProjTemplate } from '../lib/projetos'
+import { compartilharProjeto, linkProjeto, pararProjeto } from '../lib/shareprojeto'
+import { canShareLive } from '../lib/sharelist'
+import { confirmar } from './Dialogo'
+import { logErro } from '../lib/diag'
+import { applyTemplate, modeloDoProjeto, PROJ_TEMPLATES, type ProjTemplate } from '../lib/projetos'
 import { useEditors } from './editors'
 import { Btn, DoneToggle, Empty, Icon, spring } from './ui'
 import { fmt, today } from '../lib/date'
@@ -23,10 +27,12 @@ export async function openLink(url: string, toast: (m: string) => void) {
 
 /** Gestão de entregas por projeto (ideia do OpenProject, bem mais simples): marcos, pastas/arquivos e entregas. */
 export function Projects({ filter }: { filter?: string }) {
-  const { data, upsertProject, upsertTask, toast, replaceAll } = useStore()
+  const { data, upsertProject, upsertTask, toast, replaceAll, setSettings } = useStore()
+  const meus = data.settings.modelosProjeto ?? []
   const [tpl, setTpl] = useState(false)
   const fromTpl = (t: ProjTemplate) => { replaceAll(applyTemplate(data, t, today(), uid)); setTpl(false); toast(`${t.icon} Projeto “${t.name}” criado com ${t.tasks.length} tarefas encadeadas`) }
-  const tplMenu = tpl && <div className="tpl-proj">{PROJ_TEMPLATES.map(t => <button key={t.id} onClick={() => fromTpl(t)}><span>{t.icon}</span><b>{t.name}</b><small>{t.tasks.length} tarefas</small></button>)}</div>
+  const tplMenu = tpl && <div className="tpl-proj">{[...meus, ...PROJ_TEMPLATES].map(t => <div key={t.id} className="tpl-proj-i"><button onClick={() => fromTpl(t)}><span>{t.icon}</span><b>{t.name}</b><small>{t.tasks.length} tarefas{t.meu ? ' · seu' : ''}</small></button>
+    {t.meu && <button className="btn ghost sm icon" aria-label={`Apagar o modelo ${t.name}`} onClick={() => setSettings({ modelosProjeto: meus.filter(x => x.id !== t.id) })}>✕</button>}</div>)}</div>
   const { editTask } = useEditors()
   const [open, setOpen] = useState<string | null>(data.projects[0]?.id ?? null)
   const list = data.projects.filter(p => !filter || filter === 'all' || p.id === filter)
@@ -87,6 +93,8 @@ export function Projects({ filter }: { filter?: string }) {
                 <span className="mono muted" style={{ fontSize: 12, color: t.status !== 'done' && t.due && t.due < today() ? 'var(--bad)' : undefined }}>{t.due ? fmt(t.due) : '—'}</span>
               </div>)}
             <button className="db-new" onClick={() => editTask({ projectId: p.id, due: today(), start: today() })}>+ Nova entrega neste projeto</button>
+            <CompartilharProjeto p={p} />
+            <button className="db-new" onClick={() => { const m = modeloDoProjeto(data, p, uid()); if (!m.tasks.length) { toast('Crie algumas entregas antes de salvar como modelo'); return } setSettings({ modelosProjeto: [...meus.filter(x => x.name !== m.name), m] }); toast(`⭐ Modelo “${p.name}” salvo com ${m.tasks.length} tarefas`) }}>⭐ Salvar como modelo</button>
           </div>
         </motion.div>}</AnimatePresence>
       </motion.div>
@@ -114,4 +122,22 @@ function AddRow({ placeholder, withDate, onAdd }: { placeholder: string; withDat
     {withDate && <input type="date" className="input prj-adate" value={d} onChange={e => setD(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} />}
     <Btn variant="sm" onClick={go} disabled={!t.trim()}><Icon n="plus" s={13} /></Btn>
   </div>
+}
+
+/** Compartilhar o andamento do projeto por link (só leitura). Precisa da sincronização ligada. */
+function CompartilharProjeto({ p }: { p: Project }) {
+  const { data, upsertProject, toast } = useStore()
+  const link = (id: string) => linkProjeto(location.origin + location.pathname, id)
+  const copiar = (id: string) => navigator.clipboard.writeText(link(id)).then(() => toast('🔗 Link copiado · quem abrir vê o andamento, sem poder mudar nada'), () => toast(link(id)))
+  if (p.shareId) return <div className="row wrap" style={{ gap: 6, margin: '6px 0' }}>
+    <span className="chip">🟢 Compartilhado (só leitura)</span>
+    <button type="button" className="btn ghost sm" onClick={() => copiar(p.shareId!)}>Copiar link</button>
+    <button type="button" className="btn ghost sm" onClick={async () => { if (!await confirmar('Parar de compartilhar? O link deixa de funcionar.', { ok: 'Parar' })) return; pararProjeto(p.shareId!); upsertProject({ id: p.id, shareId: undefined }); toast('Link desativado') }}>Parar</button>
+  </div>
+  return <button className="db-new" onClick={async () => {
+    if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar aparelhos para compartilhar'); return }
+    if (!await confirmar(`Quem tiver o link vai ver o nome, a descrição, as entregas (título, status e prazo) e os marcos de “${p.name}”. Notas e anexos não vão.`, { ok: 'Compartilhar' })) return
+    try { const id = await compartilharProjeto(data, p, data.settings.userName?.split(' ')[0]); upsertProject({ id: p.id, shareId: id }); copiar(id) }
+    catch (e) { logErro('compartilhar projeto', e); toast(`Não deu: ${e instanceof Error ? e.message : e}`) }
+  }}>🔗 Compartilhar andamento (só leitura)</button>
 }

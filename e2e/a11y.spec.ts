@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 // (botão sem nome, campo sem rótulo, contraste ruim…) nas telas principais e em todos os temas.
 const inicial = (theme: string) => ({ version: 1, updatedAt: '2026-01-01T00:00:00Z', projects: [{ id: 'p1', name: 'Projeto E2E', color: '#e6a87c' }],
   tasks: [{ id: 't1', title: 'Tarefa de exemplo', status: 'todo', priority: 'alta', tags: [], createdAt: '2026-01-01', projectId: 'p1' }], events: [], notes: [],
-  settings: { theme, userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true } })
+  settings: { theme, userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999' } })
 
 const abrir = async (page: Page, theme = 'cafe') => {
   await page.addInitScript(d => { localStorage.setItem('kairotec:data', JSON.stringify(d)); sessionStorage.setItem('kairotec:splash', '1') }, inicial(theme))

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NOVIDADES } from '../lib/novidades'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { THEMES } from '../views/Settings'
@@ -15,7 +16,7 @@ export function Onboarding() {
   const [proj, setProj] = useState('')
   const [fresh, setFresh] = useState(true)
   if (data.settings.onboarded) return null
-  const finish = () => { if (fresh) startFresh(true); setSettings({ onboarded: true, userName: name.trim() }) }
+  const finish = () => { if (fresh) startFresh(true); setSettings({ onboarded: true, userName: name.trim(), novidadesVistas: NOVIDADES[0].id }) }
   const steps = [
     <div key="0" className="ob-step">
       <motion.div initial={{ scale: .6, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={spring}><Logo size={84} /></motion.div>

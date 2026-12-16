@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 // Começa com um usuário que já passou pela boas-vindas, sem dados, para os testes não dependerem do exemplo.
 const inicial = { version: 1, updatedAt: '2026-01-01T00:00:00Z', projects: [{ id: 'p1', name: 'Projeto E2E', color: '#e6a87c' }], tasks: [], events: [], notes: [],
-  settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true } }
+  settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999' } }
 
 let erros: string[] = []
 test.beforeEach(async ({ page }) => {

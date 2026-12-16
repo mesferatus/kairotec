@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore } from '../lib/store'
+import { useStore, uid } from '../lib/store'
 import { Btn, Icon, Empty, spring, Modal } from '../components/ui'
 import { COVERS, ICONS, coverBg } from '../lib/art'
 import { TEMPLATES } from '../lib/blocks'
@@ -62,7 +62,7 @@ function Comments({ note, save }: { note: Note; save: (p: Partial<Note>) => void
 }
 
 export default function Notes() {
-  const { data, upsertNote, removeNote, restoreNote, purgeNote, toast, replaceAll } = useStore()
+  const { data, upsertNote, removeNote, restoreNote, purgeNote, toast, replaceAll, setSettings } = useStore()
   const [sel, setSel] = useState<string | undefined>(() => takeNote() ?? data.notes.find(n => n.pinned)?.id ?? data.notes.find(n => !n.parentId)?.id)
   const [q, setQ] = useState('')
   const [listOpen, setListOpen] = useState(true)
@@ -242,7 +242,11 @@ export default function Notes() {
     <div className="neditor">
       <AnimatePresence>{picker === 'tpl' && <motion.div className="tpl-grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Modelos</h2><Btn variant="ghost icon" onClick={() => { setPicker(null); if (!note) setListOpen(true) }} aria-label="Fechar"><Icon n="x" /></Btn></div>
-        <div className="tpls">{TEMPLATES.map((t, i) => <motion.button key={t.id} className="tpl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .04 }} whileHover={{ y: -3 }}
+        <div className="tpls">{(data.settings.modelosNota ?? []).map(t => <div key={t.id} className="tpl tpl-meu">
+          <button className="tpl-b" onClick={() => { create({ title: t.name, icon: t.icon, cover: t.cover, body: t.body, doc: t.doc }); toast('Página criada a partir do seu modelo') }}>
+            <span className="tpl-c" style={{ background: coverBg(t.cover) }} /><span className="tpl-n">{t.icon} {t.name} <small className="muted">· seu</small></span></button>
+          <button className="btn ghost sm icon tpl-x" aria-label={`Apagar o modelo ${t.name}`} onClick={() => setSettings({ modelosNota: (data.settings.modelosNota ?? []).filter(x => x.id !== t.id) })}>✕</button>
+        </div>)}{TEMPLATES.map((t, i) => <motion.button key={t.id} className="tpl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .04 }} whileHover={{ y: -3 }}
           onClick={() => { create({ title: t.name, icon: t.icon, cover: t.cover, body: t.body }); toast('Página criada a partir do modelo') }}>
           <span className="tpl-c" style={{ background: coverBg(t.cover) }} /><span className="tpl-n">{t.icon} {t.name}</span></motion.button>)}</div>
       </motion.div>}</AnimatePresence>
@@ -273,6 +277,7 @@ export default function Notes() {
                     🕘 {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} <span className="muted" style={{ fontSize: 12 }}>· {v.body.split(/\s+/).filter(Boolean).length} palavras</span></button>)}
                 </> : picker === 'menu' ? <>
                   <button onClick={() => { duplicate(note); setPicker(null) }}>⧉ Duplicar</button>
+                  <button onClick={() => { const m = { id: uid(), name: note.title || 'Meu modelo', icon: note.icon ?? '⭐', cover: note.cover, body: note.body, doc: note.doc }; setSettings({ modelosNota: [...(data.settings.modelosNota ?? []).filter(x => x.name !== m.name), m] }); setPicker(null); toast('⭐ Salva como modelo · aparece em Modelos') }}>⭐ Salvar como modelo</button>
                   <button onClick={() => setPicker('move')}>↪ Mover para…</button>
                   <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
                   <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>

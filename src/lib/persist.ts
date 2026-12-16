@@ -61,6 +61,7 @@ function writeIdb(json: string): Promise<boolean> {
  * Quando o localStorage enche, a cópia velha dele só é apagada depois que o IndexedDB confirmou a nova.
  */
 export async function saveData(d: Data, store: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): Promise<SaveResult> {
+  if (apagado) return { local: false, idb: false, full: false }
   const json = JSON.stringify(d)
   let local = true, full = false
   try { store.setItem(KEY, json); store.removeItem(IDB_ONLY) } catch (e) { local = false; full = isQuotaError(e) }
@@ -73,7 +74,9 @@ export async function saveData(d: Data, store: Pick<Storage, 'setItem' | 'remove
 }
 
 /** apaga todos os dados locais (Ajustes → Resetar app) */
+let apagado = false
 export async function clearData() {
+  apagado = true // nada mais é gravado até recarregar
   ls.del(KEY); ls.del(IDB_ONLY)
   try { await kvDel(IDB_KEY) } catch { /* nada a apagar */ }
 }

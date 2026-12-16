@@ -10,7 +10,7 @@ import type { Data, Task, CalEvent, Note, Project, Settings } from './types'
 import { iso, addDays, parse } from './date'
 import { nextDate } from './recur'
 import { syncAll, loadHandles, type SyncState } from './sync'
-import { pullSync, pushSync, syncConnected } from './cloudsync'
+import { mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
 import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
@@ -160,17 +160,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { loadHandles().then(h => setSync({ cloudName: h.cloud?.name, excelName: h.excel?.name })) }, [])
 
-  const saveWarned = useRef(false)
-  useEffect(() => {
-    if (!ready) return
-    saveData(data).then(r => {
+  // grava no aparelho no máximo a cada 300 ms (digitar numa nota não regrava tudo a cada tecla);
+  // ao sair, minimizar ou fechar, grava na hora o que estiver pendente
+  const saveWarned = useRef(false), pendingSave = useRef<Data | null>(null), saveT = useRef<number | undefined>(undefined)
+  const flushSave = () => {
+    clearTimeout(saveT.current); saveT.current = undefined
+    const d = pendingSave.current; if (!d) return
+    pendingSave.current = null
+    saveData(d).then(r => {
       if (saveWarned.current) return
       if (r.error) { saveWarned.current = true; toast(`⚠️ ${r.error}. Baixe um backup em Ajustes para não perder nada.`) }
       else if (!r.local && r.full) { saveWarned.current = true; toast('💾 Seus dados passaram do limite rápido do navegador e agora ficam no armazenamento interno. Nada foi perdido.') }
     })
-    document.documentElement.dataset.theme = data.settings.theme
-    aplicarTema(document.documentElement, data.settings.theme, data.settings.temaProprio)
-    document.documentElement.style.setProperty('--doodle', DOODLES[data.settings.theme] ?? 'none')
+  }
+  useEffect(() => {
+    const now = () => flushSave(), hid = () => { if (document.visibilityState === 'hidden') flushSave() }
+    window.addEventListener('pagehide', now); window.addEventListener('beforeunload', now); document.addEventListener('visibilitychange', hid)
+    return () => { window.removeEventListener('pagehide', now); window.removeEventListener('beforeunload', now); document.removeEventListener('visibilitychange', hid) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // tema: só quando muda (não a cada edição)
+  const theme = data.settings.theme, temaProprio = data.settings.temaProprio
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    aplicarTema(document.documentElement, theme, temaProprio)
+    document.documentElement.style.setProperty('--doodle', DOODLES[theme] ?? 'none')
     // favicon e cor da barra com as cores do tema
     requestAnimationFrame(() => {
       const cs = getComputedStyle(document.documentElement), v = (k: string) => cs.getPropertyValue(k).trim()
@@ -178,11 +192,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]'); if (link) link.href = 'data:image/svg+xml,' + encodeURIComponent(svg)
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', v('--bg'))
     })
+  }, [theme, temaProprio])
+  useEffect(() => {
+    if (!ready) return
+    pendingSave.current = data
+    if (saveT.current === undefined) saveT.current = window.setTimeout(flushSave, 300)
     if (first.current) { first.current = false; return }
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
       setSync({ status: 'saving' })
-      const cloud = skipPush.current ? Promise.resolve() : pushSync(data).then(() => setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined })).catch(e => cloudFail(e))
+      const cloud = skipPush.current ? Promise.resolve() : pushSync(data).then(m => {
+        // outro aparelho tinha enviado algo: fica com a versão juntada (e junta de novo se você editou enquanto isso)
+        if (m) { const n = ref.current === data ? m : mergeData(ref.current, m); skipPush.current = n === m; ref.current = n; setData(n) }
+        setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined })
+      }).catch(e => cloudFail(e))
       skipPush.current = false
       Promise.all([syncAll(data), cloud]).then(([r]) => setSync({ status: r.error ? 'error' : 'saved', lastSaved: new Date().toLocaleTimeString('pt-BR'), error: r.error }))
     }, 1200)

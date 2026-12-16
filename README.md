@@ -35,6 +35,11 @@ Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…0` trocar de aba · `N` nova ta
 - **Desfazer** ao excluir · **boas-vindas** na primeira vez
 - **Celular:** deslize a tarefa → conclui, ← adia 1 dia; calendário com pontinhos; semana em lista
 - **Outlook:** Ajustes → Integrações → importar `.ics`
+- **Anexos** nas tarefas: arquivo, print (`Ctrl+V`) ou arrastar. O arquivo fica no aparelho; a tarefa guarda só a ficha.
+- **Seus modelos:** "Salvar como modelo" numa página ou num projeto; aparecem junto com os modelos prontos.
+- **Projeto compartilhado (só leitura):** no projeto, *Compartilhar andamento* gera um link com entregas, status, prazos e marcos (precisa da sincronização ligada).
+- **Busca com filtros** (`Ctrl+K`): `@projeto`, `#etiqueta`, `tipo:tarefa|evento|pagina|acao`, `status:aberta|fazendo|revisao|feita`, `prio:alta`, `prazo:hoje|semana|atrasada|sem`.
+- **Diagnóstico:** Ajustes → Diagnóstico mostra os erros guardados no aparelho, com botão para copiar.
 - **Lembretes:** notificação 10 min antes dos eventos e resumo das entregas do dia
 
 ## Assistente (IA grátis)
@@ -57,7 +62,7 @@ Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…0` trocar de aba · `N` nova ta
 
 ## Sincronizar PC e celular
 
-Ajustes → **Sincronizar entre aparelhos**: crie um token do GitHub só com permissão *gist* e cole em cada aparelho. Os dados ficam num Gist secreto da sua conta; o app envia ao salvar e busca ao abrir/voltar, juntando mudanças feitas em aparelhos diferentes.
+Ajustes → **Sincronizar entre aparelhos**: crie um token do GitHub só com permissão *gist* e cole em cada aparelho. Os dados ficam num Gist secreto da sua conta; o app envia ao salvar e busca ao abrir/voltar, juntando mudanças feitas em aparelhos diferentes. Antes de enviar, ele confere se outro aparelho mandou algo e junta as duas versões. Se a mesma tarefa, evento ou projeto mudou nos dois, vale a edição mais recente (cada item guarda `editadoEm`). No app de PC, o token e as senhas ficam no cofre do Windows.
 
 ## Insights e foco
 
@@ -66,7 +71,7 @@ Ajustes → **Sincronizar entre aparelhos**: crie um token do GitHub só com per
 
 ## Celular (Android)
 
-Baixe o **Kairotec.apk** em Releases → *Kairotec para Android* (`.github/workflows/android.yml`). O APK é assinado com uma chave de release guardada nos secrets do GitHub (`ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD`), nunca no repositório. Guarde uma cópia da chave: sem ela não dá para publicar atualizações que instalem por cima. O app abre a versão publicada, então se atualiza sozinho. Alternativa sem instalar: abra o link do GitHub Pages no Chrome → ⋮ → *Adicionar à tela inicial*.
+Baixe o **Kairotec.apk** em Releases → *Kairotec para Android* (`.github/workflows/android.yml`). O APK é assinado com uma chave de release guardada nos secrets do GitHub (`ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD`), nunca no repositório. Guarde uma cópia da chave: sem ela não dá para publicar atualizações que instalem por cima. O app abre a versão publicada, então se atualiza sozinho. Se for aberto sem internet na primeira vez, mostra uma tela pedindo conexão (depois funciona offline). Rotinas agendadas viram notificações do Android, que chegam com o app fechado. Alternativa sem instalar: abra o link do GitHub Pages no Chrome → ⋮ → *Adicionar à tela inicial*.
 
 ## Programa para Windows (.exe)
 
@@ -99,8 +104,10 @@ Os dados ficam no aparelho: cópia principal no IndexedDB e cópia rápida no lo
 
 ```bash
 npm run check   # tipos + lint + testes + build (o mesmo que o CI roda)
-npm run e2e     # testes de tela (Playwright) no app compilado
+npm run e2e     # testes de tela (Playwright) no app compilado, incluindo acessibilidade (axe) em todos os temas
 ```
+
+Como as partes se encaixam: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 Próximos passos e plano da IA: veja [ROADMAP.md](ROADMAP.md).
 
@@ -108,9 +115,11 @@ Próximos passos e plano da IA: veja [ROADMAP.md](ROADMAP.md).
 
 ```
 src/
-  lib/       tipos, store (estado + autosave), sync (arquivos), excel (ExcelJS), métricas, datas
-  components ui (botões, modais, animações), gráficos SVG, editores de tarefa/evento
-  views/     Painel, Planner, Agenda, Entregas, Notas, Rotinas, Ajustes
+  lib/        tipos, store (estado + autosave), persist (IndexedDB), cloudsync (Gist), carimbo, segredo, excel, métricas, datas
+  components/ ui, janelas (Dialogo), busca (Palette), editores de tarefa/evento, anexos, mascote Kai
+  views/      Início, Calendário, Entregas, Notas, Kai, Ideias, Bem-estar, Insights, Rotinas, Ajustes
+e2e/          testes de tela (Playwright) e de acessibilidade
+electron/     app de PC (.exe)
 ```
 
 Visual limpo com Figtree. Mobile first (barra de navegação inferior no celular); no PC a tela é fixa e só as listas rolam.

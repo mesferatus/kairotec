@@ -1584,3 +1584,16 @@ html[data-season=carnaval] body::before { background: linear-gradient(90deg, #c3
 }
 .dlg-overlay { z-index: 1000; }
 .dlg { max-width: 440px; }
+.anexos { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--line); border-radius: 12px; outline: none; }
+.anexos:focus-visible { border-color: var(--accent); }
+.anexo { display: flex; align-items: center; gap: 8px; }
+.anexo img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex: none; }
+.anexo-i { width: 40px; text-align: center; font-size: 22px; flex: none; }
+.anexo-n { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--text); cursor: pointer; display: grid; padding: 0; font: inherit; }
+.anexo-n small { color: var(--muted); font-size: 11.5px; }
+.tpl-meu { position: relative; padding: 0; }
+.tpl-meu .tpl-b { all: unset; display: grid; width: 100%; cursor: pointer; }
+.tpl-meu .tpl-x { position: absolute; top: 4px; right: 4px; }
+.tpl-proj-i { display: flex; align-items: center; gap: 4px; }
+.tpl-proj-i > button:first-child { flex: 1; }
+.tpl-proj .btn.icon { padding: 6px; border: 0; background: none; justify-items: center; }

@@ -4,7 +4,7 @@ export type Repeat = 'diaria' | 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem
 
 export interface Milestone { id: string; title: string; date?: string; done?: boolean }
 export interface FileLink { id: string; name: string; url: string; kind: 'pasta' | 'arquivo' | 'link' }
-export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string }
+export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string; /** compartilhado só leitura (id do Gist) */ shareId?: string }
 export interface Task {
   id: string; title: string; projectId?: string; status: Status; priority: Priority
   start?: string; due?: string; doneAt?: string; estimate?: number; tags: string[]; notes?: string
@@ -18,9 +18,12 @@ export interface Task {
   dependeDe?: string[]
   /** quantas vezes o prazo foi empurrado para frente */
   adiamentos?: number
+  /** arquivos e prints guardados neste aparelho (só a ficha vai junto com a tarefa) */
+  anexos?: Anexo[]
   /** hora da última alteração (para a sincronização ficar com a mais recente) */
   editadoEm?: string
 }
+export interface Anexo { id: string; nome: string; tipo: string; tam: number; at: string }
 export interface CalEvent {
   id: string; title: string; date: string; start: string; end: string
   projectId?: string; location?: string; color?: string
@@ -54,8 +57,12 @@ export interface DbSchema { props: Prop[]; view: DbView; sort?: { prop: string; 
 /** quando uma rotina roda sozinha: dia -1 = todo dia, 0..6 = domingo..sábado; ultimo = último horário já rodado */
 /** "Meu tema": 3 cores em #rrggbb */
 export interface TemaProprio { fundo: string; texto: string; destaque: string }
+/** modelo de projeto: tarefas com o dia relativo ao início */
+export interface ModeloProjeto { id: string; name: string; icon: string; color: string; tasks: { title: string; dia: number; horas?: number; prioridade?: Priority }[]; meu?: boolean }
+/** modelo de página feito por você (a partir de uma nota) */
+export interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
-export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio }
+export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string }
 
 export interface Data {
   version: 1

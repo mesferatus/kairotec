@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { ListViewer } from './components/ListViewer'
+import { ProjectViewer } from './components/ProjectViewer'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { DialogoHost } from './components/Dialogo'
 import { capturarErros } from './lib/diag'
@@ -11,11 +12,11 @@ import { capturarErros } from './lib/diag'
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
 capturarErros()
 
-const lista = new URLSearchParams(location.search).get('lista')
+const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{lista ? <ListViewer id={lista} /> : <App />}<DialogoHost /></ErrorBoundary>
+    <ErrorBoundary>{lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 )
 

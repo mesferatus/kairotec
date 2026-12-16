@@ -109,10 +109,19 @@ export async function pullSync(local: Data): Promise<Data | undefined> {
   return local.updatedAt > base ? mergeData(local, remote) : remote
 }
 
-export async function pushSync(d: Data) {
+/**
+ * Envia os dados. Antes confere se outro aparelho enviou algo desde a última vez: se sim, junta as duas
+ * versões (item a item) e envia o resultado, que é devolvido para o app usar. Assim um aparelho nunca
+ * apaga o que o outro mandou.
+ */
+export async function pushSync(d: Data): Promise<Data | undefined> {
   if (!syncConnected()) return
-  await gh(`/gists/${get(K_GIST)}`, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: await pack(d) } } }) })
-  set(K_BASE, d.updatedAt)
+  const base = get(K_BASE) ?? ''
+  const remote = await pullRaw().catch(() => undefined)
+  const out = remote && remote.updatedAt > base && remote.updatedAt !== d.updatedAt ? mergeData(d, remote) : d
+  await gh(`/gists/${get(K_GIST)}`, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: await pack(out) } } }) })
+  set(K_BASE, out.updatedAt)
+  return out === d ? undefined : out
 }
 
 // ---------------- código de pareamento (QR) ----------------
