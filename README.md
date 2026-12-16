@@ -27,7 +27,7 @@ Use **Microsoft Edge** ou **Google Chrome** (necessário para gravar direto em a
 
 **Criação rápida:** botão **+ Novo** (ou tecla `N`). Escreva natural: *"Reunião com fornecedor amanhã 14h #bi"*, *"Entregar dashboard sexta !alta ~4h"*, *"nota: ideias de estoque"* — o app entende data, horário, `#projeto`, `!prioridade` e `~horas`.
 
-Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…7` trocar de aba · `N` nova tarefa.
+Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…0` trocar de aba · `N` nova tarefa · `?` lista todos.
 
 ## Mais
 
@@ -45,7 +45,7 @@ Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…7` trocar de aba · `N` nova ta
 
 ## Atalhos
 
-`Ctrl+K` busca · `N` nova tarefa · `Ctrl+Z` / `Ctrl+Y` desfazer/refazer · `Alt+1…8` telas · no quadro: `Tab` seleciona, `← →` muda de coluna, `Espaço` conclui, `Enter` abre, `F` foco, `Delete` exclui · no .exe: `Ctrl+Alt+K` de qualquer lugar.
+`Ctrl+K` busca · `N` nova tarefa · `Ctrl+Z` / `Ctrl+Y` desfazer/refazer · `Alt+1…0` telas · no quadro: `Tab` seleciona, `← →` muda de coluna, `Espaço` conclui, `Enter` abre, `F` foco, `Delete` exclui · no .exe: `Ctrl+Alt+K` de qualquer lugar.
 
 ## Conexões (Ajustes)
 
@@ -92,7 +92,7 @@ Em **Ajustes → Nuvem & Excel**:
 
 > Se a planilha estiver aberta no Excel, o Windows bloqueia a gravação — o app avisa e atualiza na próxima alteração.
 
-Os dados também ficam no navegador (localStorage) como cópia local.
+Os dados ficam no aparelho: cópia principal no IndexedDB e cópia rápida no localStorage enquanto couber. Se o espaço do navegador encher, o app avisa e continua salvando no IndexedDB. Há backup automático diário (7 cópias) em Ajustes.
 
 ## Testes
 
@@ -113,11 +113,4 @@ src/
 
 Visual limpo com Figtree. Mobile first (barra de navegação inferior no celular); no PC a tela é fixa e só as listas rolam.
 
-Stack: React + TypeScript + Vite, Framer Motion (transições), ExcelJS. Sem servidor.
-
-## Próximos passos (ideias)
-
-- Rotinas com modelo de linguagem (via chave de API própria) para resumir notas, quebrar tarefas e responder "como está o projeto X?"
-- Importar `.ics` do Outlook
-- Empacotar como app desktop (Tauri) com atalho na bandeja
-- Tarefas recorrentes e subtarefas
+Stack: React + TypeScript + Vite, Framer Motion, BlockNote (editor), ExcelJS, WebLLM/transformers.js (IA no aparelho), Electron (PC) e Capacitor (Android). Sem servidor. Bibliotecas pesadas (Excel, PDF, OCR, IA) só são baixadas quando usadas.
