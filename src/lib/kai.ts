@@ -148,7 +148,7 @@ export const INTENTS: Intent[] = [
     run: ({ d, text, now }) => ({ acoes: [], texto: dayText(d, parseQuick(clean(text), d.projects, now).date ?? today(now), now) }) },
   { id: 'semana', label: 'Resumo da semana', exemplo: 'como está minha semana?', regras: [/\b(semana|proximos dias|7 dias)\b/],
     run: ({ d, now }) => ({ acoes: [], texto: `Sua semana:\n${Array.from({ length: 7 }, (_, i) => { const ds = iso(addDays(now, i)), e = eventsOn(d.events, ds).length, t = open(d).filter(x => x.due === ds).length; return `• ${WD[addDays(now, i).getDay()].slice(0, 3)} ${fmt(ds)}: ${e || t ? [e && plural(e, 'compromisso', 'compromissos'), t && plural(t, 'entrega', 'entregas')].filter(Boolean).join(' · ') : 'livre'}` }).join('\n')}` }) },
-  { id: 'atrasadas', label: 'Ver o que está atrasado', exemplo: 'o que está atrasado?', regras: [/\b(atrasad|atraso|vencid|passou do prazo|perdi o prazo)\w*/],
+  { id: 'atrasadas', label: 'Ver o que está atrasado', exemplo: 'o que está atrasado?', regras: [/\b(atrasad|atraso|vencid|passou do prazo|passaram do prazo|perdi o prazo|fora do prazo)\w*/, /\b(passaram|passou|estourou|estouraram) (do|o) prazo\b/],
     run: ({ d }) => { const m = metrics(d); return { acoes: [], texto: m.overdue ? `Estão atrasadas:\n${list(m.overdueList.map(t => `${t.title} — era ${fmt(t.due)}`), '')}\n\nQuer que eu adie? Diga “adia [tarefa] para [dia]”.` : 'Nada atrasado! 🎉' } } },
   { id: 'prioridade', label: 'O que fazer agora', exemplo: 'por onde eu começo?', regras: [/\b(prioridade|priorizar|comeco|começo|agora|primeiro|urgente|importante|o que (eu )?faco)\b/],
     run: ({ d, now }) => { const top = priorities(d, now).slice(0, 3); return { acoes: [], texto: top.length ? `Eu começaria por:\n${top.map((t, i) => `${i + 1}. ${t.title}${t.due ? ` — ${fmt(t.due)}` : ''}${t.priority === 'alta' ? ' 🔥' : ''}`).join('\n')}` : 'Nenhuma tarefa aberta. Aproveita! ☕' } } },
@@ -160,7 +160,7 @@ export const INTENTS: Intent[] = [
         .filter(Boolean)
       return { acoes: [], texto: partes.length ? partes.join('\n\n') : `Nada em risco agora 👍 No seu ritmo (~${f.ritmo}h por dia útil) dá tudo certo.` }
     } },
-  { id: 'progresso', label: 'Ver meus números', exemplo: 'como estou indo?', regras: [/\b(quantas|quantos|progresso|como (eu )?(estou|to) indo|numeros|indicador|desempenho|no prazo)\b/],
+  { id: 'progresso', label: 'Ver meus números', exemplo: 'como estou indo?', regras: [/\b(quantas|quantos|progresso|como (eu )?(estou|to) indo|numeros|indicador|desempenho|no prazo)\b/, /\bquant[ao]s? (tarefas|entregas)( eu)? (conclu|termin|fiz|entreg)/, /^quant[ao]s?\b/],
     run: ({ d }) => { const m = metrics(d); return { acoes: [], texto: `Seus números:\n• ${plural(m.open, 'tarefa aberta', 'tarefas abertas')} (${m.openHours}h estimadas)\n• ${plural(m.overdue, 'atrasada', 'atrasadas')} · ${plural(m.atRisk.length, 'em risco', 'em risco')}\n• ${m.onTimeRate}% entregue no prazo` } } },
   { id: 'resumo', label: 'Relatório para o gestor', exemplo: 'faz um resumo pro gestor', regras: [/\b(resumo|relatorio|status|report|gestor|chefe|teams)\b/],
     run: ({ d, now }) => {
@@ -208,7 +208,7 @@ export const INTENTS: Intent[] = [
       if (!g) return { acoes: [], texto: 'Quanto foi e com o quê? Ex.: “gastei 35 no mercado”.' }
       return { acoes: [{ tipo: 'gasto', valor: g.valor, desc: g.desc, cat: g.cat, data: today(now) }], texto: `Anoto ${brl(g.valor)} em ${g.cat} (${g.desc})?` }
     } },
-  { id: 'gastos', label: 'Ver meus gastos', exemplo: 'quanto gastei esse mês?', peso: 2, regras: [/\b(quanto gastei|meus gastos|gastos do mes|resumo (de|dos) gastos)\b/],
+  { id: 'gastos', label: 'Ver meus gastos', exemplo: 'quanto gastei esse mês?', peso: 2, regras: [/\b(quanto (eu )?(ja )?gastei|meus gastos|gastos d[oa] (mes|semana)|resumo (de|dos) gastos)\b/, /\bquanto (eu )?(ja )?(gastei|paguei)\b/],
     run: ({ d, now }) => {
       const m = monthSpend(d, iso(now).slice(0, 7))
       return { acoes: [], texto: m.total ? `Neste mês você gastou ${brl(m.total)} 💸\n${list(m.porCat.slice(0, 4).map(([c, v]) => `${c}: ${brl(v)}`), '')}` : 'Nenhum gasto anotado neste mês ainda 🌱' }

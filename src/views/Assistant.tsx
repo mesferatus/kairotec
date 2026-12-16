@@ -1,4 +1,5 @@
 import { styleReply } from '../lib/more'
+import { chunksOf, keywordSearch, semanticOn, setSemantic, indexNotes } from '../lib/rag'
 import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, type LlmMode } from '../lib/llm'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -104,13 +105,18 @@ export default function Assistant() {
     if (fato) { setSettings({ kaiFatos: [...(data.settings.kaiFatos ?? []).filter(f => f !== fato), fato].slice(-200) }); return answer({ texto: `Guardado na memória 🧠: “${fato}”. Vou usar isso nas próximas conversas.`, acoes: [] }, pedido) }
     const r = kai(data, pedido, memory)
     // cérebro grande (modelo de linguagem): quando as regras não entendem, a confiança é baixa ou é conversa/pergunta aberta
-    const big = llmMode() !== 'off' && (r.naoEntendi || (r.ml && (r.confianca ?? 1) < .7) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && pedido.split(/\s+/).length > 4) || /^(por ?que|como|o que [eé]|explica|escreve|resume|me ajuda|qual a diferen|d[aá] ideias?)/i.test(pedido.trim()))
+    // sem cérebro grande: se ela não entendeu, procura a resposta nas suas notas
+    if (llmMode() === 'off' && r.naoEntendi) {
+      const hs = keywordSearch(chunksOf(data.notes), pedido, 3).filter(h => h.score > 1.2)
+      if (hs.length) return answer({ acoes: [], intent: 'notas', texto: `Achei isso nas suas notas 📚\n\n${hs.map(h => `• 📄 ${h.title}: ${h.text.slice(0, 220)}${h.text.length > 220 ? '…' : ''}`).join('\n')}` }, pedido)
+    }
+    const big = llmMode() !== 'off' && (r.naoEntendi || (/\?\s*$/.test(pedido) && r.ml) || (r.ml && (r.confianca ?? 1) < .7) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && pedido.split(/\s+/).length > 4) || /^(por ?que|como|o que [eé]|explica|escreve|resume|me ajuda|qual a diferen|d[aá] ideias?)/i.test(pedido.trim()))
     if (big) {
       setTyping(true); setMood('think')
       const hist = [...msgs.filter(m => m.content).map(m => ({ role: m.role, content: m.content })), { role: 'user' as const, content: pedido }]
       askLlm(data, hist, (p, t) => setProg(p < 1 ? `Baixando o cérebro da Kai… ${Math.round(p * 100)}%` : t ? '' : ''))
         .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1)
-          push({ role: 'assistant', content: x.texto, acoes: x.acoes, pergunta: pedido, intent: 'llm' })
+          push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm' })
           if (voz !== 'off' || convRef.current) speak(x.texto, voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) })
         .catch(e => { setProg(''); setTyping(false); toast(`🧠 ${e instanceof Error ? e.message : 'Cérebro grande indisponível'} — respondi do jeito simples`); continuar(r, pedido) })
       return
@@ -284,9 +290,11 @@ function Brain() {
   const fatos = data.settings.kaiFatos ?? []
   const [mode, setMode] = useState<LlmMode>(llmMode()), [model, setModel] = useState(llmModel()), [key, setKey] = useState(''), [pct, setPct] = useState<number>()
   const pick = (m: LlmMode) => { setLlm({ mode: m }); setMode(m) }
+  const [sem, setSem] = useState(semanticOn()), [idx, setIdx] = useState('')
+  const indexar = () => { setIdx('Preparando…'); indexNotes(data, (a, b) => setIdx(`Lendo notas… ${a}/${b}`)).then(n => { setIdx(''); toast(`🔎 ${n} trechos das suas notas prontos para a Kai`) }).catch(e => { setIdx(''); toast(`Não deu: ${e instanceof Error ? e.message : e}`) }) }
   const baixar = () => { setPct(0); loadLocal(p => setPct(p)).then(() => { setPct(undefined); toast('🧠 Cérebro da Kai pronto — funciona até sem internet') }).catch(e => { setPct(undefined); toast(`Não deu para carregar: ${e instanceof Error ? e.message : e}`) }) }
   return <Card title="🧠 Cérebro grande" sub={mode === 'off' ? 'desligado' : mode === 'local' ? 'no aparelho' : 'nuvem (Claude)'}>
-    <div className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>Deixa a Kai conversar como um GPT: entende qualquer frase, responde sobre seus dados, escreve, resume e explica.</div>
+    <div className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>Deixa a Kai conversar como um GPT: entende qualquer frase, lê suas notas para responder (e cita de onde tirou), escreve, resume e explica.</div>
     <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Desligado'], ['local', '📱 No aparelho (grátis)'], ['nuvem', '☁️ Nuvem (sua chave)']] as const).map(([k, l]) =>
       <button key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => pick(k)}>{l}</button>)}</div>
     {mode === 'local' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
@@ -300,6 +308,10 @@ function Brain() {
         onBlur={() => { if (key) { setLlm({ key }); setKey(''); toast('Chave salva só neste aparelho 🔒') } }} />
       <div className="muted" style={{ fontSize: 12 }}>Crie em console.anthropic.com → API Keys. Paga por uso (centavos por conversa).</div>
     </div>}
+    <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+      <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={sem} onChange={e => { setSemantic(e.target.checked); setSem(e.target.checked); if (e.target.checked) indexar() }} /> 🔎 Busca por significado nas notas (~30 MB)</label>
+      {sem && (idx ? <span className="muted" style={{ fontSize: 12 }}>{idx}</span> : <button className="btn sm ghost" onClick={indexar}>Reindexar</button>)}
+    </div>
     <details className="adv" style={{ marginTop: 10 }}><summary>📌 O que a Kai lembra sobre você ({fatos.length})</summary>
       <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Diga “lembre que …” no chat para ela guardar.</div>
       {fatos.map(f => <div key={f} className="row" style={{ justifyContent: 'space-between', gap: 8, padding: '3px 0', fontSize: 13 }}><span>{f}</span>

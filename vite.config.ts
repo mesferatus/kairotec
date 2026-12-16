@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 const precache = (): Plugin => ({
   name: 'kairotec-precache', apply: 'build',
   generateBundle(_, bundle) {
-    const files = Object.keys(bundle).filter(f => !/\.map$/.test(f) && !/tesseract|worker-.*\.wasm/i.test(f))
+    const files = Object.keys(bundle).filter(f => !/\.map$/.test(f) && !/tesseract|\.wasm$|ort-wasm/i.test(f))
     this.emitFile({ type: 'asset', fileName: 'precache.json', source: JSON.stringify({ v: Date.now(), files }) })
   },
 })
