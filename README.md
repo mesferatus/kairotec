@@ -39,7 +39,8 @@ Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…0` trocar de aba · `N` nova ta
 
 ## Assistente (IA grátis)
 
-- **Local (Ollama):** roda no seu PC, sem internet nem custo. Instale o Ollama e, no Assistente, clique em *Baixar qwen2.5:3b* (uma vez, ~2 GB).
+- **No aparelho:** em Assistente → Cérebro grande → *No aparelho*, escolha um modelo (Qwen, Llama, Gemma…) e baixe uma vez. Depois funciona sem internet.
+- **Servidor local:** instale o [Ollama](https://ollama.com), rode `ollama pull gemma3:4b` e escolha *Servidor local* (endereço padrão `http://localhost:11434`). Serve qualquer servidor compatível com a API do OpenAI (LM Studio etc.). Pelo navegador ou celular, inicie o Ollama com `OLLAMA_ORIGINS=*`.
 - **Copilot da empresa:** o Kairotec monta a pergunta com o contexto; você cola no Copilot e cola a resposta de volta.
 - Atalhos: planejar a semana, o que está em risco, quebrar entrega em passos, notas → tarefas, status para o gestor. A IA só **propõe** — você marca o que aplicar (e Ctrl+Z desfaz).
 

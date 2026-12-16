@@ -1,6 +1,6 @@
 import { styleReply } from '../lib/texto'
 import { chunksOf, keywordSearch, semanticOn, setSemantic, indexNotes } from '../lib/rag'
-import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, type LlmMode } from '../lib/llm'
+import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, type LlmMode } from '../lib/llm'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
@@ -290,29 +290,31 @@ export default function Assistant() {
   </Page>
 }
 
-/** Liga o "cérebro grande" da Kai: modelo de linguagem no aparelho ou na nuvem com sua chave. */
+/** Liga o "cérebro grande" da Kai: modelo de linguagem no aparelho ou num servidor seu (URL). */
 function Brain() {
   const { toast, data, setSettings } = useStore()
   const fatos = data.settings.kaiFatos ?? []
-  const [mode, setMode] = useState<LlmMode>(llmMode()), [model, setModel] = useState(llmModel()), [key, setKey] = useState(''), [pct, setPct] = useState<number>()
+  const [mode, setMode] = useState<LlmMode>(llmMode()), [model, setModel] = useState(llmModel()), [key, setKey] = useState(''), [url, setUrl] = useState(serverUrl()), [srvModel, setSrvModel] = useState(serverModel()), [pct, setPct] = useState<number>()
   const pick = (m: LlmMode) => { setLlm({ mode: m }); setMode(m) }
   const [sem, setSem] = useState(semanticOn()), [idx, setIdx] = useState('')
   const indexar = () => { setIdx('Preparando…'); indexNotes(data, (a, b) => setIdx(`Lendo notas… ${a}/${b}`)).then(n => { setIdx(''); toast(`🔎 ${n} trechos das suas notas prontos para a Kai`) }).catch(e => { setIdx(''); toast(`Não deu: ${e instanceof Error ? e.message : e}`) }) }
   const baixar = () => { setPct(0); loadLocal(p => setPct(p)).then(() => { setPct(undefined); toast('🧠 Cérebro da Kai pronto — funciona até sem internet') }).catch(e => { setPct(undefined); toast(`Não deu para carregar: ${e instanceof Error ? e.message : e}`) }) }
-  return <Card title="🧠 Cérebro grande" sub={mode === 'off' ? 'desligado' : mode === 'local' ? 'no aparelho' : 'nuvem (Claude)'}>
+  return <Card title="🧠 Cérebro grande" sub={mode === 'off' ? 'desligado' : mode === 'local' ? 'no aparelho' : 'servidor local'}>
     <div className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>Deixa a Kai conversar como um GPT: entende qualquer frase, lê suas notas para responder (e cita de onde tirou), escreve, resume e explica.</div>
-    <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Desligado'], ['local', '📱 No aparelho (grátis)'], ['nuvem', '☁️ Nuvem (sua chave)']] as const).map(([k, l]) =>
+    <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Desligado'], ['local', '📱 No aparelho (grátis)'], ['servidor', '🖥️ Servidor local (URL)']] as const).map(([k, l]) =>
       <button key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => pick(k)}>{l}</button>)}</div>
     {mode === 'local' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-      {!webgpuOk() && <div className="muted" style={{ fontSize: 12, color: 'var(--warn)' }}>⚠ Este aparelho/navegador não tem WebGPU — use no PC (Chrome/Edge) ou escolha Nuvem.</div>}
+      {!webgpuOk() && <div className="muted" style={{ fontSize: 12, color: 'var(--warn)' }}>⚠ Este aparelho/navegador não tem WebGPU — use no PC (Chrome/Edge) ou escolha Servidor local.</div>}
       <select className="input" value={model} onChange={e => { setModel(e.target.value); setLlm({ model: e.target.value }) }}>{LOCAL_MODELS.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
       {pct !== undefined ? <div className="bar"><i style={{ width: `${pct * 100}%`, background: 'var(--accent)' }} /></div>
         : <Btn variant="sm" onClick={baixar}>⬇ Baixar agora (use Wi-Fi)</Btn>}
     </div>}
-    {mode === 'nuvem' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-      <input className="input" type="password" autoComplete="off" placeholder={hasKey() ? 'Chave salva ✓ (digite para trocar)' : 'Sua chave da Anthropic (sk-ant-…)'} value={key} onChange={e => setKey(e.target.value)}
+    {mode === 'servidor' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+      <input className="input" inputMode="url" placeholder={SERVER_URL} value={url} onChange={e => setUrl(e.target.value)} onBlur={() => setLlm({ url })} aria-label="Endereço do servidor" />
+      <input className="input" placeholder={SERVER_MODEL} value={srvModel} onChange={e => setSrvModel(e.target.value)} onBlur={() => setLlm({ serverModel: srvModel })} aria-label="Modelo" />
+      <input className="input" type="password" autoComplete="off" placeholder={hasKey() ? 'Chave salva ✓ (digite para trocar)' : 'Chave (opcional)'} value={key} onChange={e => setKey(e.target.value)}
         onBlur={() => { if (key) { setLlm({ key }); setKey(''); toast('Chave salva só neste aparelho 🔒') } }} />
-      <div className="muted" style={{ fontSize: 12 }}>Crie em console.anthropic.com → API Keys. Paga por uso (centavos por conversa).</div>
+      <div className="muted" style={{ fontSize: 12 }}>Funciona com Ollama, LM Studio ou qualquer servidor compatível com a API do OpenAI. Ex.: instale o Ollama, rode <code>ollama pull {SERVER_MODEL}</code> e deixe o endereço padrão. No navegador ou celular, o Ollama precisa liberar o site: <code>OLLAMA_ORIGINS=*</code>.</div>
     </div>}
     <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
       <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={sem} onChange={e => { setSemantic(e.target.checked); setSem(e.target.checked); if (e.target.checked) indexar() }} /> 🔎 Busca por significado nas notas (~30 MB)</label>

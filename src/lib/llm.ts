@@ -4,8 +4,9 @@
  *
  *  • local  → roda no próprio aparelho (WebGPU). Baixa uma vez (~0,4 a 1,1 GB), depois funciona sem internet
  *             e nada sai do aparelho. Bom no PC; no celular só em aparelhos com WebGPU.
- *  • nuvem  → usa a SUA chave da Anthropic (Claude). Mais inteligente e rápido em qualquer aparelho.
- *             A chave fica só neste aparelho (localStorage), nunca vai para backup/sincronização.
+ *  • servidor → qualquer servidor compatível com a API do OpenAI que VOCÊ escolher, por URL
+ *               (padrão: Ollama no próprio PC, http://localhost:11434, com o Gemma). Chave opcional,
+ *               guardada só neste aparelho (localStorage), nunca vai para backup/sincronização.
  *
  * A resposta pode trazer ações (criar tarefa, lembrete…) num bloco JSON; elas aparecem para você
  * aprovar, como sempre — nada muda sozinho.
@@ -18,7 +19,9 @@ import { eventsOn } from './recur'
 import { estimateBias } from './projetos'
 import { retrieve, hitsContext } from './rag'
 
-export type LlmMode = 'off' | 'local' | 'nuvem'
+export type LlmMode = 'off' | 'local' | 'servidor'
+export const SERVER_URL = 'http://localhost:11434'
+export const SERVER_MODEL = 'gemma3:4b'
 export const LOCAL_MODELS = [
   { id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 · leve (~400 MB) · celular', mb: 400 },
   { id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 1B · rápido (~800 MB)', mb: 800 },
@@ -28,16 +31,31 @@ export const LOCAL_MODELS = [
   { id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 3B · esperto (~2,2 GB)', mb: 2200 },
   { id: 'Phi-3.5-mini-instruct-q4f16_1-MLC', nome: 'Phi 3.5 mini · raciocínio (~2,5 GB)', mb: 2500 },
 ]
-const K = { mode: 'kairotec:llm-mode', model: 'kairotec:llm-model', key: 'kairotec:llm-key' }
+const K = { mode: 'kairotec:llm-mode', model: 'kairotec:llm-model', key: 'kairotec:llm-key', url: 'kairotec:llm-url', srvModel: 'kairotec:llm-srv-model' }
 const get = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
 const set = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
-export const llmMode = (): LlmMode => (get(K.mode) as LlmMode) || 'off'
+export const llmMode = (): LlmMode => {
+  const m = get(K.mode)
+  if (m === 'nuvem') { set(K.mode, ''); set(K.key, '') } // modo antigo (nuvem paga) → desliga e apaga a chave velha
+  return m === 'local' ? 'local' : m === 'servidor' ? 'servidor' : 'off'
+}
 export const llmModel = () => get(K.model) || LOCAL_MODELS[1].id
+export const serverUrl = () => get(K.url) || SERVER_URL
+export const serverModel = () => get(K.srvModel) || SERVER_MODEL
 export const hasKey = () => !!get(K.key)
-export function setLlm(p: { mode?: LlmMode; model?: string; key?: string }) {
+export function setLlm(p: { mode?: LlmMode; model?: string; key?: string; url?: string; serverModel?: string }) {
   if (p.mode !== undefined) set(K.mode, p.mode === 'off' ? '' : p.mode)
   if (p.model !== undefined) set(K.model, p.model)
   if (p.key !== undefined) set(K.key, p.key.trim())
+  if (p.url !== undefined) set(K.url, p.url.trim())
+  if (p.serverModel !== undefined) set(K.srvModel, p.serverModel.trim())
+}
+/** "localhost:11434", "http://x/v1/" → base com /v1, sem barra no fim. */
+export function chatEndpoint(url: string): string {
+  let u = url.trim().replace(/\/+$/, '') || SERVER_URL
+  if (!/^https?:\/\//i.test(u)) u = 'http://' + u
+  if (!/\/v1$/.test(u)) u += '/v1'
+  return u + '/chat/completions'
 }
 export const webgpuOk = () => typeof navigator !== 'undefined' && 'gpu' in navigator
 
@@ -73,9 +91,9 @@ export function contextOf(d: Data, now = new Date()): string {
   ].filter(Boolean).join('\n\n')
 }
 
-const SYSTEM = (d: Data, mode: 'texto' | 'json' | 'ferramenta' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
+const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
 
-${mode === 'ferramenta' ? 'Se a pessoa pedir para FAZER algo no app, responda em texto E chame a ferramenta propor_acoes com as ações.' : mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
+${mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
 \`\`\`acoes
 [ ...lista JSON de ações... ]
 \`\`\`
@@ -139,20 +157,18 @@ export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt:
   const q = [...msgs].reverse().find(m => m.role === 'user')?.content ?? ''
   const hits = await retrieve(d, q).catch(() => [])
   const notas = hitsContext(hits), fontes = [...new Set(hits.map(h => h.title))]
-  if (mode === 'nuvem') {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+  if (mode === 'servidor') {
+    const key = get(K.key)
+    const r = await fetch(chatEndpoint(serverUrl()), {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': get(K.key), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1500, system: SYSTEM(d, 'ferramenta', notas), messages: msgs,
-        tools: [{ name: 'propor_acoes', description: 'Propõe ações no app (criar tarefa, mudar prazo, lembrete…) para a usuária aprovar.', input_schema: { type: 'object', properties: { acoes: { type: 'array', items: ACTION_SCHEMA } }, required: ['acoes'] } }] }),
-    })
-    if (r.status === 401) throw new Error('Chave da IA inválida')
-    if (!r.ok) throw new Error(`A IA respondeu ${r.status}`)
-    const j = await r.json() as { content: { type: string; text?: string; name?: string; input?: { acoes?: unknown } }[] }
-    const txt = j.content.filter(c => c.type === 'text').map(c => c.text).join('').trim()
-    const tool = j.content.find(c => c.type === 'tool_use' && c.name === 'propor_acoes')
-    const p = parseReply(txt, d), acoes = tool ? cleanActions(tool.input?.acoes, d) : p.acoes
-    return { texto: p.texto !== '…' ? p.texto : acoes.length ? 'Preparei isso para você 👇' : '…', acoes, fontes }
+      headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ model: serverModel(), temperature: .3, max_tokens: 1500, response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: SYSTEM(d, 'json', notas) }, ...msgs] }),
+    }).catch(() => { throw new Error(`Não achei o servidor em ${serverUrl()} — ele está ligado?`) })
+    if (r.status === 401 || r.status === 403) throw new Error('O servidor recusou a chave')
+    if (!r.ok) throw new Error(`O servidor respondeu ${r.status}`)
+    const j = await r.json() as { choices?: { message?: { content?: string } }[] }
+    return { ...parseReply(j.choices?.[0]?.message?.content ?? '', d), fontes }
   }
   if (mode === 'local') {
     const e = await loadLocal(onProg)

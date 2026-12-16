@@ -1,11 +1,11 @@
 # Kairotec — próximos passos
 
-## 1. Assistente com IA (Claude)
+## 1. Assistente com IA (Kai)
 
 **Objetivo:** conversar com seus dados ("como está o projeto BI?", "reorganiza minha semana", "resume minhas notas de hoje") e deixar a IA *propor* mudanças que você aprova com um clique, como as Rotinas já fazem.
 
 **Como funciona tecnicamente**
-1. **Chave própria:** em Ajustes você cola uma chave da API da Anthropic. Ela fica só no seu navegador, nunca no repositório.
+1. **Onde o modelo roda:** no próprio aparelho (WebLLM) ou num servidor local que você escolhe por URL (Ollama, LM Studio ou outro compatível com a API do OpenAI; padrão `http://localhost:11434` com Gemma). A chave, se houver, fica só no seu navegador.
 2. **Ferramentas (tool use):** o app expõe para o modelo funções como `listar_tarefas`, `criar_tarefa`, `mover_prazo`, `criar_evento`, `buscar_notas`, `resumo_metricas`. O modelo decide quais chamar; o app executa e mostra uma prévia antes de gravar.
 3. **Agentes agendados:** as Rotinas viram agentes de verdade — ex.: toda segunda 8h gera o relatório semanal; toda sexta revisa prazos e sugere replanejamento.
 4. **Contexto da Volks/Knightec:** uma nota "Contexto" (seus projetos, siglas, KPIs de logística como OTIF, lead time) é enviada junto para respostas mais certeiras.
@@ -17,7 +17,7 @@
 **Etapas**
 - [x] Painel "Assistente" (Kai) com chat e prévia das ações
 - [x] Ferramentas de leitura e de escrita com confirmação (a Kai propõe, você aplica)
-- [x] IA local (WebLLM, Ollama), Claude com chave própria e modo Copilot; RAG nas notas
+- [x] IA no aparelho (WebLLM) ou em servidor local por URL (Ollama/Gemma) e modo Copilot; RAG nas notas
 - [x] Rotinas agendadas (Rotinas → Rodar sozinha: dia e horário)
 - [ ] Confirmar com a empresa o que pode ir para IA na nuvem; modo "só métricas" como padrão no PC da empresa
 

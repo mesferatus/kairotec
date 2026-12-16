@@ -26,3 +26,12 @@ describe('previsões', () => {
     expect(estimateBias({ ...d, tasks: [t(1.5), t(1.5), t(2)] } as unknown as Data)).toBe(1.5)
   })
 })
+
+import { chatEndpoint } from '../lib/llm'
+describe('chatEndpoint', () => {
+  it('monta a URL do servidor local', () => {
+    expect(chatEndpoint('')).toBe('http://localhost:11434/v1/chat/completions')
+    expect(chatEndpoint('localhost:1234')).toBe('http://localhost:1234/v1/chat/completions')
+    expect(chatEndpoint('https://meu.servidor/v1/')).toBe('https://meu.servidor/v1/chat/completions')
+  })
+})
