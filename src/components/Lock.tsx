@@ -14,7 +14,7 @@ async function biometria(check = false): Promise<boolean> {
   } catch { return false }
 }
 import { motion } from 'framer-motion'
-import { hashPin } from '../lib/extras'
+import { hashPin } from '../lib/pin'
 import { KaiFace } from './Kai'
 
 /** Tela de cadeado: pede o PIN ao abrir o app (o hash fica nos ajustes). */

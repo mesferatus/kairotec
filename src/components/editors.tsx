@@ -1,4 +1,4 @@
-import { estimateBias } from '../lib/more'
+import { estimateBias } from '../lib/projetos'
 import { shareList } from '../lib/life'
 import { canShareLive, createShared, shareUrl, stopShared } from '../lib/sharelist'
 const WEB = (import.meta.env.VITE_WEB_URL as string | undefined) ?? `${location.origin}${import.meta.env.BASE_URL}`

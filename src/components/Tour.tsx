@@ -19,7 +19,7 @@ export function Tour({ open, onDone }: { open: boolean; onDone: () => void }) {
     if (!open) return
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone(); if (e.key === 'ArrowRight' || e.key === 'Enter') next(); if (e.key === 'ArrowLeft') setI(x => Math.max(0, x - 1)) }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
-  }) // eslint-disable-line react-hooks/exhaustive-deps
+  })  
   const next = () => { play('tap'); if (i + 1 >= STEPS.length) { play('chime'); onDone() } else setI(i + 1) }
   if (!open) return null
   return createPortal(<motion.div className="tour2" role="dialog" aria-label="Dicas da Kai" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onDone}>

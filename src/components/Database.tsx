@@ -4,7 +4,7 @@ import { useStore, uid } from '../lib/store'
 import type { Calc, DbFilter, DbSchema, DbView, FilterOp, Note, Prop, PropType } from '../lib/types'
 import { coverBg } from '../lib/art'
 import { applyFilters, calc, CALCS, cellValue, multiVals, newDbSchema, OPS, OPT_COLORS } from '../lib/dbschema'
-import { guessCol, parseCsv } from '../lib/extras'
+import { guessCol, parseCsv } from '../lib/formulas'
 import { fmt } from '../lib/date'
 import { Icon, Seg, Empty } from './ui'
 

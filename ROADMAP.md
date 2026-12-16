@@ -18,7 +18,7 @@
 - [x] Painel "Assistente" (Kai) com chat e prévia das ações
 - [x] Ferramentas de leitura e de escrita com confirmação (a Kai propõe, você aplica)
 - [x] IA local (WebLLM, Ollama), Claude com chave própria e modo Copilot; RAG nas notas
-- [ ] Rotinas agendadas de verdade (ex.: relatório toda segunda 8h)
+- [x] Rotinas agendadas (Rotinas → Rodar sozinha: dia e horário)
 - [ ] Confirmar com a empresa o que pode ir para IA na nuvem; modo "só métricas" como padrão no PC da empresa
 
 ## 2. Integrações
@@ -33,8 +33,8 @@
 - [x] Temas fofos com desenhos
 - [x] Bancos de dados (tabela, quadro, galeria, lista)
 - [x] Lixeira, imagens, barra de formatação, mover/duplicar/exportar páginas
-- [ ] Colunas lado a lado e bancos de dados dentro de uma página (inline)
-- [ ] Mais temas e editor de tema próprio
+- [x] Colunas lado a lado e bancos de dados dentro de uma página (inline): `/colunas` e `/banco`
+- [x] Editor de tema próprio (Ajustes → Tema → Meu tema)
 
 ## 4. Qualidade e segurança
 - [x] CI no GitHub roda tipos, lint, testes e build a cada push (`npm run check` localmente)
@@ -42,6 +42,8 @@
 - [x] Dados no IndexedDB com aviso de espaço e backup diário
 - [x] Pacote principal menor; IA, Excel, PDF e OCR carregam sob demanda; atualização só baixa o que mudou
 - [x] Electron 45
-- [ ] Testes de interface (Playwright) para os fluxos principais
-- [ ] Zerar os avisos de lint e dividir `App.tsx` e os módulos `more`/`extras`/`lote29`
-- [ ] Atualizar @huggingface/transformers para a v4 (tira o `sharp` vulnerável, só usado fora do navegador)
+- [x] Testes de tela (Playwright) no CI, no PC e no celular (`npm run e2e`)
+- [x] Lint sem avisos (`--max-warnings 0`); `more`/`extras` divididos por assunto
+- [x] `sharp` e `semver` corrigidos por `overrides` no package.json
+- [ ] Dividir `App.tsx` (469 linhas) em partes menores
+- [ ] Vulnerabilidades restantes só existem em código Node que não vai para o app (exceljs usa o próprio pacote de navegador; onnxruntime-node não é usado)

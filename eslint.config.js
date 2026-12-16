@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist'] },
+  { ignores: ['dist', 'release', 'test-results', 'playwright-report'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
@@ -21,7 +21,12 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true },
+        {
+          allowConstantExport: true,
+          // hooks e utilitários que moram junto do componente/provedor que usam (só afeta o recarregamento rápido no `npm run dev`)
+          allowExportNames: ['useStore', 'useProject', 'uid', 'useEditors', 'useIsMobile', 'useKaiForm', 'useDayLines', 'kaiDo', 'kaiLevel',
+            'plural', 'newDb', 'diaryBody', 'logoSvg', 'layoutGraph', 'openLink', 'spring', 'KAI_LEVELS', 'LIGHT', 'THEMES'],
+        },
       ],
     },
   },

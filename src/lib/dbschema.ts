@@ -1,4 +1,4 @@
-import { evalFormula } from './extras'
+import { evalFormula } from './formulas'
 import type { Calc, DbFilter, DbSchema, FilterOp, Note, Prop } from './types'
 
 export const OPT_COLORS = ['#e6a87c', '#b9c7e8', '#9fcf9a', '#f0a6ca', '#f0c27a', '#c9a7ff', '#ef8a7a', '#9fd3c7']

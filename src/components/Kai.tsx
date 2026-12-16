@@ -281,7 +281,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   useEffect(() => {
     const h = (e: Event) => doAct((e as CustomEvent<KaiAct>).detail)
     window.addEventListener('kairotec:kai', h); return () => window.removeEventListener('kairotec:kai', h)
-  }) // eslint-disable-line react-hooks/exhaustive-deps
+  })  
 
   const comeBack = async (pos: { x: number; y: number }) => {
     // vira o "nariz" para casa: o foguete fica do lado oposto
