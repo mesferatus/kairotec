@@ -24,7 +24,7 @@ export default tseslint.config(
         {
           allowConstantExport: true,
           // hooks e utilitários que moram junto do componente/provedor que usam (só afeta o recarregamento rápido no `npm run dev`)
-          allowExportNames: ['useStore', 'useProject', 'uid', 'useEditors', 'useIsMobile', 'useKaiForm', 'useDayLines', 'kaiDo', 'kaiLevel',
+          allowExportNames: ['arrumarAnexos', 'confirmar', 'perguntar', 'avisar', 'useStore', 'useProject', 'uid', 'useEditors', 'useIsMobile', 'useKaiForm', 'useDayLines', 'kaiDo', 'kaiLevel',
             'plural', 'newDb', 'diaryBody', 'logoSvg', 'layoutGraph', 'openLink', 'spring', 'KAI_LEVELS', 'LIGHT', 'THEMES'],
         },
       ],

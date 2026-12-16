@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('kairotecDesktop', {
   backup: json => ipcRenderer.invoke('kairotec:backup', json),
   backupDir: () => ipcRenderer.invoke('kairotec:backup-dir'),
   open: target => ipcRenderer.invoke('kairotec:open', target),
+  cifrar: t => ipcRenderer.sendSync('kairotec:cifrar', t),
+  decifrar: b => ipcRenderer.sendSync('kairotec:decifrar', b),
   pathOf: file => { try { return webUtils.getPathForFile(file) } catch { return '' } },
 })

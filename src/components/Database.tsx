@@ -7,6 +7,7 @@ import { applyFilters, calc, CALCS, cellValue, multiVals, newDbSchema, OPS, OPT_
 import { guessCol, parseCsv } from '../lib/formulas'
 import { fmt } from '../lib/date'
 import { Icon, Seg, Empty } from './ui'
+import { clicavel } from '../lib/clicavel'
 
 const TYPE_LABEL: Record<PropType, string> = { text: 'Texto', number: 'Número', select: 'Seleção', multi: 'Multi-seleção', date: 'Data', checkbox: 'Caixa', url: 'Link', progress: 'Progresso', created: 'Criado em', updated: 'Editado em', formula: 'Fórmula', relation: 'Relação' }
 const TYPE_ICON: Record<PropType, string> = { text: 'Aa', number: '#', select: '◉', multi: '☰', date: '📅', checkbox: '☑', url: '🔗', progress: '▰', created: '🕐', updated: '✎', formula: 'ƒ', relation: '↗' }
@@ -25,7 +26,7 @@ export function PropValue({ prop, value, onChange, onAddOption }: { prop: Prop; 
   if (prop.type === 'relation') {
     const ids = multiVals(value), pages = data.notes.filter(n => !n.trashed && !n.db && (prop.relDb ? n.parentId === prop.relDb : true))
     const set = (l: string[]) => onChange(l.length ? l.join(', ') : undefined)
-    return <div className="db-sel" onClick={() => setOpen(true)}>
+    return <div className="db-sel" {...clicavel(() => setOpen(true))}>
       {ids.length ? ids.map(id => { const n = data.notes.find(x => x.id === id); return n && <button key={id} className="pill-o rel" onClick={e => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('kairotec:open-note', { detail: id })) }}>{n.icon ?? '📄'} {n.title || 'Sem título'}</button> }) : <span className="muted">—</span>}
       <AnimatePresence>{open && <motion.div className="db-menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onClick={e => e.stopPropagation()}>
         <input autoFocus className="db-in" placeholder="Buscar página…" value={q} onChange={e => setQ(e.target.value)} onBlur={() => setTimeout(() => setOpen(false), 150)} onKeyDown={e => e.key === 'Escape' && setOpen(false)} />
@@ -45,7 +46,7 @@ export function PropValue({ prop, value, onChange, onAddOption }: { prop: Prop; 
     return <label className="db-prog"><span className="db-prog-b"><i style={{ width: n + '%' }} /></span><input type="number" min={0} max={100} step={5} className="db-in" value={value === undefined ? '' : n} onChange={e => onChange(e.target.value === '' ? undefined : Math.max(0, Math.min(100, Number(e.target.value))))} /></label> }
   if (prop.type === 'multi') {
     const vals = multiVals(value), set = (l: string[]) => onChange(l.length ? l.join(', ') : undefined)
-    return <div className="db-sel" onClick={() => setOpen(true)}>
+    return <div className="db-sel" {...clicavel(() => setOpen(true))}>
       {vals.length ? vals.map(v => { const o = prop.options?.find(x => x.name === v); return <span key={v} className="pill-o" style={{ background: `color-mix(in srgb, ${o?.color ?? 'var(--accent)'} 28%, transparent)`, color: 'var(--text)' }}>{v}</span> }) : <span className="muted">—</span>}
       <AnimatePresence>{open && <motion.div className="db-menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onClick={e => e.stopPropagation()}>
         <input autoFocus className="db-in" placeholder="Buscar ou criar…" value={q} onChange={e => setQ(e.target.value)} onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -60,7 +61,7 @@ export function PropValue({ prop, value, onChange, onAddOption }: { prop: Prop; 
   if (prop.type === 'number') return <input type="number" className="db-in" value={(value as number) ?? ''} onChange={e => onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
   if (prop.type === 'select') {
     const opt = prop.options?.find(o => o.name === value)
-    return <div className="db-sel" onClick={() => setOpen(true)}>
+    return <div className="db-sel" {...clicavel(() => setOpen(true))}>
       {opt ? <span className="pill-o" style={{ background: `color-mix(in srgb, ${opt.color} 28%, transparent)`, color: 'var(--text)' }}>{opt.name}</span> : <span className="muted">—</span>}
       <AnimatePresence>{open && <motion.div className="db-menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onClick={e => e.stopPropagation()}>
         <input autoFocus className="db-in" placeholder="Buscar ou criar…" value={q} onChange={e => setQ(e.target.value)} onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -155,7 +156,7 @@ export function Database({ db, open }: { db: Note; open: (id: string) => void })
       <thead><tr>
         <th onClick={() => sortBy('title')}>Aa Nome{arrow('title')}</th>
         {visible.map(p => <th key={p.id}>
-          <span onClick={() => sortBy(p.id)}>{TYPE_ICON[p.type]} {p.name}{arrow(p.id)}</span>
+          <span {...clicavel(() => sortBy(p.id))}>{TYPE_ICON[p.type]} {p.name}{arrow(p.id)}</span>
           <button className="db-th-m" onClick={() => setColMenu(colMenu === p.id ? null : p.id)}>⋯</button>
           <AnimatePresence>{colMenu === p.id && <motion.div className="db-menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <input className="db-in" defaultValue={p.name} onBlur={e => setProp(p.id, { name: e.target.value || p.name })} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
@@ -217,7 +218,7 @@ export function Database({ db, open }: { db: Note; open: (id: string) => void })
     </div>}
 
     {schema.view === 'list' && <div className="db-list">
-      {rows.map(r => <motion.div layout key={r.id} className="db-li" onClick={() => open(r.id)}>
+      {rows.map(r => <motion.div layout key={r.id} className="db-li" {...clicavel(() => open(r.id))}>
         <span>{r.icon ?? '📄'}</span><b>{r.title || 'Sem título'}</b><span style={{ flex: 1 }} />
         {visible.filter(p => r.props?.[p.id] !== undefined && p.type !== 'checkbox' && p.type !== 'relation').slice(0, 3).map(p => <span key={p.id} className="chip">{show(p, r.props![p.id])}</span>)}
       </motion.div>)}

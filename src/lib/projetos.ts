@@ -1,8 +1,8 @@
 /** Modelos de projeto, dependências entre tarefas e desvio de estimativa. */
-import type { Data, Task, Project } from './types'
+import type { Data, Task, Project, ModeloProjeto } from './types'
 import { iso, addDays, parse } from './date'
 
-export interface ProjTemplate { id: string; name: string; icon: string; color: string; tasks: { title: string; dia: number; horas?: number; prioridade?: Task['priority'] }[] }
+export type ProjTemplate = ModeloProjeto
 
 export const PROJ_TEMPLATES: ProjTemplate[] = [
   { id: 'fechamento', name: 'Fechamento do mês', icon: '📅', color: '#e6a87c', tasks: [
@@ -21,6 +21,16 @@ export const PROJ_TEMPLATES: ProjTemplate[] = [
   { id: 'viagem', name: 'Viagem / evento', icon: '✈️', color: '#c9a7ff', tasks: [
     { title: 'Reservar passagem e hotel', dia: 0, horas: 1 }, { title: 'Preparar materiais', dia: 3, horas: 2 }, { title: 'Confirmar agenda', dia: 5, horas: .5 }, { title: 'Relatório da viagem', dia: 9, horas: 1 }] },
 ]
+
+/** Transforma um projeto seu em modelo: as tarefas viram "dia N" contado a partir do primeiro prazo. */
+export function modeloDoProjeto(d: Data, p: Project, id: string): ModeloProjeto {
+  const ts = d.tasks.filter(t => t.projectId === p.id)
+  const datas = ts.map(t => t.due ?? t.start).filter(Boolean).sort() as string[]
+  const base = datas[0] ? parse(datas[0]) : new Date()
+  const dia = (x?: string) => x ? Math.max(0, Math.round((parse(x).getTime() - base.getTime()) / 86400000)) : 0
+  return { id, name: p.name, icon: '⭐', color: p.color, meu: true,
+    tasks: ts.map(t => ({ title: t.title, dia: dia(t.due ?? t.start), horas: t.estimate, prioridade: t.priority })).sort((a, b) => a.dia - b.dia) }
+}
 
 /** Cria projeto + tarefas encadeadas (cada uma depende da anterior) a partir do modelo. */
 export function applyTemplate(d: Data, t: ProjTemplate, start: string, uid: () => string): Data {

@@ -6,9 +6,11 @@ import { play } from '../lib/sound'
 
 /** Tour guiado pela Kai: ela aponta cada parte do app com um balãozinho. Ligue de novo em Ajustes. */
 const STEPS: { e: string; title: string; text: string }[] = [
-  { e: '👋', title: 'Oi! Eu sou a Kai', text: 'Bem rapidinho, 4 dicas.' },
+  { e: '👋', title: 'Oi! Eu sou a Kai', text: 'Bem rapidinho, 6 dicas.' },
   { e: '＋', title: 'Criar é só escrever', text: '“reunião amanhã 14h” — eu entendo.' },
   { e: '🧾', title: 'Recibo do dia', text: 'A impressorinha no Início imprime seu dia.' },
+  { e: '🔎', title: 'Ctrl+K acha tudo', text: 'Tente “@projeto prazo:semana” ou “#etiqueta”.' },
+  { e: '⚡', title: 'Rotinas sozinhas', text: 'Em Rotinas, escolha dia e hora e eu rodo para você.' },
   { e: '🚀', title: 'Me arraste!', text: 'Solte e eu voo de foguete. Toque para conversar.' },
 ]
 export function Tour({ open, onDone }: { open: boolean; onDone: () => void }) {

@@ -4,7 +4,10 @@
   "webDir": "dist",
   "server": {
     "url": "https://mesferatus.github.io/kairotec/",
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "errorPath": "offline.html"
   },
-  "android": { "backgroundColor": "#0b0806" }
+  "android": {
+    "backgroundColor": "#0b0806"
+  }
 }

@@ -25,7 +25,7 @@ export default function Insights() {
       <Seg value={days} onChange={setDays} options={[{ v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
       <button className="btn sm ghost" style={{ marginLeft: 8 }} title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button></div>
     <div className="ins">
-      <div className="kpis ins-k">
+      <div className="kpis ins-k" tabIndex={0} aria-label="Indicadores">
         {[
           { l: 'Entregas', v: r.done, s: 'concluídas no período', d: dl(r.done, prev.done) },
           { l: 'No prazo', v: r.onTimeRate, suf: '%', s: r.onTimeRate === null ? 'sem prazos no período' : 'das que tinham prazo', c: r.onTimeRate !== null && r.onTimeRate < 70 ? 'var(--warn)' : 'var(--ok)', d: dl(r.onTimeRate, prev.onTimeRate) },
@@ -48,7 +48,7 @@ export default function Insights() {
       </Card>
 
       <Card title="Por projeto" sub="horas · entregas · prazo · lead time" delay={.14}>
-        <div className="scroll" style={{ height: '100%' }}>
+        <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           {!r.byProject.length && <Empty icon="board" text="Sem dados no período" />}
           {r.byProject.map((p, i) => <div key={p.name} className="ins-p">
             <div className="row" style={{ fontSize: 14 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600, flex: 1 }}>{p.name}</b>
@@ -66,7 +66,7 @@ export default function Insights() {
       </Card>
 
       <Card title="Estimado × real" sub="tarefas com cronômetro" delay={.22}>
-        <div className="scroll" style={{ height: '100%' }}>
+        <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           {!r.estVsReal.length ? <Empty icon="check" text="Use ▶ Foco nas tarefas para comparar estimativa e tempo real" /> :
             r.estVsReal.map(t => { const diff = t.real - t.est; return <div key={t.title} className="list-row"><span style={{ flex: 1 }}>{t.title}</span>
               <span className="mono muted">{t.est}h → {t.real}h</span><span className="chip" style={{ color: Math.abs(diff) <= t.est * .2 ? 'var(--ok)' : diff > 0 ? 'var(--warn)' : 'var(--info)' }}>{diff > 0 ? '+' : ''}{Math.round(diff * 10) / 10}h</span></div> })}

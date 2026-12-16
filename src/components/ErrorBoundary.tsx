@@ -1,11 +1,12 @@
 import { Component, type ReactNode } from 'react'
+import { logErro } from '../lib/diag'
 
 /** Se uma tela quebrar, mostra um aviso com "tentar de novo" em vez de deixar o app em branco. Os dados continuam salvos. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { err?: Error }> {
   state: { err?: Error } = {}
   static getDerivedStateFromError(err: Error) { return { err } }
   componentDidCatch(err: Error) {
-    try { const k = 'kairotec:erros', xs = JSON.parse(localStorage.getItem(k) || '[]'); localStorage.setItem(k, JSON.stringify([...xs, { t: new Date().toISOString(), m: String(err?.stack || err).slice(0, 800) }].slice(-20))) } catch { /* ignore */ }
+    logErro('tela', err)
   }
   render() {
     if (!this.state.err) return this.props.children

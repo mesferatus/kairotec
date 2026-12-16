@@ -7,6 +7,7 @@ import { addDays, fmt, iso, WD } from '../lib/date'
 import { bestStreak, moodInsight, streak } from '../lib/wellbeing'
 import { play } from '../lib/sound'
 import { brl, catIcon, CATS, goalProgress, monthSpend, parseGasto } from '../lib/life'
+import { perguntar } from '../components/Dialogo'
 
 const MOODS = [{ v: 1, e: '😣', l: 'Péssimo' }, { v: 2, e: '😕', l: 'Ruim' }, { v: 3, e: '😐', l: 'Ok' }, { v: 4, e: '🙂', l: 'Bem' }, { v: 5, e: '🤩', l: 'Ótimo' }] as const
 const SUGG = [{ icon: '💧', name: 'Beber 2L de água' }, { icon: '📚', name: 'Estudar 30 min' }, { icon: '🧘', name: 'Pausa / respirar' }, { icon: '🏃', name: 'Exercício' }, { icon: '😴', name: 'Dormir antes das 23h' }, { icon: '📵', name: 'Almoço sem tela' }]
@@ -81,7 +82,7 @@ export default function Wellbeing() {
             <div className="wb-dots">{week.map(ds => <button key={ds} className={h.days.includes(ds) ? 'on' : ''} onClick={() => toggle(h.id, ds)} title={fmt(ds)} />)}</div>
             <button className="btn ghost icon sm" title="Arquivar" onClick={() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, archived: true } : x) })}><Icon n="x" s={13} /></button>
           </motion.div> })}</div>
-        <div className="row" style={{ gap: 6, marginTop: 10 }}><input className="input" placeholder="Novo hábito…" value={novo} onChange={e => setNovo(e.target.value)} onKeyDown={e => e.key === 'Enter' && add(novo)} style={{ flex: 1 }} /><Btn variant="sm" onClick={() => add(novo)} disabled={!novo.trim()}><Icon n="plus" s={14} /></Btn></div>
+        <div className="row" style={{ gap: 6, marginTop: 10 }}><input className="input" placeholder="Novo hábito…" value={novo} onChange={e => setNovo(e.target.value)} onKeyDown={e => e.key === 'Enter' && add(novo)} style={{ flex: 1 }} /><Btn variant="sm" aria-label="Adicionar hábito" onClick={() => add(novo)} disabled={!novo.trim()}><Icon n="plus" s={14} /></Btn></div>
         {habitos.length < 3 && <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>{SUGG.filter(s => !habitos.some(h => h.name === s.name)).slice(0, 4).map(s => <button key={s.name} className="chip" onClick={() => add(s.name, s.icon)}>{s.icon} {s.name}</button>)}</div>}
       </Card>
 
@@ -107,15 +108,15 @@ export default function Wellbeing() {
               <button className="btn ghost icon sm" title="Arquivar" onClick={() => replaceAll({ ...data, metas: (data.metas ?? []).map(x => x.id === m.id ? { ...x, done: true } : x) })}><Icon n="x" s={13} /></button>
             </div>
           </div> })}</div>
-        <div className="row" style={{ gap: 6, marginTop: 10 }}><input className="input" placeholder="Nova meta… (ex.: ler 4 livros)" value={mTxt} onChange={e => setMTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && addMeta()} style={{ flex: 1 }} /><Btn variant="sm" onClick={addMeta} disabled={!mTxt.trim()}><Icon n="plus" s={14} /></Btn></div>
+        <div className="row" style={{ gap: 6, marginTop: 10 }}><input className="input" placeholder="Nova meta… (ex.: ler 4 livros)" value={mTxt} onChange={e => setMTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && addMeta()} style={{ flex: 1 }} /><Btn variant="sm" aria-label="Adicionar meta" onClick={addMeta} disabled={!mTxt.trim()}><Icon n="plus" s={14} /></Btn></div>
       </Card>
 
       <Card title="Gastos do mês" sub={sp.total ? brl(sp.total) : ''}>
-        <div className="row" style={{ gap: 6 }}><input className="input" placeholder="Ex.: 35 mercado · uber 22,50" value={gTxt} onChange={e => setGTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && addGasto()} style={{ flex: 1 }} /><Btn variant="sm" onClick={addGasto} disabled={!gTxt.trim()}><Icon n="plus" s={14} /></Btn></div>
+        <div className="row" style={{ gap: 6 }}><input className="input" placeholder="Ex.: 35 mercado · uber 22,50" value={gTxt} onChange={e => setGTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && addGasto()} style={{ flex: 1 }} /><Btn variant="sm" aria-label="Adicionar gasto" onClick={addGasto} disabled={!gTxt.trim()}><Icon n="plus" s={14} /></Btn></div>
         {!sp.total ? <div className="muted" style={{ fontSize: 13.5, marginTop: 10 }}>Anote aqui ou fale pra Kai: “gastei 30 no mercado”. Ela separa por categoria sozinha 💸</div> : <>
           <div className="wb-spend">{sp.porCat.map(([c, v]) => { const lim = data.settings.limites?.[c], over = lim && v > lim
             return <div key={c} className={`wb-sp ${over ? 'over' : ''}`}><span>{catIcon(c)} {c}</span><div className="wb-bar" title={lim ? `${Math.round(v / lim * 100)}% do limite` : ''}><motion.i style={{ background: over ? 'var(--bad)' : CATS[c]?.cor }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, lim ? v / lim * 100 : v / sp.total * 100)}%` }} /></div>
-              <button className="wb-lim" title="Definir limite do mês" onClick={() => { const x = prompt(`Limite mensal para ${c} (R$). Deixe vazio para tirar.`, lim ? String(lim) : ''); if (x === null) return; const n = +x.replace(',', '.'); const limites = { ...data.settings.limites }; if (n > 0) limites[c] = n; else delete limites[c]; setSettings({ limites }) }}><b>{brl(v)}</b>{lim ? <small> / {brl(lim)}</small> : <small> · limite?</small>}</button></div> })}</div>
+              <button className="wb-lim" title="Definir limite do mês" onClick={async () => { const x = await perguntar(`Limite mensal para ${c} (R$). Deixe vazio para tirar.`, { valor: lim ? String(lim) : '', inputMode: 'decimal', ok: 'Salvar' }); if (x === null) return; const n = +x.replace(',', '.'); const limites = { ...data.settings.limites }; if (n > 0) limites[c] = n; else delete limites[c]; setSettings({ limites }) }}><b>{brl(v)}</b>{lim ? <small> / {brl(lim)}</small> : <small> · limite?</small>}</button></div> })}</div>
           <div className="wb-glist">{sp.xs.slice(0, 6).map(g => <div key={g.id} className="list-row"><span>{catIcon(g.cat)}</span><span style={{ flex: 1 }}>{g.desc} <small className="muted">· {fmt(g.date)}</small></span><b>{brl(g.valor)}</b>
             <button className="btn ghost icon sm" title="Apagar" onClick={() => replaceAll({ ...data, gastos: (data.gastos ?? []).filter(x => x.id !== g.id), apagados: [{ id: g.id, at: new Date().toISOString() }, ...(data.apagados ?? [])] })}><Icon n="x" s={12} /></button></div>)}</div></>}
       </Card>

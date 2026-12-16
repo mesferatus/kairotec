@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { StoreProvider, useStore } from './lib/store'
 import { EditorsProvider, useEditors } from './components/editors'
@@ -9,13 +9,17 @@ import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
 import { makeBackup } from './lib/backup'
 import { updateWidget } from './lib/widget'
-import { monthlyReport, prevMonthKey, monthKey } from './lib/monthly'
+import { monthlyReport, prevMonthKey } from './lib/monthly'
 import { achievements, OUTFITS } from './lib/wellbeing'
 import { season, weeklyReview } from './lib/life'
 import { updateShared } from './lib/sharelist'
+import { assinatura, atualizarProjeto } from './lib/shareprojeto'
+import { logErro } from './lib/diag'
 import { msConnected, msPullExcel, msSyncCalendar, msUploadExcel } from './lib/msgraph'
 import { PullRefresh } from './components/PullRefresh'
 import { Tour } from './components/Tour'
+import { Palette } from './components/Palette'
+import { Novidades } from './components/Novidades'
 import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeShortcut } from './lib/native'
 import { play, setSoundOn } from './lib/sound'
 import { morningBrief } from './lib/dia'
@@ -23,12 +27,11 @@ import { makeRoutines, markReady, slotDue } from './lib/rotinas'
 import { speak } from './lib/speech'
 import { Lock } from './components/Lock'
 import { Evening } from './components/Evening'
-import { requestNote } from './lib/nav'
 import { applyPairCode, pullSync } from './lib/cloudsync'
 import { syncOutlook, syncIcsUrl } from './lib/integrations'
 import { Onboarding } from './components/Onboarding'
 import { FocusTimer } from './components/FocusTimer'
-import { useReminders, useKaiReminders, notify, listenNotifActions } from './lib/reminders'
+import { useReminders, useKaiReminders, notify, listenNotifActions, scheduleRoutinesNative } from './lib/reminders'
 import Dashboard from './views/Dashboard'
 import Calendar from './views/Calendar'
 import Board from './views/Board'
@@ -38,7 +41,7 @@ import Insights from './views/Insights'
 import Assistant from './views/Assistant'
 import Ideas from './views/Ideas'
 import Wellbeing from './views/Wellbeing'
-import Settings, { THEMES } from './views/Settings'
+import Settings from './views/Settings'
 
 const NAV = [
   { id: 'inicio', l: 'Início', i: 'home', k: '1', C: Dashboard, mob: true },
@@ -52,53 +55,7 @@ const NAV = [
   { id: 'rotinas', l: 'Rotinas', i: 'bolt', k: '8', C: Routines, mob: false },
   { id: 'ajustes', l: 'Ajustes', i: 'gear', k: '9', C: Settings, mob: false },
 ]
-const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario', agenda: 'calendario' }
-
-function Palette({ open, close, go }: { open: boolean; close: () => void; go: (v: string) => void }) {
-  const { data, setSettings, upsertNote } = useStore(); const { editTask, editEvent, quick } = useEditors()
-  const [q, setQ] = useState(''), [i, setI] = useState(0)
-  // índice montado UMA vez por mudança nos dados (não a cada tecla); busca sem acento e também dentro das notas
-  const index = useMemo(() => {
-    const base = [
-      { l: 'Nova tarefa', h: 'ação', run: () => quick({ kind: 'task' }) },
-      { l: 'Novo evento', h: 'ação', run: () => quick({ kind: 'event' }) },
-      { l: 'Nova nota', h: 'ação', run: () => quick({ kind: 'note' }) },
-      { l: 'Começar reunião (pauta, cronômetro, anotações)', h: 'ação', run: () => window.dispatchEvent(new Event('kairotec:meeting')) },
-      { l: 'Gerar relatório do mês (até agora)', h: 'ação', run: () => { const r = monthlyReport(data, monthKey(new Date())); upsertNote({ title: r.title + ' (parcial)', icon: '📈', folder: 'Relatórios', body: r.body, tags: ['relatorio'] }); go('notas') } },
-      { l: 'Importar planilha (Excel / CSV / Power BI)', h: 'ação', run: () => window.dispatchEvent(new Event('kairotec:import')) },
-      { l: 'Recolher / expandir o menu', h: 'Ctrl+B', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true })) },
-      { l: 'Próxima aba', h: ']', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ']' })) },
-      { l: 'Aba anterior', h: '[', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '[' })) },
-      ...NAV.map(n => ({ l: `Ir para ${n.l}`, h: `Alt+${n.k}`, run: () => go(n.id) })),
-      ...THEMES.map(t => ({ l: `Tema: ${t.name}`, h: 'tema', run: () => setSettings({ theme: t.id }) })),
-      ...data.tasks.map(t => ({ l: t.title, h: 'tarefa', run: () => editTask(t) })),
-      ...data.events.map(e => ({ l: e.title, h: `evento ${e.date.slice(5).split('-').reverse().join('/')}`, run: () => editEvent(e) })),
-      ...data.notes.filter(n => !n.trashed).map(n => ({ l: `${n.icon ?? '📄'} ${n.title}`, h: 'página', body: fold(n.body.slice(0, 4000)), run: () => { requestNote(n.id); go('notas') } })),
-    ] as { l: string; h: string; body?: string; run: () => void }[]
-    return base.map(o => ({ ...o, k: fold(o.l) }))
-  }, [data, editTask, editEvent, quick, go, setSettings, upsertNote])
-  const dq = useDeferredValue(q)
-  const opts = useMemo(() => {
-    const s = fold(dq.trim()); if (!s) return index.slice(0, 9)
-    const out: (typeof index[number] & { score: number })[] = []
-    for (const o of index) {
-      const at = o.k.indexOf(s)
-      const score = at === 0 ? 3 : at > 0 ? (o.k[at - 1] === ' ' ? 2 : 1) : o.body?.includes(s) ? .5 : 0
-      if (score) { out.push({ ...o, score, h: score === .5 ? `${o.h} · no texto` : o.h }); if (out.length > 200) break }
-    }
-    return out.sort((a, b) => b.score - a.score).slice(0, 9)
-  }, [dq, index])
-  useEffect(() => { if (open) { setQ(''); setI(0) } }, [open])
-  const pick = (k: number) => { opts[k]?.run(); close() }
-  return <AnimatePresence>{open && <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
-    <motion.div className="modal pal" initial={{ opacity: 0, scale: .96, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
-      <input autoFocus placeholder="Buscar ou executar…" value={q} onChange={e => { setQ(e.target.value); setI(0) }}
-        onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(x + 1, opts.length - 1)) } if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(x - 1, 0)) } if (e.key === 'Enter') pick(i); if (e.key === 'Escape') close() }} />
-      <div style={{ padding: '6px 0 8px' }}>{opts.map((o, k) => <div key={k} className={`opt ${k === i ? 'on' : ''}`} onMouseEnter={() => setI(k)} onClick={() => pick(k)}>{o.l}<small>{o.h}</small></div>)}
-        {!opts.length && <div className="opt muted">Nada encontrado</div>}</div>
-    </motion.div></motion.div>}</AnimatePresence>
-}
 
 function Shell() {
   const { data, sync, toasts, undo, redo } = useStore(); const { quick } = useEditors()
@@ -129,6 +86,12 @@ function Shell() {
     const t = setTimeout(tick, 8000), i = setInterval(tick, 60000)
     return () => { clearTimeout(t); clearInterval(i); window.removeEventListener('kairotec:ir', ir) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // no Android, as rotinas agendadas viram notificações do sistema (chegam com o app fechado)
+  const rotinasAg = data.settings.rotinas
+  useEffect(() => {
+    const nomes = Object.fromEntries(makeRoutines(apiRef.current).map(r => [r.id, r.name]))
+    scheduleRoutinesNative(rotinasAg ?? {}, nomes)
+  }, [JSON.stringify(Object.fromEntries(Object.entries(rotinasAg ?? {}).map(([k, a]) => [k, [a.on, a.dia, a.hora]])))]) // eslint-disable-line react-hooks/exhaustive-deps
   const [locked, setLocked] = useState(() => !!data.settings.pinHash)
   // trava de novo depois de 5 min em segundo plano
   useEffect(() => { let hid = 0; const v = () => { if (document.hidden) hid = Date.now(); else if (live.current.settings.pinHash && hid && Date.now() - hid > 5 * 60000) setLocked(true) }
@@ -335,6 +298,13 @@ function Shell() {
     const t = setTimeout(() => { live.current.tasks.filter(x => x.shareId).forEach(x => updateShared(x.shareId!, x, live.current.settings.userName?.split(' ')[0]).catch(() => {})) }, 5000)
     return () => clearTimeout(t)
   }, [shareSig])
+  // projetos compartilhados (só leitura): quando entregas ou marcos mudam, atualiza o link (10 s depois)
+  const projSig = data.projects.filter(p => p.shareId).map(p => p.shareId + assinatura(data, p)).join('|')
+  useEffect(() => {
+    if (!projSig) return
+    const t = setTimeout(() => { const d = live.current; d.projects.filter(p => p.shareId).forEach(p => atualizarProjeto(p.shareId!, d, p, d.settings.userName?.split(' ')[0]).catch(e => logErro('projeto compartilhado', e))) }, 10000)
+    return () => clearTimeout(t)
+  }, [projSig])
   const xlTimer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => {
     if (!data.settings.msExcel || !msConnected()) return
@@ -425,6 +395,7 @@ function Shell() {
           <span className="sheet-ic" style={{ background: m.bg }}><Icon n={m.icon} /></span><b>{m.l}</b><small>{m.d}</small></motion.button>)}</div>
       </motion.div></motion.div>}</AnimatePresence>
     <PullRefresh />
+    <Novidades pode={!!data.settings.onboarded && !!data.settings.tourKai && !locked} />
     <Tour open={!!data.settings.onboarded && !data.settings.tourKai} onDone={() => replaceAll({ ...live.current, settings: { ...live.current.settings, tourKai: true } })} />
     <Modal open={keys} onClose={() => setKeys(false)} title="⌨️ Atalhos de teclado">
       <div className="keys">{[
@@ -454,7 +425,7 @@ function Shell() {
     </nav>
     <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Cur /></motion.div></AnimatePresence></main>
     <FocusTimer />
-    <Palette open={pal} close={() => setPal(false)} go={setView} />
+    <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
     <div className="toasts"><AnimatePresence>{toasts.filter(t => !hidT.includes(t.id)).slice(isMob ? -1 : -3).map(t => <motion.div key={t.id} className="toast" layout initial={{ opacity: 0, y: 20, scale: .9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 0, scale: .95 }} transition={spring}
       drag="x" dragSnapToOrigin onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 70) setHidT(h => [...h.slice(-20), t.id]) }} onClick={e => { if (!(e.target as HTMLElement).closest('.toast-act')) setHidT(h => [...h.slice(-20), t.id]) }}>{t.msg}{t.action && <button className="toast-act" onClick={() => t.action!.run()}>{t.action.label}</button>}</motion.div>)}</AnimatePresence></div>

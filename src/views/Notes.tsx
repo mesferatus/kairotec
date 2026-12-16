@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore } from '../lib/store'
+import { useStore, uid } from '../lib/store'
 import { Btn, Icon, Empty, spring, Modal } from '../components/ui'
 import { COVERS, ICONS, coverBg } from '../lib/art'
 import { TEMPLATES } from '../lib/blocks'
@@ -15,6 +15,8 @@ import { applyActions, describe, type Action } from '../lib/ai'
 import { bnToMd, inlineMd, mdInline, type BnBlock } from '../lib/bn'
 import type { KaiTool } from '../components/NotionEditor'
 import { KaiFace } from '../components/Kai'
+import { confirmar } from '../components/Dialogo'
+import { clicavel } from '../lib/clicavel'
 
 const NotionEditor = lazy(() => import('../components/NotionEditor').then(m => ({ default: m.NotionEditor })))
 const tagsOf = (body: string) => [...new Set([...body.matchAll(/(?:^|\s)#([\p{L}\w-]+)/gu)].map(m => m[1]))]
@@ -60,7 +62,7 @@ function Comments({ note, save }: { note: Note; save: (p: Partial<Note>) => void
 }
 
 export default function Notes() {
-  const { data, upsertNote, removeNote, restoreNote, purgeNote, toast, replaceAll } = useStore()
+  const { data, upsertNote, removeNote, restoreNote, purgeNote, toast, replaceAll, setSettings } = useStore()
   const [sel, setSel] = useState<string | undefined>(() => takeNote() ?? data.notes.find(n => n.pinned)?.id ?? data.notes.find(n => !n.parentId)?.id)
   const [q, setQ] = useState('')
   const [listOpen, setListOpen] = useState(true)
@@ -220,9 +222,9 @@ export default function Notes() {
         <Btn variant="icon primary desk-only" onClick={() => create()} aria-label="Nova página"><Icon n="plus" /></Btn>
         <input ref={pdfIn} type="file" accept="application/pdf,.pdf,image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readPdf(f) }} />
       </div>
-      {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" onClick={() => { open(n.id); setQ('') }}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
-        {favs.length > 0 && <><div className="side-sec">Favoritos</div>{favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} onClick={() => open(n.id)}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
-        {recent.length > 0 && <><div className="side-sec">Recentes</div>{recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} onClick={() => open(n.id)}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
+      {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
+        {favs.length > 0 && <><div className="side-sec">Favoritos</div>{favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
+        {recent.length > 0 && <><div className="side-sec">Recentes</div>{recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
         <div className="side-sec">Páginas</div>
         <Tree depth={0} />
         <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon">✨</span><span className="tt">Começar de um modelo</span></button>
@@ -240,7 +242,11 @@ export default function Notes() {
     <div className="neditor">
       <AnimatePresence>{picker === 'tpl' && <motion.div className="tpl-grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Modelos</h2><Btn variant="ghost icon" onClick={() => { setPicker(null); if (!note) setListOpen(true) }} aria-label="Fechar"><Icon n="x" /></Btn></div>
-        <div className="tpls">{TEMPLATES.map((t, i) => <motion.button key={t.id} className="tpl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .04 }} whileHover={{ y: -3 }}
+        <div className="tpls">{(data.settings.modelosNota ?? []).map(t => <div key={t.id} className="tpl tpl-meu">
+          <button className="tpl-b" onClick={() => { create({ title: t.name, icon: t.icon, cover: t.cover, body: t.body, doc: t.doc }); toast('Página criada a partir do seu modelo') }}>
+            <span className="tpl-c" style={{ background: coverBg(t.cover) }} /><span className="tpl-n">{t.icon} {t.name} <small className="muted">· seu</small></span></button>
+          <button className="btn ghost sm icon tpl-x" aria-label={`Apagar o modelo ${t.name}`} onClick={() => setSettings({ modelosNota: (data.settings.modelosNota ?? []).filter(x => x.id !== t.id) })}>✕</button>
+        </div>)}{TEMPLATES.map((t, i) => <motion.button key={t.id} className="tpl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .04 }} whileHover={{ y: -3 }}
           onClick={() => { create({ title: t.name, icon: t.icon, cover: t.cover, body: t.body }); toast('Página criada a partir do modelo') }}>
           <span className="tpl-c" style={{ background: coverBg(t.cover) }} /><span className="tpl-n">{t.icon} {t.name}</span></motion.button>)}</div>
       </motion.div>}</AnimatePresence>
@@ -267,10 +273,11 @@ export default function Notes() {
                 {picker === 'hist' ? <>
                   <div className="slash-t">Histórico de versões</div>
                   {!note.versions?.length && <div className="muted" style={{ padding: '6px 10px', fontSize: 13 }}>Ainda não há versões antigas. Elas são guardadas a cada 10 min de edição.</div>}
-                  {note.versions?.map((v, i) => <button key={i} title={v.body.slice(0, 200)} onClick={() => { if (!confirm(`Voltar para a versão de ${new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}? (a atual vira uma versão no histórico)`)) return; upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: v.title, body: v.body, doc: undefined }); setRev(r => r + 1); setPicker(null); toast('Versão restaurada · Ctrl+Z desfaz') }}>
+                  {note.versions?.map((v, i) => <button key={i} title={v.body.slice(0, 200)} onClick={async () => { if (!await confirmar(`Voltar para a versão de ${new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}? (a atual vira uma versão no histórico)`, { ok: 'Voltar' })) return; upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: v.title, body: v.body, doc: undefined }); setRev(r => r + 1); setPicker(null); toast('Versão restaurada · Ctrl+Z desfaz') }}>
                     🕘 {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} <span className="muted" style={{ fontSize: 12 }}>· {v.body.split(/\s+/).filter(Boolean).length} palavras</span></button>)}
                 </> : picker === 'menu' ? <>
                   <button onClick={() => { duplicate(note); setPicker(null) }}>⧉ Duplicar</button>
+                  <button onClick={() => { const m = { id: uid(), name: note.title || 'Meu modelo', icon: note.icon ?? '⭐', cover: note.cover, body: note.body, doc: note.doc }; setSettings({ modelosNota: [...(data.settings.modelosNota ?? []).filter(x => x.name !== m.name), m] }); setPicker(null); toast('⭐ Salva como modelo · aparece em Modelos') }}>⭐ Salvar como modelo</button>
                   <button onClick={() => setPicker('move')}>↪ Mover para…</button>
                   <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
                   <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>

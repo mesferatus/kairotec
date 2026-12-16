@@ -16,6 +16,7 @@ async function biometria(check = false): Promise<boolean> {
 import { motion } from 'framer-motion'
 import { hashPin } from '../lib/pin'
 import { KaiFace } from './Kai'
+import { confirmar } from './Dialogo'
 
 /** Tela de cadeado: pede o PIN ao abrir o app (o hash fica nos ajustes). */
 export function Lock({ hash, onOpen, onForget }: { hash: string; onOpen: () => void; onForget: () => void }) {
@@ -34,6 +35,6 @@ export function Lock({ hash, onOpen, onForget }: { hash: string; onOpen: () => v
     <div className="lock-dots">{Array.from({ length: Math.max(4, pin.length) }, (_, i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
     <div className="lock-pad">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k, i) => k ? <motion.button key={i} whileTap={{ scale: .88 }} onClick={() => tecla(k)}>{k}</motion.button> : <span key={i} />)}</div>
     {bio && <button className="btn sm" onClick={() => biometria().then(y => { if (y) onOpen() })}>👆 Usar digital</button>}
-    <button className="btn ghost sm" onClick={() => { if (confirm('Esqueceu o PIN? Ele será removido (seus dados continuam aqui). Defina um novo em Ajustes.')) onForget() }}>Esqueci o PIN</button>
+    <button className="btn ghost sm" onClick={async () => { if (await confirmar('Esqueceu o PIN? Ele será removido (seus dados continuam aqui). Defina um novo em Ajustes.', { ok: 'Remover PIN', perigo: true })) onForget() }}>Esqueci o PIN</button>
   </motion.div>
 }

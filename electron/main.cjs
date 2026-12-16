@@ -5,7 +5,7 @@
 // - Lê a agenda do Outlook instalado (sem senha, pelo próprio Windows)
 // - Busca APIs sem o bloqueio de navegador (Notion, links .ics) — só HTTPS
 // - Atualiza sozinho pelos Releases do GitHub
-const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen } = require('electron')
+const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
@@ -124,6 +124,9 @@ ipcMain.handle('kairotec:backup', async (_e, json) => {
     return { ok: true, dir }
   } catch (e) { return { ok: false, error: String(e.message || e) } }
 })
+// Cofre do Windows (DPAPI) para tokens e chaves: só este usuário, neste PC, consegue decifrar.
+ipcMain.on('kairotec:cifrar', (e, t) => { try { e.returnValue = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(String(t)).toString('base64') : null } catch { e.returnValue = null } })
+ipcMain.on('kairotec:decifrar', (e, b) => { try { e.returnValue = safeStorage.decryptString(Buffer.from(String(b), 'base64')) } catch { e.returnValue = null } })
 ipcMain.handle('kairotec:backup-dir', () => shell.openPath(path.join(app.getPath('documents'), 'Kairotec', 'Backups')))
 
 ipcMain.handle('kairotec:prefs', (_e, p) => {

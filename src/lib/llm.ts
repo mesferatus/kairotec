@@ -18,6 +18,7 @@ import { iso, addDays } from './date'
 import { eventsOn } from './recur'
 import { estimateBias } from './projetos'
 import { retrieve, hitsContext } from './rag'
+import { lerSegredo, gravarSegredo } from './segredo'
 
 export type LlmMode = 'off' | 'local' | 'servidor'
 export const SERVER_URL = 'http://localhost:11434'
@@ -32,8 +33,8 @@ export const LOCAL_MODELS = [
   { id: 'Phi-3.5-mini-instruct-q4f16_1-MLC', nome: 'Phi 3.5 mini · raciocínio (~2,5 GB)', mb: 2500 },
 ]
 const K = { mode: 'kairotec:llm-mode', model: 'kairotec:llm-model', key: 'kairotec:llm-key', url: 'kairotec:llm-url', srvModel: 'kairotec:llm-srv-model' }
-const get = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
-const set = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
+const get = (k: string) => { if (k === 'kairotec:llm-key') return lerSegredo(k) ?? ''; try { return localStorage.getItem(k) ?? '' } catch { return '' } }
+const set = (k: string, v: string) => { if (k === 'kairotec:llm-key') return gravarSegredo(k, v); try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
 export const llmMode = (): LlmMode => {
   const m = get(K.mode)
   if (m === 'nuvem') { set(K.mode, ''); set(K.key, '') } // modo antigo (nuvem paga) → desliga e apaga a chave velha

@@ -35,6 +35,12 @@
 - [x] Lixeira, imagens, barra de formatação, mover/duplicar/exportar páginas
 - [x] Colunas lado a lado e bancos de dados dentro de uma página (inline): `/colunas` e `/banco`
 - [x] Editor de tema próprio (Ajustes → Tema → Meu tema)
+- [x] Anexos em tarefas (arquivo, print, arrastar), guardados no aparelho
+- [x] Modelos de página e de projeto feitos por você
+- [x] Busca com filtros no `Ctrl+K`
+- [x] Projeto compartilhado só leitura por link
+- [x] "O que há de novo" ao atualizar; tour com as novidades
+- [x] Android: rotinas agendadas viram notificação do sistema; tela de "sem internet" na primeira abertura
 
 ## 4. Qualidade e segurança
 - [x] CI no GitHub roda tipos, lint, testes e build a cada push (`npm run check` localmente)
@@ -45,5 +51,12 @@
 - [x] Testes de tela (Playwright) no CI, no PC e no celular (`npm run e2e`)
 - [x] Lint sem avisos (`--max-warnings 0`); `more`/`extras` divididos por assunto
 - [x] `sharp` e `semver` corrigidos por `overrides` no package.json
-- [ ] Dividir `App.tsx` (469 linhas) em partes menores
+- [x] Sincronização item a item (`editadoEm`) e envio que junta antes de mandar
+- [x] Tokens e chaves no cofre do Windows (app de PC)
+- [x] Política de segurança de conteúdo (CSP); janelas do app no lugar de alert/confirm/prompt
+- [x] Registro de erros (Ajustes → Diagnóstico); Dependabot
+- [x] Acessibilidade: teclado, nomes de botões, contraste; axe nas telas e em 16 temas no CI
+- [x] Gravação no aparelho agrupada (no máximo a cada 300 ms)
+- [ ] Dividir o resto do `App.tsx` (a busca já saiu para `components/Palette.tsx`)
+- [ ] No navegador, tokens continuam em texto no localStorage (sem cofre do sistema); proteger exigiria pedir uma senha a cada abertura
 - [ ] Vulnerabilidades restantes só existem em código Node que não vai para o app (exceljs usa o próprio pacote de navegador; onnxruntime-node não é usado)

@@ -8,6 +8,7 @@ import { kpiAlert, kpiAnomaly } from '../lib/kpi'
 import { play } from '../lib/sound'
 import type { Kpi } from '../lib/types'
 import { Card, Empty } from './ui'
+import { confirmar } from './Dialogo'
 
 /** Linha simples em SVG (sem biblioteca). */
 export function Spark({ vals, meta, h = 46, w = 220 }: { vals: number[]; meta?: number; h?: number; w?: number }) {
@@ -65,7 +66,7 @@ export function KpiPanel() {
         return <div key={k.id} className="kpi-c">
           <div className="row" style={{ gap: 6 }}><b style={{ flex: 1 }}>{k.nome}</b>
             {s.bom !== undefined && <span className="chip" style={{ color: s.bom ? 'var(--ok)' : 'var(--warn)' }}>{s.bom ? 'na meta' : 'fora da meta'}</span>}
-            <button className="btn ghost icon sm" title="Excluir" onClick={() => confirm(`Excluir o indicador ${k.nome}?`) && save(kpis.filter(x => x.id !== k.id))}>✕</button></div>
+            <button className="btn ghost icon sm" title="Excluir" onClick={async () => { if (await confirmar(`Excluir o indicador ${k.nome}?`, { ok: 'Excluir', perigo: true })) save(kpis.filter(x => x.id !== k.id)) }}>✕</button></div>
           <div className="kpi-v">{s.last ? s.last.v.toLocaleString('pt-BR') : '—'}<small>{k.unidade}</small>
             {s.delta !== undefined && s.delta !== 0 && <span style={{ color: (s.delta > 0) === (k.maiorMelhor ?? true) ? 'var(--ok)' : 'var(--warn)' }}>{s.delta > 0 ? '▲' : '▼'} {Math.abs(Math.round(s.delta * 100) / 100).toLocaleString('pt-BR')}</span>}</div>
           <Spark vals={s.serie.map(p => p.v)} meta={k.meta} />

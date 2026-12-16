@@ -7,6 +7,7 @@ import { BlockNoteView } from '@blocknote/mantine'
 import { getMultiColumnSlashMenuItems, locales as colLocales, multiColumnDropCursor, withMultiColumn } from '@blocknote/xl-multi-column'
 import { KaiFace } from './Kai'
 import { bnToMd, mdToBn, PAGE_HREF, type BnBlock } from '../lib/bn'
+import { avisar } from './Dialogo'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Hooks = { onLink: (title: string) => void; renderDb: (id: string) => ReactNode; page: (id: string) => { title: string; icon?: string; open: () => void } | undefined }
@@ -80,7 +81,7 @@ function AudioRec({ src, text, save }: { src: string; text: string; save: (p: { 
   const stopRef = useRef<() => void>()
   const start = async () => {
     let stream: MediaStream
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { alert('Sem permissão para o microfone'); return }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { void avisar('Sem permissão para o microfone'); return }
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(m => MediaRecorder.isTypeSupported?.(m)) ?? ''
     const mr = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 24000 }), parts: Blob[] = []
     let txt = text ? text + ' ' : ''

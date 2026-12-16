@@ -5,8 +5,9 @@
  *    (nunca vai para backup, sincronização ou Excel).
  */
 const K_KEY = 'kairotec:eleven-key'
-const get = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
-const set = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
+import { lerSegredo, gravarSegredo } from './segredo'
+const get = (k: string) => { if (k === 'kairotec:eleven-key') return lerSegredo(k) ?? ''; try { return localStorage.getItem(k) ?? '' } catch { return '' } }
+const set = (k: string, v: string) => { if (k === 'kairotec:eleven-key') return gravarSegredo(k, v); try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
 export const elevenKey = () => get(K_KEY)
 export const setElevenKey = (k: string) => set(K_KEY, k.trim())
 

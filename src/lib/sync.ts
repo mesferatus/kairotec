@@ -1,6 +1,7 @@
 import type { Data } from './types'
 import { kvGet, kvSet, kvDel } from './idb'
 import { buildWorkbook } from './excel'
+import { logErro } from './diag'
 
 /*
  * "Nuvem" sem servidor: o app grava um arquivo .json (dados completos) e um .xlsx
@@ -63,6 +64,7 @@ export async function syncAll(d: Data): Promise<{ error?: string }> {
     if (excel && d.settings.autoExcel && (await ensurePerm(excel))) await write(excel, await buildWorkbook(d))
     return {}
   } catch (e) {
+    logErro('arquivo/Excel', e)
     const msg = (e as Error).message
     return { error: /lock|in use|NoModification/i.test(msg) ? 'A planilha está aberta no Excel — feche para atualizar.' : msg }
   }

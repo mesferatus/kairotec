@@ -10,6 +10,7 @@ import { STATUS_LABEL, PRIORITY_LABEL, REPEAT_LABEL, type Repeat } from '../lib/
 import { Btn, Icon, Modal } from './ui'
 import { today, parse } from '../lib/date'
 import { QuickAdd } from './QuickAdd'
+import { Anexos, arrumarAnexos } from './Anexos'
 import type { Kind } from '../lib/parse'
 
 type Ed = { editTask: (t?: Partial<Task>) => void; editEvent: (e?: Partial<CalEvent>) => void; quick: (p?: { kind?: Kind; date?: string }) => void }
@@ -45,12 +46,14 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
   const [last, setLast] = useState<Partial<Task> | null>(null)
   if (t !== last) { setLast(t); setF(t ?? {}) }
   const s = (p: Partial<Task>) => setF(x => ({ ...x, ...p }))
-  const save = () => { if (!f.title?.trim()) return; upsertTask({ ...f, title: f.title.trim() }); toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada'); close() }
-  return <Modal open={!!t} onClose={close} title={f.id ? 'Editar tarefa' : 'Nova tarefa'} footer={<>
+  // anexos: ao salvar, apaga os removidos; ao cancelar, apaga os que foram anexados agora
+  const cancel = () => { arrumarAnexos(f.anexos, t?.anexos); close() }
+  const save = () => { if (!f.title?.trim()) return; arrumarAnexos(t?.anexos, f.anexos); upsertTask({ ...f, title: f.title.trim() }); toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada'); close() }
+  return <Modal open={!!t} onClose={cancel} title={f.id ? 'Editar tarefa' : 'Nova tarefa'} footer={<>
     {f.id && <Btn variant="ghost" onClick={() => { removeTask(f.id!); close() }} style={{ color: 'var(--bad)' }}><Icon n="trash" /> Excluir</Btn>}
-    {f.id && f.status !== 'done' && <Btn variant="ghost" onClick={() => { upsertTask({ ...f, title: f.title?.trim() || 'Tarefa' }); startTimer(f.id!); close() }} style={{ marginRight: 'auto' }}>▶ Foco 25 min</Btn>}
+    {f.id && f.status !== 'done' && <Btn variant="ghost" onClick={() => { arrumarAnexos(t?.anexos, f.anexos); upsertTask({ ...f, title: f.title?.trim() || 'Tarefa' }); startTimer(f.id!); close() }} style={{ marginRight: 'auto' }}>▶ Foco 25 min</Btn>}
     {f.id && f.status === 'done' && <span style={{ marginRight: 'auto' }} />}
-    <Btn onClick={close}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
+    <Btn onClick={cancel}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
     <input autoFocus className="input" placeholder="O que precisa ser feito?" value={f.title ?? ''} onChange={e => s({ title: e.target.value })} onKeyDown={e => e.key === 'Enter' && save()} style={{ height: 44, fontSize: 16, fontWeight: 600 }} />
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
@@ -94,6 +97,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
         <input className="input" placeholder="+ Adicionar item (Enter)" onKeyDown={e => { const v = e.currentTarget.value.trim(); if (e.key === 'Enter' && v) { e.preventDefault(); s({ checklist: [...(f.checklist ?? []), { id: uid(), text: v, done: false }] }); e.currentTarget.value = '' } }} />
       </div></div>
     <div className="field"><label>Notas</label><textarea className="input" rows={2} value={f.notes ?? ''} onChange={e => s({ notes: e.target.value })} /></div>
+    <div className="field"><label>Anexos {f.anexos?.length ? `· ${f.anexos.length}` : ''}</label><Anexos value={f.anexos ?? []} onChange={v => s({ anexos: v.length ? v : undefined })} /></div>
   </Modal>
 }
 
