@@ -2,6 +2,7 @@ import { hashPin } from '../lib/pin'
 import { useEffect, useState, type ReactNode } from 'react'
 import { listBackups, makeBackup, type Backup } from '../lib/backup'
 import { clearData } from '../lib/persist'
+import { TEMA_PADRAO, mix, contraste } from '../lib/tema'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Btn, Icon, Seg } from '../components/ui'
@@ -98,7 +99,8 @@ export default function Settings() {
   }
   const connectExcel = async () => { try { const h = await pickExcel(); await syncAll(data); setSync({ excelName: h.name }); toast('Planilha conectada e atualizada') } catch { /* cancelado */ } }
 
-  const cur = THEMES.find(t => t.id === s.theme) ?? THEMES[0]
+  const meu = s.temaProprio ?? TEMA_PADRAO
+  const cur = s.theme === 'meu' ? { id: 'meu', name: 'Meu tema', c: [meu.fundo, mix(meu.fundo, meu.destaque, .3), meu.destaque] } : THEMES.find(t => t.id === s.theme) ?? THEMES[0]
   const p = { open, setOpen }
   return <Page>
     <div className="head"><div><h1>Ajustes</h1><p>Toque numa seção para abrir</p></div></div>
@@ -117,7 +119,20 @@ export default function Settings() {
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
           <div className="themes">{THEMES.map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
           <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div></div>
-          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}</div>
+          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}
+            <button className={`tsw ${s.theme === 'meu' ? 'on' : ''}`} onClick={() => setSettings({ theme: 'meu', temaAuto: undefined, temaProprio: s.temaProprio ?? TEMA_PADRAO })}>
+              <div className="pv" style={{ background: meu.fundo }}><div style={{ background: mix(meu.fundo, meu.destaque, .3) }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: meu.destaque }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: meu.texto, opacity: .5 }} /></div></div>
+              <span className="tsw-n"><span style={{ fontSize: 20 }}>🎨</span><b style={{ fontSize: 13 }}>Meu tema</b></span></button></div>
+          {s.theme === 'meu' && <div className="auto-theme">
+            <b>🎨 Monte seu tema</b>
+            <div className="row" style={{ gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
+              {([['fundo', 'Fundo'], ['texto', 'Texto'], ['destaque', 'Destaque']] as const).map(([k, l]) => <label key={k} className="row" style={{ gap: 6 }}>
+                <input type="color" value={meu[k]} onChange={e => setSettings({ temaProprio: { ...meu, [k]: e.target.value } })} aria-label={`Cor de ${l.toLowerCase()}`} style={{ width: 36, height: 30, border: 0, background: 'none', padding: 0 }} /> {l}</label>)}
+              <Btn variant="sm ghost" onClick={() => setSettings({ temaProprio: { fundo: meu.texto, texto: meu.fundo, destaque: meu.destaque } })}>⇄ Claro/escuro</Btn>
+              <Btn variant="sm ghost" onClick={() => setSettings({ temaProprio: TEMA_PADRAO })}>Restaurar</Btn>
+            </div>
+            {contraste(meu.fundo, meu.texto) < 4.5 && <small style={{ color: 'var(--warn)', display: 'block', marginTop: 6 }}>⚠ Pouco contraste entre fundo e texto ({contraste(meu.fundo, meu.texto).toFixed(1)}:1). O ideal é 4,5:1 ou mais.</small>}
+          </div>}
           <div className="auto-theme">
             <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b>🌗 Trocar sozinho pelo horário</b></label>
             {s.temaAuto && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>

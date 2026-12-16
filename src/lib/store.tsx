@@ -13,6 +13,7 @@ import { syncAll, loadHandles, type SyncState } from './sync'
 import { pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
 import { logoSvg } from '../components/Logo'
+import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
@@ -166,6 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else if (!r.local && r.full) { saveWarned.current = true; toast('💾 Seus dados passaram do limite rápido do navegador e agora ficam no armazenamento interno. Nada foi perdido.') }
     })
     document.documentElement.dataset.theme = data.settings.theme
+    aplicarTema(document.documentElement, data.settings.theme, data.settings.temaProprio)
     document.documentElement.style.setProperty('--doodle', DOODLES[data.settings.theme] ?? 'none')
     // favicon e cor da barra com as cores do tema
     requestAnimationFrame(() => {
