@@ -11,6 +11,12 @@ const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const { execFile } = require('node:child_process')
 
+// No Windows o app abre sem terminal: escrever no console dá "EPIPE: broken pipe" e uma janela de erro.
+// Ignora falhas de escrita no console e nunca mostra erro por isso.
+for (const s of [process.stdout, process.stderr]) s?.on?.('error', () => {})
+for (const k of ['log', 'info', 'warn', 'error', 'debug']) { const f = console[k].bind(console); console[k] = (...a) => { try { f(...a) } catch { /* sem console */ } } }
+process.on('uncaughtException', e => { if (e && (e.code === 'EPIPE' || /EPIPE|broken pipe/i.test(String(e.message)))) return; try { require('electron').dialog.showErrorBox('Kairotec', String(e?.stack || e)) } catch { /* ignore */ } })
+
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 const DIST = path.join(__dirname, '..', 'dist')
 const ICON = path.join(__dirname, 'icon.png')
@@ -171,6 +177,7 @@ ipcMain.handle('kairotec:fetch', async (_e, { url, method = 'GET', headers = {},
 function setupUpdates() {
   if (!app.isPackaged) return
   const { autoUpdater } = require('electron-updater')
+  autoUpdater.logger = null // o atualizador escrevia no console (causa do erro EPIPE)
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.on('update-downloaded', info => win?.webContents.send('kairotec:update-ready', info.version))
