@@ -15,15 +15,16 @@
 - Custo baixo: o modelo menor responde o dia a dia; o maior só para planejamento.
 
 **Etapas**
-- [ ] Painel "Assistente" com chat e prévia das ações
-- [ ] Ferramentas de leitura (sem risco)
-- [ ] Ferramentas de escrita com confirmação
-- [ ] Agendamento das rotinas
+- [x] Painel "Assistente" (Kai) com chat e prévia das ações
+- [x] Ferramentas de leitura e de escrita com confirmação (a Kai propõe, você aplica)
+- [x] IA local (WebLLM, Ollama), Claude com chave própria e modo Copilot; RAG nas notas
+- [ ] Rotinas agendadas de verdade (ex.: relatório toda segunda 8h)
+- [ ] Confirmar com a empresa o que pode ir para IA na nuvem; modo "só métricas" como padrão no PC da empresa
 
 ## 2. Integrações
 - [x] Importar calendário do Outlook (.ics)
-- [ ] Sincronização direta com Microsoft Graph
-- [ ] Importar planilhas existentes (.xlsx) como tarefas
+- [x] Importar planilhas existentes (.xlsx) como tarefas
+- [ ] Validar a conexão direta com o Microsoft Graph no ambiente da empresa (depende da TI)
 
 ## 3. Produto
 - [x] App instalável (PWA): ícone no celular e no PC, funciona offline
@@ -35,6 +36,12 @@
 - [ ] Colunas lado a lado e bancos de dados dentro de uma página (inline)
 - [ ] Mais temas e editor de tema próprio
 
-## 4. Qualidade (já automatizado)
-- CI no GitHub roda tipos, lint, testes e build a cada push (`npm run check` localmente)
-- Próximo: testes de interface (Playwright) para os fluxos principais
+## 4. Qualidade e segurança
+- [x] CI no GitHub roda tipos, lint, testes e build a cada push (`npm run check` localmente)
+- [x] APK assinado com chave de release em secret (não fica no repositório)
+- [x] Dados no IndexedDB com aviso de espaço e backup diário
+- [x] Pacote principal menor; IA, Excel, PDF e OCR carregam sob demanda; atualização só baixa o que mudou
+- [x] Electron 45
+- [ ] Testes de interface (Playwright) para os fluxos principais
+- [ ] Zerar os avisos de lint e dividir `App.tsx` e os módulos `more`/`extras`/`lote29`
+- [ ] Atualizar @huggingface/transformers para a v4 (tira o `sharp` vulnerável, só usado fora do navegador)

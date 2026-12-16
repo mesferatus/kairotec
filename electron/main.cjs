@@ -60,7 +60,7 @@ app.whenReady().then(() => {
   protocol.handle('app', req => {
     const p = decodeURIComponent(new URL(req.url).pathname)
     const file = path.join(DIST, p === '/' || !path.extname(p) ? 'index.html' : p)
-    if (!file.startsWith(DIST)) return new Response('Not found', { status: 404 })
+    if (file !== DIST && !file.startsWith(DIST + path.sep)) return new Response('Not found', { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
   })
   createWindow()

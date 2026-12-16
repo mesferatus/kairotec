@@ -4,11 +4,14 @@ name: App de desktop (.exe)
 on:
   push:
     branches: [main]
+  # em PR só compila o instalador (confere o Electron antes de entrar), sem publicar
+  pull_request:
+    paths: ['electron/**', '.github/workflows/desktop.yml', 'package.json', 'package-lock.json']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: desktop
+  group: desktop-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   windows:
@@ -27,8 +30,8 @@ jobs:
       - run: npx vite build
         env:
           VITE_WEB_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-      - name: Gerar instalador e publicar
+      - name: Gerar instalador (e publicar, fora de PR)
         shell: bash
-        run: npx electron-builder --win --publish always -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }}
+        run: npx electron-builder --win --publish ${{ github.event_name == 'pull_request' && 'never' || 'always' }} -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

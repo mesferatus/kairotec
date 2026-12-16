@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import type { Note, Prop } from './types'
 import { newDbSchema } from './dbschema'
 
@@ -61,6 +60,7 @@ const cleanName = (s: string) => decodeURIComponent(s).replace(/\.(md|csv)$/i, '
 
 /** Converte o .zip exportado do Notion em páginas (e bancos de dados a partir dos CSV). */
 export async function importNotionZip(file: Blob): Promise<NewNote[]> {
+  const JSZip = (await import('jszip')).default
   let zip = await JSZip.loadAsync(file)
   // O Notion às vezes coloca outro .zip dentro do .zip
   const inner = Object.values(zip.files).find(f => /\.zip$/i.test(f.name))

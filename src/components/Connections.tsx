@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import QRCode from 'qrcode'
 import { APK_URL } from '../lib/native'
 import { useStore } from '../lib/store'
 import { Btn, Card, Icon } from './ui'
@@ -68,7 +67,7 @@ export function Connections() {
       {syncConnected() ? <>
         <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic">📱</span><div style={{ flex: 1 }}><b>Conectar o celular com um código</b>
           <div className="muted" style={{ fontSize: 12 }}>Gere o código, aponte a câmera do celular para o QR e toque no link: o Kairotec abre no celular já com tudo seu. Depois, no celular: menu → <i>Adicionar à tela inicial</i>.</div></div>
-          <Btn variant="sm primary" onClick={async () => { if (qr) { setQr(undefined); return } const c = pairCode(); if (!c) return; setCode(c); setQr(await QRCode.toDataURL(`${WEB_URL}#conectar=${c}`, { margin: 1, width: 260, color: { dark: '#1a120d', light: '#fffbff' } })) }}>{qr ? 'Esconder' : 'Gerar código'}</Btn></div>
+          <Btn variant="sm primary" onClick={async () => { if (qr) { setQr(undefined); return } const c = pairCode(); if (!c) return; setCode(c); const QRCode = (await import('qrcode')).default; setQr(await QRCode.toDataURL(`${WEB_URL}#conectar=${c}`, { margin: 1, width: 260, color: { dark: '#1a120d', light: '#fffbff' } })) }}>{qr ? 'Esconder' : 'Gerar código'}</Btn></div>
         <AnimatePresence>{qr && <motion.div className="pair" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
           <img src={qr} alt="QR code para conectar o celular" width={200} height={200} />
           <div><b>Ou digite no celular</b><div className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>Ajustes → Celular → "Tenho um código"</div>
