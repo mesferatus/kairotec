@@ -12,6 +12,7 @@ import { KaiFace, kaiLevel, KAI_LEVELS, OutfitPreview, type Mood } from '../comp
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, whenSilent } from '../lib/speech'
+import { styleProfile } from '../lib/plano'
 import { habitsOfTime, lateForecast, pushAccuracy } from '../lib/kaiplus'
 import { brainAccuracy, routineHints, INTENTS, kai, norm, runIntent, type KaiReply } from '../lib/kai'
 
@@ -93,13 +94,16 @@ export default function Assistant() {
     if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
     if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
     setTyping(true); setMood('think')
-    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); push({ role: 'assistant', content: styleReply(r.texto, data.settings.kaiEstilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, data.settings.kaiEstilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
+    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
   }
 
+  const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
+  const estilo = data.settings.kaiEstilo ?? (perfil?.curto ? 'curto' : undefined)
   const ask = (pedido: string) => {
     if (!pedido.trim()) return
     setInput('')
     push({ role: 'user', content: pedido }); play('send')
+    if (data.settings.kaiImitar !== false) setSettings({ kaiFrases: [...(data.settings.kaiFrases ?? []), pedido.slice(0, 200)].slice(-60) })
     // memória de longo prazo: "lembre que…"
     const fato = factFrom(pedido)
     if (fato) { setSettings({ kaiFatos: [...(data.settings.kaiFatos ?? []).filter(f => f !== fato), fato].slice(-200) }); return answer({ texto: `Guardado na memória 🧠: “${fato}”. Vou usar isso nas próximas conversas.`, acoes: [] }, pedido) }
@@ -230,6 +234,8 @@ export default function Assistant() {
         <Card title="💬 Jeito de responder" sub={{ curto: 'curtinho', normal: 'normal', detalhado: 'detalhado' }[data.settings.kaiEstilo ?? 'normal']}>
           <div className="row wrap" style={{ gap: 6 }}>{([['curto', '⚡ Curtinho'], ['normal', 'Normal'], ['detalhado', '📖 Detalhado']] as const).map(([k, l]) =>
             <button key={k} className={`chip ${(data.settings.kaiEstilo ?? 'normal') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiEstilo: k })}>{l}</button>)}</div>
+          <label className="list-row" style={{ cursor: 'pointer', marginTop: 8 }}><input type="checkbox" checked={data.settings.kaiImitar !== false} onChange={e => setSettings({ kaiImitar: e.target.checked })} />
+            <span style={{ fontSize: 13 }}>🪞 Aprender o meu jeito de escrever{perfil ? ` — ela notou: ${[perfil.curto ? 'frases curtas' : 'frases completas', perfil.informal ? 'informal' : perfil.formal ? 'formal' : '', perfil.emoji ? 'com emoji' : 'sem emoji'].filter(Boolean).join(', ')}` : ' (precisa de umas 5 mensagens)'}</span></label>
         </Card>
         <Card title="🔊 Voz da Kai" sub={voz === 'off' ? 'desligada' : voz === 'elevenlabs' ? 'ElevenLabs' : 'voz do aparelho'}>
           <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Muda'], ['navegador', 'Voz do aparelho (grátis)'], ['elevenlabs', 'ElevenLabs']] as const).map(([k, l]) =>

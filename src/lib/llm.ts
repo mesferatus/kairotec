@@ -10,6 +10,7 @@
  * A resposta pode trazer ações (criar tarefa, lembrete…) num bloco JSON; elas aparecem para você
  * aprovar, como sempre — nada muda sozinho.
  */
+import { styleHint, styleProfile } from './plano'
 import type { Data } from './types'
 import type { Action } from './ai'
 import { iso, addDays } from './date'
@@ -72,7 +73,7 @@ export function contextOf(d: Data, now = new Date()): string {
   ].filter(Boolean).join('\n\n')
 }
 
-const SYSTEM = (d: Data, mode: 'texto' | 'json' | 'ferramenta' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
+const SYSTEM = (d: Data, mode: 'texto' | 'json' | 'ferramenta' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
 
 ${mode === 'ferramenta' ? 'Se a pessoa pedir para FAZER algo no app, responda em texto E chame a ferramenta propor_acoes com as ações.' : mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
 \`\`\`acoes

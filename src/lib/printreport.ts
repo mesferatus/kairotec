@@ -21,16 +21,23 @@ export function mdToHtml(md: string): string {
   close(); return out.join('\n')
 }
 
+/** Abre qualquer markdown pronto para salvar em PDF. */
+export function printMd(title: string, md: string) { printHtml(title, mdToHtml(md)) }
+
 /** Abre o relatório do mês pronto para salvar em PDF (janela de impressão). */
 export function printMonthReport(d: Data, key = monthKey(new Date())) {
   const r = monthlyReport(d, key)
-  const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${esc(r.title)}</title>
+  printHtml(r.title, r.empty ? `<h1>${esc(r.title)}</h1><p>Ainda não há entregas neste mês.</p>` : mdToHtml(r.body))
+}
+
+function printHtml(title: string, inner: string) {
+  const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${esc(title)}</title>
 <style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#222;max-width:760px;margin:32px auto;padding:0 20px;line-height:1.55}
 h1{font-size:26px;border-bottom:3px solid #e6a87c;padding-bottom:8px}h2{font-size:18px;margin-top:26px;color:#6b4a2f}
 table{border-collapse:collapse;width:100%;margin:10px 0}td{border:1px solid #ddd;padding:6px 10px;font-size:14px}tr:first-child td{font-weight:700;background:#faf3ec}
 blockquote{margin:10px 0;padding:8px 14px;background:#faf3ec;border-left:4px solid #e6a87c;border-radius:6px}
 footer{margin-top:40px;font-size:12px;color:#888}@page{margin:18mm}</style>
-${r.empty ? `<h1>${esc(r.title)}</h1><p>Ainda não há entregas neste mês.</p>` : mdToHtml(r.body)}
+${inner}
 <footer>Gerado pelo Kairotec em ${new Date().toLocaleString('pt-BR')}</footer></html>`
   const f = document.createElement('iframe')
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'

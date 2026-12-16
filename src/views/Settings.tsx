@@ -129,6 +129,7 @@ export default function Settings() {
         </Sec>
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.06 }}>
+        {!window.kairotecDesktop && <Sec id="instalar" {...p} icon="💻" title="Instalar como app" sub="sem instalador · bom para PC da empresa"><Instalar /></Sec>}
         <Sec id="conexoes" {...p} icon="🔗" title="Conexões" sub="Outlook, celular, Notion e app de desktop"><Connections /></Sec>
         <Sec id="sync" {...p} icon="🔄" title="Sincronizar aparelhos" sub={syncConnected() ? (sync.cloudSync === 'erro' ? '⚠ erro' : '● ligado') : 'desligado'}>
           <SyncPass />
@@ -233,4 +234,18 @@ function SyncPass() {
       <Btn variant="sm primary" onClick={() => { if (v.length < 6) { toast('Use pelo menos 6 caracteres'); return } setSyncPass(v); setV(''); setOn(true); toast('🔐 Sincronização criptografada') }}>Salvar</Btn>
       {on && <Btn variant="sm ghost" onClick={() => { setSyncPass(); setOn(false); toast('Criptografia desligada') }}>Tirar</Btn>}</div>
   </details>
+}
+
+/** Instala o site como app (Edge/Chrome) — não precisa de .exe nem de permissão de administrador. */
+function Instalar() {
+  const w = window as unknown as { kInstall?: Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> } }
+  const [pode, setPode] = useState(!!w.kInstall)
+  const inst = matchMedia('(display-mode: standalone)').matches
+  useEffect(() => { const on = () => setPode(true); window.addEventListener('kairotec:installable', on); return () => window.removeEventListener('kairotec:installable', on) }, [])
+  if (inst) return <div className="muted" style={{ fontSize: 13 }}>✅ Você já está usando o app instalado.</div>
+  return <div>
+    <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Se o TI bloquear o .exe, instale pelo navegador: vira um app com ícone, janela própria e funciona offline. Os dados ficam neste computador.</p>
+    {pode ? <button className="btn sm" onClick={async () => { const e = w.kInstall; if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); w.kInstall = undefined; setPode(false) }}>💻 Instalar agora</button>
+      : <div className="muted" style={{ fontSize: 12.5 }}>No Edge: menu <b>⋯</b> → <b>Aplicativos</b> → <b>Instalar este site como aplicativo</b>. No Chrome: ícone de instalar na barra de endereço.</div>}
+  </div>
 }

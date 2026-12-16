@@ -318,6 +318,12 @@ function Shell() {
     clearTimeout(xlTimer.current)
     xlTimer.current = setTimeout(async () => { try { const { buildWorkbook } = await import('./lib/excel'); await msUploadExcel(await buildWorkbook(live.current)) } catch { /* ignore */ } }, 60000)
   }, [data.tasks, data.events, data.notes, data.settings.msExcel])
+  // sexta à tarde: lembra do relatório semanal (uma vez por semana)
+  useEffect(() => {
+    const tick = () => { const n = new Date(), d = live.current, wk = `${n.getFullYear()}-${Math.floor((n.getTime() - new Date(n.getFullYear(), 0, 1).getTime()) / 6048e5)}`
+      if (n.getDay() === 5 && n.getHours() >= 16 && d.settings.ultimoSemanal !== wk) { setSettings({ ultimoSemanal: wk }); toast('📊 Sexta! Seu relatório semanal está pronto no Painel → Semana') } }
+    const t = setTimeout(tick, 15000), i = setInterval(tick, 30 * 60000); return () => { clearTimeout(t); clearInterval(i) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // backup automático: 10 s depois de abrir, uma vez por semana
   useEffect(() => { const t = setTimeout(() => { makeBackup(live.current).then(b => { if (b) toast('💾 Backup da semana guardado') }).catch(() => {}) }, 10000); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // festa: concluiu tudo o que vencia hoje → confete
