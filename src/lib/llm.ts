@@ -15,7 +15,7 @@ import type { Data } from './types'
 import type { Action } from './ai'
 import { iso, addDays } from './date'
 import { eventsOn } from './recur'
-import { estimateBias } from './more'
+import { estimateBias } from './projetos'
 import { retrieve, hitsContext } from './rag'
 
 export type LlmMode = 'off' | 'local' | 'nuvem'

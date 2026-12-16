@@ -1,4 +1,4 @@
-import { styleReply } from '../lib/more'
+import { styleReply } from '../lib/texto'
 import { chunksOf, keywordSearch, semanticOn, setSemantic, indexNotes } from '../lib/rag'
 import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, type LlmMode } from '../lib/llm'
 import { useEffect, useRef, useState } from 'react'

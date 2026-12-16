@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
-import { applyTemplate, PROJ_TEMPLATES, type ProjTemplate } from '../lib/more'
+import { applyTemplate, PROJ_TEMPLATES, type ProjTemplate } from '../lib/projetos'
 import { useEditors } from './editors'
 import { Btn, DoneToggle, Empty, Icon, spring } from './ui'
 import { fmt, today } from '../lib/date'

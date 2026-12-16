@@ -6,7 +6,7 @@ import type { Data, Task } from './types'
 import type { Action } from './ai'
 import { addDays, daysBetween, fmt, iso, pad, startOfWeek, toMin, WD } from './date'
 import { eventsOn } from './recur'
-import { estimateBias } from './more'
+import { estimateBias } from './projetos'
 import { lateForecast, predictHours } from './kaiplus'
 
 const PRIO: Record<string, number> = { alta: 0, high: 0, media: 1, medium: 1, baixa: 2, low: 2 }

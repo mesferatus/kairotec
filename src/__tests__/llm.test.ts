@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { parseReply, factFrom, contextOf } from '../lib/llm'
-import { kpiAnomaly, estimateBias } from '../lib/more'
+import { kpiAnomaly } from '../lib/kpi'
+import { estimateBias } from '../lib/projetos'
 import type { Data } from '../lib/types'
 
 const d = { tasks: [{ id: 'abc123xyz', title: 'Relatório', status: 'todo', priority: 'alta', createdAt: '2026-12-01', due: '2026-12-10' }], projects: [], events: [], notes: [], settings: { userName: 'Ana', kaiFatos: ['meu chefe é o Paulo'] } } as unknown as Data

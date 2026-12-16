@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { evalFormula, parseCsv, guessCol, freeSlots, correl, morningBrief, kpiStatus } from '../lib/extras'
+import { evalFormula, parseCsv, guessCol } from '../lib/formulas'
+import { freeSlots, morningBrief } from '../lib/dia'
+import { correl } from '../lib/humor'
+import { kpiStatus } from '../lib/kpi'
 import { kai, resolveRefs } from '../lib/kai'
 import type { Data, Note, Prop } from '../lib/types'
 
@@ -52,7 +55,7 @@ describe('contexto da Kai', () => {
   })
 })
 
-import { kpiRows } from '../lib/extras'
+import { kpiRows } from '../lib/kpi'
 describe('indicadores por planilha', () => {
   it('formato longo e largo', () => {
     expect(kpiRows([['Data', 'Indicador', 'Valor'], ['01/12/2026', 'OTIF', '95,5']])).toEqual([{ nome: 'OTIF', date: '2026-12-01', v: 95.5 }])

@@ -1,4 +1,4 @@
-import { hashPin } from '../lib/extras'
+import { hashPin } from '../lib/pin'
 import { useEffect, useState, type ReactNode } from 'react'
 import { listBackups, makeBackup, type Backup } from '../lib/backup'
 import { clearData } from '../lib/persist'

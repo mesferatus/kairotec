@@ -18,7 +18,7 @@ import { PullRefresh } from './components/PullRefresh'
 import { Tour } from './components/Tour'
 import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeShortcut } from './lib/native'
 import { play, setSoundOn } from './lib/sound'
-import { morningBrief } from './lib/extras'
+import { morningBrief } from './lib/dia'
 import { speak } from './lib/speech'
 import { Lock } from './components/Lock'
 import { Evening } from './components/Evening'
@@ -325,7 +325,7 @@ function Shell() {
     const t = setTimeout(tick, 15000), i = setInterval(tick, 30 * 60000); return () => { clearTimeout(t); clearInterval(i) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // backup automático: 10 s depois de abrir, uma vez por dia
-  useEffect(() => { const t = setTimeout(() => { makeBackup(live.current).then(b => { if (b) console.info('Kairotec: backup do dia guardado') }).catch(() => {}) }, 10000); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => { makeBackup(live.current).then(b => { if (b) console.info('Kairotec: backup do dia guardado') }).catch(() => {}) }, 10000); return () => clearTimeout(t) }, [])  
   // festa: concluiu tudo o que vencia hoje → confete
   const [party, setParty] = useState(0)
   const [hidT, setHidT] = useState<string[]>([])
