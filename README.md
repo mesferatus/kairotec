@@ -65,7 +65,7 @@ Ajustes → **Sincronizar entre aparelhos**: crie um token do GitHub só com per
 
 ## Celular (Android)
 
-Baixe o **Kairotec.apk** em Releases → *Kairotec para Android* (`.github/workflows/android.yml`). O app abre a versão publicada, então se atualiza sozinho. Alternativa sem instalar: abra o link do GitHub Pages no Chrome → ⋮ → *Adicionar à tela inicial*.
+Baixe o **Kairotec.apk** em Releases → *Kairotec para Android* (`.github/workflows/android.yml`). O APK é assinado com uma chave de release guardada nos secrets do GitHub (`ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD`), nunca no repositório. Guarde uma cópia da chave: sem ela não dá para publicar atualizações que instalem por cima. O app abre a versão publicada, então se atualiza sozinho. Alternativa sem instalar: abra o link do GitHub Pages no Chrome → ⋮ → *Adicionar à tela inicial*.
 
 ## Programa para Windows (.exe)
 

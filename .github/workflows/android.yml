@@ -1,7 +1,8 @@
 name: App Android (.apk)
 # A cada atualização na branch principal: gera o Kairotec.apk e publica no Release "android".
 # O app Android abre o Kairotec publicado no GitHub Pages, então o conteúdo se atualiza sozinho
-# (não precisa reinstalar o APK a cada versão). Assinado sempre com a mesma chave, para permitir atualizar por cima.
+# (não precisa reinstalar o APK a cada versão). Assinado com a chave de release guardada nos secrets
+# ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD, sempre a mesma, para permitir atualizar por cima.
 on:
   push:
     branches: [main]
@@ -67,12 +68,39 @@ jobs:
           V=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           sed -i "s/versionName \".*\"/versionName \"$V\"/; s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
           grep -n "version" android/app/build.gradle
-      - name: Chave fixa (para atualizar o APK por cima)
-        run: mkdir -p ~/.android && cp .github/android/debug.keystore ~/.android/debug.keystore
+      - name: Chave de assinatura (secret do GitHub, nunca no repositório)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              echo "Sem chave de release no PR: gerando uma chave temporária só para compilar."
+              keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 -alias kairotec -keyalg RSA -keysize 2048 -validity 1 -storepass temporaria -keypass temporaria -dname "CN=PR" >/dev/null
+              echo "KS_PASS=temporaria" >> "$GITHUB_ENV"
+            else
+              echo "::error::Faltam os secrets ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions)."
+              exit 1
+            fi
+          else
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "::add-mask::$KS_PASS"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          fi
+          echo "KS_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          # build de release assinada (não depurável, ao contrário da antiga build de debug)
+          G=android/app/build.gradle
+          perl -0pi -e 's#(\n    buildTypes \{)#\n    signingConfigs {\n        release {\n            storeFile file(System.getenv("KS_FILE"))\n            storePassword System.getenv("KS_PASS")\n            keyAlias "kairotec"\n            keyPassword System.getenv("KS_PASS")\n        }\n    }$1#' $G
+          perl -0pi -e 's#(buildTypes \{\s*release \{)#$1\n            signingConfig signingConfigs.release#' $G
+          grep -n -A12 "signingConfigs" $G
       - name: Gerar APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Kairotec.apk
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Conferir assinatura
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK" | grep -i "SHA-256"
+          cp "$APK" Kairotec.apk
       - name: Publicar no Release "android"
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
