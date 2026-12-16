@@ -16,3 +16,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # testes de tela (Playwright) no app compilado: criar tarefa, evento, nota e guardar os dados
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=pc --project=celular
