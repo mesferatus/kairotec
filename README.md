@@ -98,6 +98,7 @@ Os dados ficam no aparelho: cópia principal no IndexedDB e cópia rápida no lo
 
 ```bash
 npm run check   # tipos + lint + testes + build (o mesmo que o CI roda)
+npm run e2e     # testes de tela (Playwright) no app compilado
 ```
 
 Próximos passos e plano da IA: veja [ROADMAP.md](ROADMAP.md).
