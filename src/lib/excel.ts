@@ -1,5 +1,7 @@
 import { eventsOn } from './recur'
-import ExcelJS from 'exceljs'
+import type * as ExcelJS from 'exceljs'
+// a biblioteca do Excel (~900 kB) só é baixada quando a planilha é gerada ou lida
+const excel = async () => (await import('exceljs')).default
 import type { Data, Task } from './types'
 import { STATUS_LABEL, PRIORITY_LABEL } from './types'
 import { MONTHS, WD, iso, monthGrid, parse, today } from './date'
@@ -25,7 +27,7 @@ function header(row: ExcelJS.Row) {
 function bg(ws: ExcelJS.Worksheet) { ws.properties.defaultRowHeight = 20; ws.views = [{ showGridLines: false }] }
 
 export async function buildWorkbook(d: Data): Promise<Blob> {
-  const wb = new ExcelJS.Workbook(); wb.creator = 'Kairotec'; wb.created = new Date()
+  const wb = new (await excel()).Workbook(); wb.creator = 'Kairotec'; wb.created = new Date()
   const proj = (id?: string) => d.projects.find(p => p.id === id)
   const m = metrics(d)
 
@@ -147,7 +149,7 @@ export async function buildWorkbook(d: Data): Promise<Blob> {
  * Liga a linha à tarefa pelo título. Devolve quantas mudaram.
  */
 export async function applyExcelEdits(d: Data, bytes: Uint8Array): Promise<{ data: Data; changed: number }> {
-  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(bytes.buffer as ArrayBuffer)
+  const wb = new (await excel()).Workbook(); await wb.xlsx.load(bytes.buffer as ArrayBuffer)
   const ws = wb.getWorksheet('Tarefas'); if (!ws) return { data: d, changed: 0 }
   const S: Record<string, Task['status']> = Object.fromEntries(Object.entries(STATUS_LABEL).map(([k, v]) => [v.toLowerCase(), k as Task['status']]))
   const P: Record<string, Task['priority']> = Object.fromEntries(Object.entries(PRIORITY_LABEL).map(([k, v]) => [v.toLowerCase(), k as Task['priority']]))
