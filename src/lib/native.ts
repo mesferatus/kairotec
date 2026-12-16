@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 
 export const isNative = () => { try { return Capacitor.isNativePlatform() } catch { return false } }
-export const APK_URL = 'https://github.com/mesferatus/mudar-nome-depois-/releases/download/android/Kairotec.apk'
+export const APK_URL = 'https://github.com/mesferatus/kairotec/releases/download/android/Kairotec.apk'
 
 /** Liga o botão voltar. `back()` devolve true se tratou (fechou algo ou mudou de tela). */
 export function onBackButton(back: () => boolean) {
@@ -27,7 +27,7 @@ export async function apkUpdateAvailable(): Promise<boolean> {
     let built = NaN
     try { built = Date.parse((await App.getInfo()).version) } catch { /* plugin ausente = APK antigo */ }
     if (isNaN(built)) return true
-    const r = await fetch('https://api.github.com/repos/mesferatus/mudar-nome-depois-/releases/tags/android')
+    const r = await fetch('https://api.github.com/repos/mesferatus/kairotec/releases/tags/android')
     if (!r.ok) return false
     const rel = await r.json() as { assets?: { name: string; updated_at: string }[] }
     const a = rel.assets?.find(x => x.name.endsWith('.apk'))

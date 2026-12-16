@@ -3,7 +3,7 @@
   "appName": "Kairotec",
   "webDir": "dist",
   "server": {
-    "url": "https://mesferatus.github.io/mudar-nome-depois-/",
+    "url": "https://mesferatus.github.io/kairotec/",
     "androidScheme": "https"
   },
   "android": { "backgroundColor": "#0b0806" }

@@ -15,12 +15,17 @@ import type { Action } from './ai'
 import { iso, addDays } from './date'
 import { eventsOn } from './recur'
 import { estimateBias } from './more'
+import { retrieve, hitsContext } from './rag'
 
 export type LlmMode = 'off' | 'local' | 'nuvem'
 export const LOCAL_MODELS = [
-  { id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', nome: 'Leve (~400 MB) · celular', mb: 400 },
-  { id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', nome: 'Equilibrado (~1 GB) · PC', mb: 1000 },
-  { id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', nome: 'Esperto (~2 GB) · PC bom', mb: 2000 },
+  { id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 · leve (~400 MB) · celular', mb: 400 },
+  { id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 1B · rápido (~800 MB)', mb: 800 },
+  { id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 · equilibrado (~1 GB) · PC', mb: 1000 },
+  { id: 'gemma-2-2b-it-q4f16_1-MLC', nome: 'Gemma 2 2B · bom português (~1,5 GB)', mb: 1500 },
+  { id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 3B · esperto (~2 GB) · PC bom', mb: 2000 },
+  { id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 3B · esperto (~2,2 GB)', mb: 2200 },
+  { id: 'Phi-3.5-mini-instruct-q4f16_1-MLC', nome: 'Phi 3.5 mini · raciocínio (~2,5 GB)', mb: 2500 },
 ]
 const K = { mode: 'kairotec:llm-mode', model: 'kairotec:llm-model', key: 'kairotec:llm-key' }
 const get = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
@@ -67,9 +72,9 @@ export function contextOf(d: Data, now = new Date()): string {
   ].filter(Boolean).join('\n\n')
 }
 
-const SYSTEM = (d: Data) => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
+const SYSTEM = (d: Data, mode: 'texto' | 'json' | 'ferramenta' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
 
-Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:
+${mode === 'ferramenta' ? 'Se a pessoa pedir para FAZER algo no app, responda em texto E chame a ferramenta propor_acoes com as ações.' : mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
 \`\`\`acoes
 [ ...lista JSON de ações... ]
 \`\`\`
@@ -84,47 +89,76 @@ Ações possíveis (datas AAAA-MM-DD, horas HH:MM, "id" = id curto da tarefa):
 Só inclua o bloco se for para agir. As ações serão mostradas para ela aprovar.
 
 DADOS DELA:
-${contextOf(d)}`
+${contextOf(d)}${notas ? '\n\n' + notas : ''}`
 
 export type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
 const TIPOS = new Set(['criar_tarefa', 'mover_prazo', 'concluir', 'subtarefas', 'criar_evento', 'criar_nota', 'lembrete', 'registrar_feito', 'gasto', 'criar_meta'])
-/** Separa o texto das ações (bloco ```acoes```) e valida o que veio. */
+/** Valida as ações que o modelo propôs (tipo conhecido, tarefa existente, campos obrigatórios). */
+export function cleanActions(xs: unknown, d: Data): Action[] {
+  if (!Array.isArray(xs)) return []
+  const need: Record<string, string[]> = { criar_tarefa: ['titulo'], mover_prazo: ['id', 'prazo'], concluir: ['id'], subtarefas: ['id', 'itens'], criar_evento: ['titulo', 'data', 'inicio', 'fim'], criar_nota: ['titulo'], lembrete: ['texto', 'at'], registrar_feito: ['titulo'], gasto: ['valor', 'desc'], criar_meta: ['titulo'] }
+  return (xs as Record<string, unknown>[]).filter(a => a && TIPOS.has(String(a.tipo)) && (need[String(a.tipo)] ?? []).every(k => a[k] !== undefined && a[k] !== '')).map(a => {
+    const b = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== null && v !== ''))
+    if ('id' in b) { const t = d.tasks.find(x => x.id === b.id || x.id.startsWith(String(b.id))); return t ? { ...b, id: t.id } : null }
+    if (b.tipo === 'lembrete') { const t = new Date(String(b.at)); return isNaN(+t) ? null : { ...b, at: t.toISOString() } }
+    if (b.tipo === 'criar_nota' && !b.conteudo) b.conteudo = ''
+    return b
+  }).filter(Boolean) as Action[]
+}
+/** Separa o texto das ações (bloco ```acoes``` ou JSON {resposta, acoes}) e valida o que veio. */
 export function parseReply(raw: string, d: Data): { texto: string; acoes: Action[] } {
+  const j = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+  if (j.startsWith('{')) { try { const o = JSON.parse(j) as { resposta?: string; acoes?: unknown }; if (typeof o.resposta === 'string') { const acoes = cleanActions(o.acoes, d); return { texto: o.resposta.trim() || (acoes.length ? 'Preparei isso para você 👇' : '…'), acoes } } } catch { /* segue */ } }
   const m = raw.match(/```(?:acoes|json)?\s*(\[[\s\S]*?\])\s*```/)
   let acoes: Action[] = []
-  if (m) {
-    try {
-      const xs = JSON.parse(m[1]) as Record<string, unknown>[]
-      acoes = xs.filter(a => a && TIPOS.has(String(a.tipo))).map(a => {
-        if ('id' in a) { const t = d.tasks.find(x => x.id === a.id || x.id.startsWith(String(a.id))); return t ? { ...a, id: t.id } : null }
-        if (a.tipo === 'lembrete' && typeof a.at === 'string') return { ...a, at: new Date(a.at).toISOString() }
-        return a
-      }).filter(Boolean) as Action[]
-    } catch { /* ignora ações malformadas */ }
-  }
+  if (m) { try { acoes = cleanActions(JSON.parse(m[1]), d) } catch { /* ignora ações malformadas */ } }
   return { texto: raw.replace(/```[\s\S]*?```/g, '').trim() || (acoes.length ? 'Preparei isso para você 👇' : '…'), acoes }
 }
 
-/** Pergunta ao cérebro grande. Devolve texto + ações para aprovar. */
-export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt: string) => void): Promise<{ texto: string; acoes: Action[] }> {
+// Esquema das ações: o modelo é OBRIGADO a seguir este formato (saída estruturada).
+const ACTION_SCHEMA = {
+  type: 'object',
+  properties: {
+    tipo: { type: 'string', enum: ['criar_tarefa', 'mover_prazo', 'concluir', 'subtarefas', 'criar_evento', 'criar_nota', 'lembrete'] },
+    titulo: { type: 'string' }, id: { type: 'string' }, prazo: { type: 'string' }, prioridade: { type: 'string', enum: ['alta', 'media', 'baixa'] },
+    horas: { type: 'number' }, itens: { type: 'array', items: { type: 'string' } }, data: { type: 'string' }, inicio: { type: 'string' }, fim: { type: 'string' },
+    conteudo: { type: 'string' }, texto: { type: 'string' }, at: { type: 'string' },
+  },
+  required: ['tipo'],
+}
+const REPLY_SCHEMA = { type: 'object', properties: { resposta: { type: 'string' }, acoes: { type: 'array', items: ACTION_SCHEMA } }, required: ['resposta', 'acoes'] }
+
+export interface LlmReply { texto: string; acoes: Action[]; fontes: string[] }
+
+/** Pergunta ao cérebro grande: busca nas notas (RAG) → modelo com saída estruturada → ações validadas. */
+export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt: string) => void): Promise<LlmReply> {
   const msgs = hist.slice(-10)
   const mode = llmMode()
+  const q = [...msgs].reverse().find(m => m.role === 'user')?.content ?? ''
+  const hits = await retrieve(d, q).catch(() => [])
+  const notas = hitsContext(hits), fontes = [...new Set(hits.map(h => h.title))]
   if (mode === 'nuvem') {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': get(K.key), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1200, system: SYSTEM(d), messages: msgs }),
+      body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1500, system: SYSTEM(d, 'ferramenta', notas), messages: msgs,
+        tools: [{ name: 'propor_acoes', description: 'Propõe ações no app (criar tarefa, mudar prazo, lembrete…) para a usuária aprovar.', input_schema: { type: 'object', properties: { acoes: { type: 'array', items: ACTION_SCHEMA } }, required: ['acoes'] } }] }),
     })
     if (r.status === 401) throw new Error('Chave da IA inválida')
     if (!r.ok) throw new Error(`A IA respondeu ${r.status}`)
-    const j = await r.json() as { content: { type: string; text?: string }[] }
-    return parseReply(j.content.filter(c => c.type === 'text').map(c => c.text).join(''), d)
+    const j = await r.json() as { content: { type: string; text?: string; name?: string; input?: { acoes?: unknown } }[] }
+    const txt = j.content.filter(c => c.type === 'text').map(c => c.text).join('').trim()
+    const tool = j.content.find(c => c.type === 'tool_use' && c.name === 'propor_acoes')
+    const p = parseReply(txt, d), acoes = tool ? cleanActions(tool.input?.acoes, d) : p.acoes
+    return { texto: p.texto !== '…' ? p.texto : acoes.length ? 'Preparei isso para você 👇' : '…', acoes, fontes }
   }
   if (mode === 'local') {
     const e = await loadLocal(onProg)
-    const r = await e.chat.completions.create({ messages: [{ role: 'system', content: SYSTEM(d) }, ...msgs], temperature: .4, max_tokens: 700 })
-    return parseReply(r.choices[0]?.message.content ?? '', d)
+    const r = await e.chat.completions.create({ messages: [{ role: 'system', content: SYSTEM(d, 'json', notas) }, ...msgs], temperature: .3, max_tokens: 800,
+      response_format: { type: 'json_object', schema: JSON.stringify(REPLY_SCHEMA) } })
+      .catch(() => e.chat.completions.create({ messages: [{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], temperature: .4, max_tokens: 700 }))
+    return { ...parseReply(r.choices[0]?.message.content ?? '', d), fontes }
   }
   throw new Error('Cérebro grande desligado')
 }
