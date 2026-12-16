@@ -8,6 +8,7 @@ import { useEditors } from '../components/editors'
 import { MONTHS, WD, iso, monthGrid, today, parse } from '../lib/date'
 import { buildWorkbook } from '../lib/excel'
 import { download } from '../lib/sync'
+import { clicavel } from '../lib/clicavel'
 
 export default function Planner({ switcher }: { switcher?: ReactNode }) {
   const { data, upsertTask, upsertEvent, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
@@ -50,8 +51,8 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
       <div className="mday-list">
         <div className="qa-sec" style={{ margin: '18px 4px 8px' }}>{WD[parse(sel).getDay()]}, {parse(sel).getDate()} de {MONTHS[parse(sel).getMonth()].toLowerCase()}</div>
         {evs.length + tks.length === 0 ? <Empty icon="cal" text="Nada neste dia" action="Adicionar" onAction={() => quick({ kind: 'event', date: sel })} /> : <div className="card"><div className="card-b" style={{ paddingTop: 6, paddingBottom: 6 }}>
-          {evs.map(e => <div key={e.id} className="list-row" style={{ cursor: 'pointer' }} onClick={() => editEvent(e)}><span className="mono muted">{e.start}</span><span className="dot" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)' }} /><span style={{ flex: 1 }}>{e.title}</span></div>)}
-          {tks.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} onClick={() => editTask(x)}><span className="mono muted">◆</span><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--muted)' }} /><span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span></div>)}
+          {evs.map(e => <div key={e.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editEvent(e))}><span className="mono muted">{e.start}</span><span className="dot" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)' }} /><span style={{ flex: 1 }}>{e.title}</span></div>)}
+          {tks.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}><span className="mono muted">◆</span><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--muted)' }} /><span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span></div>)}
         </div></div>}
       </div>
     </Page>
@@ -63,9 +64,9 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
       {switcher}
       <Seg value={show} onChange={setShow} options={[{ v: 'tudo', l: 'Tudo' }, { v: 'tarefas', l: 'Entregas' }, { v: 'eventos', l: 'Eventos' }]} />
       <div className="row" style={{ gap: 4 }}>
-        <Btn variant="icon" onClick={() => go(-1)}><Icon n="left" /></Btn>
+        <Btn variant="icon" onClick={() => go(-1)} aria-label="Anterior"><Icon n="left" /></Btn>
         <Btn onClick={() => { const d = new Date(); setDir(0); setCur({ y: d.getFullYear(), m: d.getMonth() }) }}>Hoje</Btn>
-        <Btn variant="icon" onClick={() => go(1)}><Icon n="right" /></Btn>
+        <Btn variant="icon" onClick={() => go(1)} aria-label="Próximo"><Icon n="right" /></Btn>
       </div>
       <Btn onClick={async () => { download(await buildWorkbook(data), `Kairotec-${MONTHS[cur.m]}-${cur.y}.xlsx`); toast('Planilha gerada') }}><Icon n="sheet" /> Exportar .xlsx</Btn>
     </div>

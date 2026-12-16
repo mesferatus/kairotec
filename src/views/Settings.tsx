@@ -14,6 +14,8 @@ import { play, setSoundOn } from '../lib/sound'
 import { parseIcs, icsKey } from '../lib/ics'
 import { connectSync, disconnectSync, mergeData, syncConnected, hasSyncPass, setSyncPass } from '../lib/cloudsync'
 import type { Data } from '../lib/types'
+import { confirmar, perguntar, avisar } from '../components/Dialogo'
+import { lerErros, limparErros, relatorio } from '../lib/diag'
 
 export const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura']
 export const THEMES = [
@@ -92,7 +94,7 @@ export default function Settings() {
   const connectCloud = async (mode: 'new' | 'open') => {
     try {
       const h = await pickCloud(mode)
-      if (mode === 'open') { const d = await readCloud(); if (d && confirm('Carregar os dados deste arquivo? (substitui os dados atuais do app)')) replaceAll(d as Data) }
+      if (mode === 'open') { const d = await readCloud(); if (d && await confirmar('Carregar os dados deste arquivo? (substitui os dados atuais do app)', { ok: 'Carregar' })) replaceAll(d as Data) }
       else await syncAll(data)
       setSync({ cloudName: h.name }); toast('Arquivo de nuvem conectado')
     } catch { /* cancelado */ }
@@ -112,8 +114,8 @@ export default function Settings() {
           <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /></div>
           <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /></div>
           <div className="field"><label>🔒 PIN para abrir</label>{s.pinHash
-            ? <Btn variant="ghost" onClick={() => { if (confirm('Tirar o PIN do app?')) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
-            : <Btn variant="ghost" onClick={async () => { const p = prompt('Escolha um PIN de 4 a 8 números'); if (!p) return; if (!/^\d{4,8}$/.test(p)) { alert('Use só números, de 4 a 8 dígitos'); return } if (prompt('Repita o PIN') !== p) { alert('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
+            ? <Btn variant="ghost" onClick={async () => { if (await confirmar('Tirar o PIN do app?', { ok: 'Tirar' })) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
+            : <Btn variant="ghost" onClick={async () => { const p = await perguntar('Escolha um PIN de 4 a 8 números', { senha: true, inputMode: 'numeric' }); if (!p) return; if (!/^\d{4,8}$/.test(p)) { await avisar('Use só números, de 4 a 8 dígitos'); return } if (await perguntar('Repita o PIN', { senha: true, inputMode: 'numeric' }) !== p) { await avisar('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
         </div>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
@@ -143,6 +145,7 @@ export default function Settings() {
             </div>}
           </div>
         </Sec>
+        <Sec id="diag" {...p} icon="🩺" title="Diagnóstico" sub="erros guardados neste aparelho"><Diagnostico /></Sec>
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.06 }}>
         {!window.kairotecDesktop && <Sec id="instalar" {...p} icon="💻" title="Instalar como app" sub="sem instalador · bom para PC da empresa"><Instalar /></Sec>}
@@ -187,7 +190,7 @@ export default function Settings() {
           <input type="color" value={p.color} onChange={e => upsertProject({ id: p.id, color: e.target.value })} style={{ width: 28, height: 28, border: 0, background: 'none', padding: 0 }} />
           <input className="input" value={p.name} onChange={e => upsertProject({ id: p.id, name: e.target.value })} style={{ flex: 1 }} />
           <span className="muted" style={{ fontSize: 12, width: 80 }}>{data.tasks.filter(t => t.projectId === p.id).length} tarefas</span>
-          <Btn variant="ghost icon" onClick={() => confirm(`Remover projeto "${p.name}"?`) && removeProject(p.id)}><Icon n="trash" /></Btn></div>)}
+          <Btn variant="ghost icon" onClick={async () => { if (await confirmar(`Remover projeto "${p.name}"?`, { ok: 'Remover', perigo: true })) removeProject(p.id) }}><Icon n="trash" /></Btn></div>)}
         <Btn variant="sm" style={{ marginTop: 10 }} onClick={() => upsertProject({ name: 'Novo projeto', color: ['#5b8def', '#e0a458', '#6fbf8e', '#c97b9b', '#9b7fd1', '#4fb3b3', '#d0705a'][data.projects.length % 7] })}><Icon n="plus" /> Projeto</Btn>
         </Sec>
         <Sec id="avisos" {...p} icon="🔔" title="Lembretes e calendário" sub={s.reminders ? 'lembretes ligados' : 'importar .ics, lembretes'}>
@@ -218,14 +221,29 @@ export default function Settings() {
           <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
           <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥 Importar planilha</Btn>
           <Btn onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
-          <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (confirm('Substituir todos os dados atuais?')) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
-          <Btn variant="ghost" onClick={() => { if (confirm('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.')) startFresh() }}>✨ Começar do zero</Btn>
-          <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={() => { if (confirm('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)')) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
+          <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (await confirmar('Substituir todos os dados atuais?', { ok: 'Substituir', perigo: true })) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
+          <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}>✨ Começar do zero</Btn>
+          <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={async () => { if (await confirmar('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)', { ok: 'Apagar tudo', perigo: true })) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
         </div>
         </Sec>
       </motion.div>
     </div>
   </Page>
+}
+
+function Diagnostico() {
+  const { toast } = useStore()
+  const [xs, setXs] = useState(lerErros)
+  return <div style={{ display: 'grid', gap: 8 }}>
+    <div className="muted" style={{ fontSize: 12.5 }}>Quando algo falha (sincronização, Excel, Outlook, uma tela), o erro fica anotado aqui, só neste aparelho. Copie e me mande se algo estiver estranho.</div>
+    {xs.length ? <div style={{ maxHeight: 220, overflow: 'auto', fontSize: 12, fontFamily: 'ui-monospace, monospace', display: 'grid', gap: 4 }}>
+      {[...xs].reverse().map((x, i) => <div key={i} className="list-row" style={{ display: 'block', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><b>{new Date(x.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · {x.onde ?? '?'}</b>{'\n'}{x.m.split('\n')[0]}</div>)}
+    </div> : <div className="muted" style={{ fontSize: 13 }}>Nenhum erro anotado ✨</div>}
+    <div className="row wrap" style={{ gap: 8 }}>
+      <Btn variant="sm" onClick={() => navigator.clipboard.writeText(relatorio()).then(() => toast('Relatório copiado'), () => toast('Não deu para copiar'))}>Copiar relatório</Btn>
+      {!!xs.length && <Btn variant="sm ghost" onClick={() => { limparErros(); setXs([]) }}>Limpar</Btn>}
+    </div>
+  </div>
 }
 
 function Lixeira() {

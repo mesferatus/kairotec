@@ -1,4 +1,6 @@
 import type { Data } from './types'
+import { maisRecente } from './carimbo'
+import { lerSegredo, gravarSegredo } from './segredo'
 
 /*
  * Sincronização entre aparelhos usando um Gist secreto da sua conta do GitHub.
@@ -7,8 +9,9 @@ import type { Data } from './types'
 const K_TOKEN = 'kairotec:sync-token', K_GIST = 'kairotec:sync-gist', K_BASE = 'kairotec:sync-base'
 const FILE = 'kairotec-dados.json', API = 'https://api.github.com'
 
-const get = (k: string) => { try { return localStorage.getItem(k) ?? undefined } catch { return undefined } }
-const set = (k: string, v?: string) => { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* ignore */ } }
+const SEGREDOS = new Set(['kairotec:sync-token', 'kairotec:sync-pass'])
+const get = (k: string) => { if (SEGREDOS.has(k)) return lerSegredo(k) ?? undefined; try { return localStorage.getItem(k) ?? undefined } catch { return undefined } }
+const set = (k: string, v?: string) => { if (SEGREDOS.has(k)) return gravarSegredo(k, v); try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* ignore */ } }
 export const syncConnected = () => !!get(K_TOKEN) && !!get(K_GIST)
 
 // ---------------- criptografia com a sua senha (AES-GCM + PBKDF2) ----------------
@@ -68,7 +71,8 @@ async function pullRaw(): Promise<Data | undefined> {
  * Junta duas versões sem perder nada:
  *  • itens novos dos dois lados entram;
  *  • o que foi apagado em um aparelho (lista "apagados") some nos dois — nada "ressuscita";
- *  • notas: vale a edição mais recente (updatedAt); demais itens: vale o local;
+ *  • mesmo item mudado nos dois: vale a edição mais recente (notas: updatedAt; o resto: editadoEm;
+ *    item sem carimbo, de versões antigas: vale o local);
  *  • hábitos: junta os dias marcados nos dois aparelhos; diário: um registro por dia.
  */
 export function mergeData(local: Data, remote: Data): Data {
@@ -84,10 +88,11 @@ export function mergeData(local: Data, remote: Data): Data {
   const apagados = [...tomb].map(([id, at]) => ({ id, at })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2000)
   return {
     ...remote, ...local,
-    projects: byId(local.projects, remote.projects), tasks: byId(local.tasks, remote.tasks), events: byId(local.events, remote.events),
+    projects: byId(local.projects, remote.projects, maisRecente), tasks: byId(local.tasks, remote.tasks, maisRecente), events: byId(local.events, remote.events, maisRecente),
     notes: byId(local.notes, remote.notes, newer),
     lembretes: byId(local.lembretes, remote.lembretes, (l, r) => ({ ...l, done: l.done || r.done })),
-    gastos: byId(local.gastos, remote.gastos), metas: byId(local.metas, remote.metas),
+    gastos: byId(local.gastos, remote.gastos, maisRecente), metas: byId(local.metas, remote.metas, maisRecente),
+    kpis: byId(local.kpis, remote.kpis, maisRecente),
     habitos, diario: [...diario.values()], apagados,
     settings: { ...remote.settings, ...local.settings, kai: byId((local.settings.kai ?? []).map(k => ({ ...k, id: k.frase })), (remote.settings.kai ?? []).map(k => ({ ...k, id: k.frase }))).map(({ frase, intent }) => ({ frase, intent })), kaiXp: Math.max(local.settings.kaiXp ?? 0, remote.settings.kaiXp ?? 0), diasDeUso: [...new Set([...(local.settings.diasDeUso ?? []), ...(remote.settings.diasDeUso ?? [])])].sort().slice(-400) },
     updatedAt: new Date().toISOString(),

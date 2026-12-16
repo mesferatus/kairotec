@@ -106,7 +106,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px; position: relative; }
 .seg button { position: relative; border: 0; background: none; padding: 7px 14px; border-radius: 10px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
-.seg button.on { color: var(--accent); }
+.seg button.on { color: var(--text); }
 .seg .pill { position: absolute; inset: 0; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; z-index: 0; }
 .seg button span { position: relative; z-index: 1; }
 
@@ -217,7 +217,7 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 .nitem .nav-pill { position: absolute; inset: 0; width: auto; height: auto; margin: 0; top: 0; left: 0; background: var(--hover); border-radius: 12px; }
 .nitem .tt { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nitem .ss { font-size: 12px; color: var(--muted); }
-.side-sec { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--faint); padding: 14px 10px 6px; font-weight: 700; }
+.side-sec { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); padding: 14px 10px 6px; font-weight: 700; }
 .neditor { overflow: auto; padding: 8px 18px 24px; }
 .ntitle { font-family: 'Sora'; font-size: 28px; font-weight: 700; letter-spacing: -.03em; border: 0; background: none; outline: none; width: 100%; color: var(--text); }
 .nbody { width: 100%; min-height: 50vh; border: 0; background: none; outline: none; resize: none; font: 15px/1.75 'Figtree'; color: var(--text); }
@@ -1376,7 +1376,7 @@ body {
 /* temas novos */
 [data-theme="menta"] {
   --bg: #f1fbf8; --panel: #e5f6f0; --card: #ffffff; --card-2: #f3fbf8; --hover: #e1f3ec; --line: #cfe9df;
-  --text: #173d33; --muted: #4f7a6d; --faint: #86ab9f;
+  --text: #173d33; --muted: #3f6a5d; --faint: #86ab9f;
   --accent: #2f9e83; --accent-ink: #ffffff; --accent-soft: rgba(47, 158, 131, .12);
   --hero-a: #7fd6bd; --hero-b: #2f9e83;
   --ok: #2f9e83; --warn: #c98a25; --bad: #d4584f; --info: #4a7fd6;
@@ -1582,3 +1582,5 @@ html[data-season=carnaval] body::before { background: linear-gradient(90deg, #c3
   .tpls { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .tpl-n { font-size: 13px; }
 }
+.dlg-overlay { z-index: 1000; }
+.dlg { max-width: 440px; }

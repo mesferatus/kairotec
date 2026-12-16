@@ -4,16 +4,18 @@ import './index.css'
 import App from './App.tsx'
 import { ListViewer } from './components/ListViewer'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { DialogoHost } from './components/Dialogo'
+import { capturarErros } from './lib/diag'
 
 // PWA: guarda o convite de instalação (Edge/Chrome) para o botão "Instalar no computador"
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
-window.addEventListener('unhandledrejection', e => { try { console.warn('Kairotec: erro sem tratamento', e.reason) } catch { /* ignore */ } })
+capturarErros()
 
 const lista = new URLSearchParams(location.search).get('lista')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{lista ? <ListViewer id={lista} /> : <App />}</ErrorBoundary>
+    <ErrorBoundary>{lista ? <ListViewer id={lista} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 )
 

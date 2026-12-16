@@ -4,7 +4,7 @@ export type Repeat = 'diaria' | 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem
 
 export interface Milestone { id: string; title: string; date?: string; done?: boolean }
 export interface FileLink { id: string; name: string; url: string; kind: 'pasta' | 'arquivo' | 'link' }
-export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[] }
+export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string }
 export interface Task {
   id: string; title: string; projectId?: string; status: Status; priority: Priority
   start?: string; due?: string; doneAt?: string; estimate?: number; tags: string[]; notes?: string
@@ -18,12 +18,15 @@ export interface Task {
   dependeDe?: string[]
   /** quantas vezes o prazo foi empurrado para frente */
   adiamentos?: number
+  /** hora da última alteração (para a sincronização ficar com a mais recente) */
+  editadoEm?: string
 }
 export interface CalEvent {
   id: string; title: string; date: string; start: string; end: string
   projectId?: string; location?: string; color?: string
   repeat?: Repeat; until?: string
   source?: 'outlook' | 'ics' | 'google'; extId?: string
+  editadoEm?: string
 }
 export interface Note {
   id: string; title: string; body: string; folder: string; tags: string[]; updatedAt: string; pinned?: boolean
@@ -77,9 +80,9 @@ export interface Data {
   /** lixeira de tarefas e eventos (30 dias) */
   lixeira?: { kind: 'task' | 'event'; item: Task | CalEvent; at: string }[]
 }
-export interface Kpi { id: string; nome: string; unidade?: string; meta?: number; maiorMelhor?: boolean; pontos: { date: string; v: number }[] }
-export interface Gasto { id: string; valor: number; desc: string; cat: string; date: string }
-export interface Meta { id: string; title: string; icon: string; due?: string; projectId?: string; alvo?: number; feito?: number; createdAt: string; done?: boolean }
+export interface Kpi { id: string; nome: string; unidade?: string; meta?: number; maiorMelhor?: boolean; pontos: { date: string; v: number }[]; editadoEm?: string }
+export interface Gasto { id: string; valor: number; desc: string; cat: string; date: string; editadoEm?: string }
+export interface Meta { id: string; title: string; icon: string; due?: string; projectId?: string; alvo?: number; feito?: number; createdAt: string; done?: boolean; editadoEm?: string }
 
 export const STATUS_LABEL: Record<Status, string> = { todo: 'A fazer', doing: 'Em andamento', review: 'Revisão', done: 'Concluído' }
 export const PRIORITY_LABEL: Record<Priority, string> = { baixa: 'Baixa', media: 'Média', alta: 'Alta' }

@@ -15,6 +15,8 @@ import { DOODLES } from './art'
 import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
+import { carimbar } from './carimbo'
+import { logErro } from './diag'
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
@@ -150,7 +152,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const warned = useRef(false)
   const cloudFail = (e: unknown) => {
     const msg = !navigator.onLine ? 'sem internet — guardo aqui e envio quando voltar' : (e as Error)?.message ?? 'erro desconhecido'
-    setSync({ cloudSync: 'erro', cloudError: msg })
+    setSync({ cloudSync: 'erro', cloudError: msg }); if (navigator.onLine) logErro('sincronização', e)
     if (!warned.current) { warned.current = true; toast(`☁️ Não consegui sincronizar: ${msg}`) }
   }
   useEffect(() => { const on = () => { warned.current = false }; window.addEventListener('online', on); return () => window.removeEventListener('online', on) }, [])
@@ -191,15 +193,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // histórico para Ctrl+Z / Ctrl+Y (edições seguidas em menos de 0,7 s viram um passo só)
   const past = useRef<Data[]>([]), future = useRef<Data[]>([]), lastPush = useRef(0)
   const record = () => { const now = Date.now(); if (now - lastPush.current > 700) { past.current.push(ref.current); if (past.current.length > 80) past.current.shift() } lastPush.current = now; future.current = [] }
-  const mut = (fn: (d: Data) => Data) => { record(); setData(d => { const n = { ...fn(d), updatedAt: new Date().toISOString() }; ref.current = n; return n }) }
+  const mut = (fn: (d: Data) => Data) => { record(); setData(d => { const n = { ...carimbar(d, fn(d)), updatedAt: new Date().toISOString() }; ref.current = n; return n }) }
   const jump = (from: React.MutableRefObject<Data[]>, to: React.MutableRefObject<Data[]>) => {
     const prev = from.current.pop(); if (!prev) return false
     to.current.push(ref.current); lastPush.current = 0
-    const n = { ...prev, settings: ref.current.settings, updatedAt: new Date().toISOString() }; ref.current = n; setData(n); return true
+    const n = { ...carimbar(ref.current, prev), settings: ref.current.settings, updatedAt: new Date().toISOString() }; ref.current = n; setData(n); return true
   }
   const snap = useRef<Data | null>(null)
   const keep = () => { snap.current = ref.current }
-  const undoable = (msg: string) => { toast(msg, { label: 'Desfazer', run: () => { if (snap.current) { const s = snap.current; snap.current = null; setData(s); ref.current = s } } }) }
+  const undoable = (msg: string) => { toast(msg, { label: 'Desfazer', run: () => { if (snap.current) { const s = { ...carimbar(ref.current, snap.current), updatedAt: new Date().toISOString() }; snap.current = null; setData(s); ref.current = s } } }) }
 
   const stopTimer = () => {
     const t = ref.current.timer; if (!t) return 0

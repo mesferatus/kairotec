@@ -9,14 +9,16 @@
  */
 import type { Data } from './types'
 import { fromOutlook, mergeOutlook, type OutlookItem } from './outlook'
+import { logErro } from './diag'
+import { lerSegredo, gravarSegredo } from './segredo'
 
 const K_CLIENT = 'kairotec:ms-client', K_TOKEN = 'kairotec:ms-token', K_ETAG = 'kairotec:ms-xlsx-etag'
 const SCOPE = 'offline_access User.Read Calendars.Read Files.ReadWrite'
 const AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0', GRAPH = 'https://graph.microsoft.com/v1.0'
 export const XLSX_PATH = 'Kairotec/Kairotec.xlsx'
 
-const get = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
-const set = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
+const get = (k: string) => { if (k === 'kairotec:ms-token') return lerSegredo(k) ?? ''; try { return localStorage.getItem(k) ?? '' } catch { return '' } }
+const set = (k: string, v: string) => { if (k === 'kairotec:ms-token') return gravarSegredo(k, v); try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
 type Tok = { access: string; refresh: string; exp: number; nome?: string }
 const tok = (): Tok | null => { try { return JSON.parse(get(K_TOKEN) || 'null') } catch { return null } }
 
@@ -76,7 +78,7 @@ async function access(): Promise<string> {
 }
 async function graph(path: string, init: { method?: string; headers?: Record<string, string>; body?: string; bytes?: Uint8Array } = {}) {
   const r = await http(GRAPH + path, { ...init, headers: { Authorization: `Bearer ${await access()}`, ...init.headers } })
-  if (!r.ok) throw new Error(`Microsoft Graph respondeu ${r.status}${r.status === 403 ? ' (sua empresa pode ter bloqueado este acesso)' : ''}`)
+  if (!r.ok) { const e = new Error(`Microsoft Graph respondeu ${r.status}${r.status === 403 ? ' (sua empresa pode ter bloqueado este acesso)' : ''}`); logErro(`Microsoft ${path.split('?')[0]}`, e); throw e }
   return r.text ? JSON.parse(r.text) : {}
 }
 

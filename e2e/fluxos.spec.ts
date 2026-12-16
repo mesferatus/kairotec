@@ -8,6 +8,7 @@ let erros: string[] = []
 test.beforeEach(async ({ page }) => {
   erros = []
   page.on('pageerror', e => erros.push(e.message))
+  page.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) erros.push(m.text()) })
   await page.addInitScript(d => { if (!localStorage.getItem('kairotec:data')) localStorage.setItem('kairotec:data', JSON.stringify(d)); sessionStorage.setItem('kairotec:splash', '1') }, inicial)
   await page.goto('/')
   // espera o app terminar de abrir (a tela inicial mostra o resumo de entregas)

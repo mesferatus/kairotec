@@ -40,3 +40,21 @@ describe('mergeData — apagados e hábitos', () => {
     expect(m.habitos![0].days).toEqual(['2026-12-01', '2026-12-02'])
   })
 })
+
+import { carimbar } from '../lib/carimbo'
+describe('mergeData — edição nos dois aparelhos', () => {
+  it('fica com a edição mais recente de cada item, de qualquer lado', () => {
+    const local = { ...base, updatedAt: '5', tasks: [{ ...t('a', 'A (PC, antiga)'), editadoEm: '2026-12-16T10:00:00Z' }, { ...t('b', 'B (PC, nova)'), editadoEm: '2026-12-16T12:00:00Z' }] }
+    const remote = { ...base, updatedAt: '4', tasks: [{ ...t('a', 'A (celular, nova)'), editadoEm: '2026-12-16T11:00:00Z' }, { ...t('b', 'B (celular, antiga)'), editadoEm: '2026-12-16T09:00:00Z' }] }
+    const m = mergeData(local, remote)
+    expect(m.tasks.find(x => x.id === 'a')!.title).toBe('A (celular, nova)')
+    expect(m.tasks.find(x => x.id === 'b')!.title).toBe('B (PC, nova)')
+  })
+  it('carimbar marca só o que mudou', () => {
+    const a = t('a', 'A'), b = t('b', 'B')
+    const antes = { ...base, updatedAt: '1', tasks: [a, b] }
+    const depois = carimbar(antes, { ...antes, tasks: [a, { ...b, title: 'B2' }, t('c', 'C')] }, 'AGORA')
+    expect(depois.tasks.map(x => x.editadoEm)).toEqual([undefined, 'AGORA', 'AGORA'])
+    expect(carimbar(antes, antes)).toBe(antes)
+  })
+})

@@ -8,6 +8,7 @@ import { applyActions, describe, type Action } from '../lib/ai'
 import { fmt, iso } from '../lib/date'
 import { play } from '../lib/sound'
 import { listen, voiceError, voiceSupported } from '../lib/voice'
+import { confirmar } from './Dialogo'
 
 /** Modo reunião: pauta + cronômetro + anotações; ao encerrar vira nota e a Kai separa as tarefas. Abre com 'kairotec:meeting'. */
 export function Meeting() {
@@ -45,7 +46,7 @@ export function Meeting() {
   return <AnimatePresence>{open && <motion.div className="overlay meet-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     <motion.div className="modal meet" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={spring}>
       <div className="modal-h"><span className="meet-live"><i />{done ? 'Encerrada' : 'Em reunião'}</span><b className="mono meet-clock">{clock}</b>
-        <button className="btn ghost icon" onClick={() => { if (done || confirm('Fechar sem salvar a reunião?')) { stop.current?.(); setOpen(false) } }} aria-label="Fechar"><Icon n="x" /></button></div>
+        <button className="btn ghost icon" onClick={async () => { if (done || await confirmar('Fechar sem salvar a reunião?', { ok: 'Fechar', perigo: true })) { stop.current?.(); setOpen(false) } }} aria-label="Fechar"><Icon n="x" /></button></div>
       {!done ? <><div className="modal-b">
         <input className="ntitle meet-t" placeholder="Assunto da reunião" value={title} onChange={e => setTitle(e.target.value)} autoFocus />
         <input className="input" placeholder="👥 Participantes (ex.: Ana, time de transporte)" value={who} onChange={e => setWho(e.target.value)} />

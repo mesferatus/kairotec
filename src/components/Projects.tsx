@@ -7,6 +7,7 @@ import { Btn, DoneToggle, Empty, Icon, spring } from './ui'
 import { fmt, today } from '../lib/date'
 import type { FileLink, Milestone, Project } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
+import { clicavel } from '../lib/clicavel'
 
 const nid = () => Math.random().toString(36).slice(2, 9)
 const kindOf = (url: string): FileLink['kind'] => /^https?:/i.test(url) ? 'link' : /\.[a-z0-9]{2,5}$/i.test(url) ? 'arquivo' : 'pasta'
@@ -80,7 +81,7 @@ export function Projects({ filter }: { filter?: string }) {
           <div className="side-sec" style={{ marginTop: 6 }}>📦 Entregas</div>
           <div className="prj-tasks">
             {[...tasks].sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due ?? '9').localeCompare(b.due ?? '9')).map(t =>
-              <div key={t.id} className={`prj-task ${t.status === 'done' ? 'done' : ''}`} onClick={() => editTask(t)}>
+              <div key={t.id} className={`prj-task ${t.status === 'done' ? 'done' : ''}`} {...clicavel(() => editTask(t))}>
                 <DoneToggle done={t.status === 'done'} color={p.color} onToggle={() => upsertTask({ id: t.id, status: t.status === 'done' ? 'todo' : 'done' })} />
                 <span className="tt">{t.title}</span><span className="chip">{STATUS_LABEL[t.status]}</span>
                 <span className="mono muted" style={{ fontSize: 12, color: t.status !== 'done' && t.due && t.due < today() ? 'var(--bad)' : undefined }}>{t.due ? fmt(t.due) : '—'}</span>

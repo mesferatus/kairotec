@@ -14,6 +14,9 @@ interface Window {
     backupDir: () => Promise<string>
     open: (target: string) => Promise<{ ok: boolean; error?: string }>
     pathOf: (file: File) => string
+    /** cofre do Windows: devolve base64 cifrado, ou null se indisponível */
+    cifrar?: (t: string) => string | null
+    decifrar?: (b: string) => string | null
     fetch: (req: { url: string; method?: string; headers?: Record<string, string>; body?: string; bodyBase64?: string; wantBase64?: boolean }) => Promise<{ ok: boolean; status: number; text: string; base64?: string }>
   }
 }
