@@ -1,6 +1,7 @@
 import { hashPin } from '../lib/extras'
 import { useEffect, useState, type ReactNode } from 'react'
 import { listBackups, makeBackup, type Backup } from '../lib/backup'
+import { clearData } from '../lib/persist'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Btn, Icon, Seg } from '../components/ui'
@@ -57,7 +58,7 @@ function Backups() {
   const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`
   return <div className="bk">
     <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-      <b style={{ flex: 1 }}>💾 Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por semana, guarda os 6 últimos{window.kairotecDesktop ? ' + arquivo em Documentos\\Kairotec\\Backups' : ''}</small></b>
+      <b style={{ flex: 1 }}>💾 Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por dia, guarda os 7 últimos{window.kairotecDesktop ? ' + arquivo em Documentos\\Kairotec\\Backups' : ''}</small></b>
       {window.kairotecDesktop && <Btn variant="sm ghost" onClick={() => window.kairotecDesktop?.backupDir()}>📂 Abrir pasta</Btn>}
       <Btn variant="sm" onClick={async () => { await makeBackup(data, true); refresh(); play('chime'); toast('Backup feito agora 💾') }}>Fazer agora</Btn>
     </div>
@@ -204,7 +205,7 @@ export default function Settings() {
           <Btn onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
           <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (confirm('Substituir todos os dados atuais?')) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
           <Btn variant="ghost" onClick={() => { if (confirm('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.')) startFresh() }}>✨ Começar do zero</Btn>
-          <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={() => { if (confirm('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)')) { localStorage.removeItem('kairotec:data'); location.reload() } }}>Resetar app</Btn>
+          <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={() => { if (confirm('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)')) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
         </div>
         </Sec>
       </motion.div>

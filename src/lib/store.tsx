@@ -13,8 +13,8 @@ import { syncAll, loadHandles, type SyncState } from './sync'
 import { pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
 import { logoSvg } from '../components/Logo'
+import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
 
-const KEY = 'kairotec:data'
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
 function seed(): Data {
@@ -64,8 +64,15 @@ Ctrl+K abre a busca · N cria tarefa · Alt+1…6 troca de aba
   }
 }
 
+/** dados gravados → Data (completa campos novos com o padrão e troca temas que não existem mais) */
+function fromJson(raw: string): Data {
+  const d = { ...seed(), ...JSON.parse(raw) }
+  if (['grafite', 'papel', 'floresta', 'noite', 'areia'].includes(d.settings.theme)) d.settings = { ...d.settings, theme: 'cafe' }
+  return d
+}
+
 function load(): Data {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const d = { ...seed(), ...JSON.parse(raw) }; if (['grafite', 'papel', 'floresta', 'noite', 'areia'].includes(d.settings.theme)) d.settings = { ...d.settings, theme: 'cafe' }; return d } } catch { /* ignore */ }
+  try { const raw = readLocal(); if (raw) return fromJson(raw) } catch { /* ignore */ }
   return seed()
 }
 
@@ -106,19 +113,35 @@ function upsert<T extends { id: string }>(list: T[], item: T) {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data>(load)
+  // sem cópia confiável no localStorage (cheio ou apagado): espera o IndexedDB antes de mostrar o app
+  const [ready, setReady] = useState(() => readLocal() !== null)
+  useEffect(() => {
+    const waited = !ready
+    readIdb().then(raw => {
+      let d: Data | null = null
+      try { if (raw) d = fromJson(raw) } catch { /* cópia corrompida: fica a do localStorage */ }
+      // abrindo sem localStorage, a do IndexedDB vale; com as duas, fica a mais recente
+      const pick = waited ? d : newest(ref.current, d)
+      if (pick && pick !== ref.current) { ref.current = pick; setData(pick) }
+    }).finally(() => setReady(true))
+    // pede armazenamento persistente e avisa se estiver quase cheio
+    storageInfo().then(i => { if (nearlyFull(i)) toast('⚠️ O espaço do app no aparelho está quase cheio. Baixe um backup em Ajustes e apague anexos grandes.') })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [sync, setSyncS] = useState<SyncState>({ cloudName: undefined, excelName: undefined, status: 'idle' })
   const [toasts, setToasts] = useState<{ id: string; msg: string; action?: ToastAction }[]>([])
   const timer = useRef<number>()
   const skipPush = useRef(false)
   // busca a versão da nuvem ao abrir, ao voltar para o app e a cada 2 min
   useEffect(() => {
+    if (!ready) return
     const pull = () => { if (!syncConnected()) return; pullSync(ref.current).then(d => { if (d) { skipPush.current = d.updatedAt === ref.current.updatedAt; ref.current = d; setData(d) } setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined }) }).catch(e => cloudFail(e)) }
     pull()
     const v = () => { if (document.visibilityState === 'visible') pull() }
     document.addEventListener('visibilitychange', v); window.addEventListener('focus', pull); window.addEventListener('kairotec:pull', pull); window.addEventListener('online', pull); const i = setInterval(pull, 120000)
     return () => { document.removeEventListener('visibilitychange', v); window.removeEventListener('focus', pull); window.removeEventListener('kairotec:pull', pull); window.removeEventListener('online', pull); clearInterval(i) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [ready])
   const first = useRef(true)
 
   const setSync = (s: Partial<SyncState>) => setSyncS(p => ({ ...p, ...s }))
@@ -134,8 +157,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { loadHandles().then(h => setSync({ cloudName: h.cloud?.name, excelName: h.excel?.name })) }, [])
 
+  const saveWarned = useRef(false)
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data))
+    if (!ready) return
+    saveData(data).then(r => {
+      if (saveWarned.current) return
+      if (r.error) { saveWarned.current = true; toast(`⚠️ ${r.error}. Baixe um backup em Ajustes para não perder nada.`) }
+      else if (!r.local && r.full) { saveWarned.current = true; toast('💾 Seus dados passaram do limite rápido do navegador e agora ficam no armazenamento interno. Nada foi perdido.') }
+    })
     document.documentElement.dataset.theme = data.settings.theme
     document.documentElement.style.setProperty('--doodle', DOODLES[data.settings.theme] ?? 'none')
     // favicon e cor da barra com as cores do tema
@@ -153,7 +182,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       skipPush.current = false
       Promise.all([syncAll(data), cloud]).then(([r]) => setSync({ status: r.error ? 'error' : 'saved', lastSaved: new Date().toLocaleTimeString('pt-BR'), error: r.error }))
     }, 1200)
-  }, [data])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, ready])
 
   const ref = useRef(data); ref.current = data
   // histórico para Ctrl+Z / Ctrl+Y (edições seguidas em menos de 0,7 s viram um passo só)
@@ -252,7 +282,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [])
 
-  return <StoreCtx.Provider value={{ data, sync, toasts, ...api }}>{children}</StoreCtx.Provider>
+  return <StoreCtx.Provider value={{ data, sync, toasts, ...api }}>{ready ? children : null}</StoreCtx.Provider>
 }
 
 export const useProject = (id?: string) => useStore().data.projects.find(p => p.id === id)
