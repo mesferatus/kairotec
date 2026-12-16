@@ -10,11 +10,14 @@ import { useEditors } from '../components/editors'
 import { Receipt } from '../components/Receipt'
 import { fmt, today, addDays, iso, daysBetween, WD, parse } from '../lib/date'
 import { STATUS_LABEL } from '../lib/types'
+import { planText, planWeek, plainReport, projectRisk, weeklyReport } from '../lib/plano'
+import { applyActions } from '../lib/ai'
+import { printMd } from '../lib/printreport'
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
 export default function Dashboard() {
-  const { data, upsertTask, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
+  const { data, upsertTask, toast, replaceAll } = useStore(); const { editTask, editEvent, quick } = useEditors()
   const m = useMemo(() => metrics(data), [data])
   const t = today()
   const nowHM = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
@@ -22,6 +25,11 @@ export default function Dashboard() {
   const [sel, setSel] = useState(t)
   const dep = useMemo(() => dependencyIssues(data), [data]), adiadas = useMemo(() => procrastinated(data), [data])
   const [rc, setRc] = useState(false)
+  const riscos = useMemo(() => projectRisk(data), [data])
+  const [plano, setPlano] = useState<ReturnType<typeof planWeek> | null>(null)
+  const rel = () => weeklyReport(data)
+  const copiar = async () => { try { await navigator.clipboard.writeText(plainReport(rel().body)); toast('📋 Relatório copiado — cole no e-mail ou Teams') } catch { toast('Não consegui copiar') } }
+  const email = () => { const r = rel(); location.href = `mailto:?subject=${encodeURIComponent(r.title)}&body=${encodeURIComponent(plainReport(r.body))}` }
   const week = useMemo(() => { const d = new Date(); const back = (d.getDay() - data.settings.weekStart + 7) % 7; return Array.from({ length: 7 }, (_, i) => addDays(d, i - back)) }, [data.settings.weekStart])
   const selEvents = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
   const selTasks = data.tasks.filter(x => x.due === sel && x.status !== 'done')
@@ -133,6 +141,27 @@ export default function Dashboard() {
           </div>)}
         </div>
       </Card>}
+      {riscos.length > 0 && <Card title="Risco de atraso" sub="por projeto, no seu ritmo" delay={.32}>
+        <div className="scroll" style={{ height: '100%' }}>
+          {riscos.map(r => <div key={r.id} className="list-row" style={{ fontSize: 13 }}>
+            <span>{r.nivel === 'risco' ? '🔴' : r.nivel === 'atencao' ? '🟡' : '🟢'}</span><span className="dot" style={{ background: r.cor }} /><b style={{ fontWeight: 600, flex: 1 }}>{r.nome}</b>
+            <span className="muted">{r.motivo}{r.prazo ? ` · até ${fmt(r.prazo)}` : ''}</span></div>)}
+        </div>
+      </Card>}
+      <Card title="Semana" sub="a Kai planeja e relata" delay={.34}>
+        <div className="row wrap" style={{ gap: 6 }}>
+          <button className="btn sm" onClick={() => setPlano(planWeek(data))}>🗓️ Planejar minha semana</button>
+          <button className="btn sm ghost" onClick={() => printMd(rel().title, rel().body)}>⬇ Relatório semanal (PDF)</button>
+          <button className="btn sm ghost" onClick={copiar}>📋 Copiar</button>
+          <button className="btn sm ghost" onClick={email}>✉ E-mail</button>
+        </div>
+        {plano && <div style={{ marginTop: 10 }}>
+          <div style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{planText(plano)}</div>
+          {plano.acoes.length > 0 && <div className="row" style={{ gap: 6, marginTop: 8 }}>
+            <button className="btn sm" onClick={() => { replaceAll(applyActions(data, plano.acoes)); toast(`✅ ${plano.acoes.length} blocos de foco na agenda`); setPlano(null) }}>Colocar na agenda</button>
+            <button className="btn sm ghost" onClick={() => setPlano(null)}>Cancelar</button></div>}
+        </div>}
+      </Card>
     </div>
   </Page>
 }

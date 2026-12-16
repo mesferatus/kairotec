@@ -17,6 +17,7 @@ import { eventsOn } from './recur'
 import { addDays, fmt, iso, startOfWeek, WD } from './date'
 import { accuracy, predict, train, type Model } from './kaiml'
 import { lateForecast, predictHours, splitCompound, usualTime } from './kaiplus'
+import { planText, planWeek, projectRisk, weeklyReport } from './plano'
 import { brl, goalProgress, parseGasto, weeklyReview, monthSpend } from './life'
 
 export type Taught = { frase: string; intent: string; peso?: number }
@@ -158,6 +159,8 @@ export const INTENTS: Intent[] = [
       const partes = [m.atRisk.length ? `Em risco (pouco tempo para as horas estimadas):\n${list(m.atRisk.map(t => `${t.title} — ${fmt(t.due)}`), '')}` : '',
         f.risco.length ? `🔮 No seu ritmo (~${f.ritmo}h por dia útil), estas devem atrasar:\n${list(f.risco.map(x => `${x.t.title} — ${fmt(x.t.due)} (faltam ~${x.falta}h)`), '')}` : '']
         .filter(Boolean)
+      const pr = projectRisk(d, now).filter(r => r.nivel !== 'ok')
+      if (pr.length) partes.push(`📁 Projetos: ${pr.map(r => `${r.nivel === 'risco' ? '🔴' : '🟡'} ${r.nome} (${r.motivo})`).join(' · ')}`)
       return { acoes: [], texto: partes.length ? partes.join('\n\n') : `Nada em risco agora 👍 No seu ritmo (~${f.ritmo}h por dia útil) dá tudo certo.` }
     } },
   { id: 'progresso', label: 'Ver meus números', exemplo: 'como estou indo?', regras: [/\b(quantas|quantos|progresso|como (eu )?(estou|to) indo|numeros|indicador|desempenho|no prazo)\b/, /\bquant[ao]s? (tarefas|entregas)( eu)? (conclu|termin|fiz|entreg)/, /^quant[ao]s?\b/],
@@ -169,19 +172,10 @@ export const INTENTS: Intent[] = [
       const conteudo = [`# Status · semana de ${fmt(ws)}`, '', '## ✓ Concluído', ...(done.length ? done.map(t => `- ${t.title}`) : ['- —']), '', '## → Próximos passos', ...(next.length ? next.map(t => `- ${t.title} — ${fmt(t.due)}`) : ['- —']), '', '## ⚠ Riscos', ...([...m.overdueList, ...m.atRisk].length ? [...m.overdueList, ...m.atRisk].map(t => `- ${t.title} — ${fmt(t.due)}`) : ['- Sem riscos'])].join('\n')
       return { acoes: [{ tipo: 'criar_nota', titulo: `Status ${fmt(ws)}`, conteudo }], texto: `${conteudo.replace(/^#+ /gm, '')}\n\nQuer que eu salve como nota?` }
     } },
-  { id: 'planejar', label: 'Planejar blocos de foco', exemplo: 'planeja minha semana', peso: 2, regras: [/\b(planeja|planejar|planeje|organiza|organizar|organize|bloco|blocos|distribui)\b/],
-    run: ({ d, now }) => {
-      const acoes: Action[] = []; let day = now.getHours() >= 15 ? nextWorkday(now) : now
-      for (const t of priorities(d, now).slice(0, 4)) {
-        while (day.getDay() === 0 || day.getDay() === 6) day = addDays(day, 1)
-        const ds = iso(day), busy = eventsOn(d.events, ds).map(e => [e.start, e.end])
-        const slot = ['09:00', '10:00', '14:00', '15:00'].find(s => { const e = `${String(+s.slice(0, 2) + 2).padStart(2, '0')}:00`; return !busy.some(([a, b]) => a < e && s < b) && !acoes.some(x => x.tipo === 'criar_evento' && x.data === ds && x.inicio === s) })
-        if (!slot) { day = nextWorkday(day); continue }
-        acoes.push({ tipo: 'criar_evento', titulo: `Foco: ${t.title}`, data: ds, inicio: slot, fim: `${String(+slot.slice(0, 2) + 2).padStart(2, '0')}:00` })
-        if (acoes.filter(x => x.tipo === 'criar_evento' && x.data === ds).length >= 2) day = nextWorkday(day)
-      }
-      return { acoes, texto: acoes.length ? 'Separei blocos de foco de 2h nos horários livres para as tarefas mais importantes:' : 'Não achei tarefas abertas para planejar.' }
-    } },
+  { id: 'planejar', label: 'Planejar minha semana', exemplo: 'planeja minha semana', peso: 2, regras: [/\b(planeja|planejar|planeje|organiza|organizar|organize|bloco|blocos|distribui)\b/],
+    run: ({ d, now }) => { const p = planWeek(d, now); return { acoes: p.acoes, texto: planText(p) } } },
+  { id: 'semanal', label: 'Relatório semanal', exemplo: 'gera o relatório semanal', peso: 3, regras: [/\b(relatorio|report|resumo) (semanal|da semana)\b/, /\bsemanal\b/],
+    run: ({ d, now }) => { const r = weeklyReport(d, now); return { acoes: [{ tipo: 'criar_nota', titulo: r.title, conteudo: r.body }], texto: `${r.title}: ${r.feitas} entregas e ${Math.round(r.horas * 10) / 10}h registradas. Quer salvar como nota? (Em Painel → Relatório semanal dá para gerar PDF ou mandar por e-mail.)` } } },
   { id: 'buscar', label: 'Procurar nas notas', exemplo: 'procura notas sobre estoque', regras: [/\b(procura|procure|busca|busque|acha|ache|encontra|onde (esta|fica|anotei))\b/],
     run: ({ d, text }) => {
       const q = words(text).filter(w => !/^(procura|procure|busca|busque|acha|ache|encontra|notas?|sobre|onde|esta|anotei)$/.test(w))
@@ -268,6 +262,7 @@ const BASE: Record<string, string[]> = {
   gasto: ['gastei 30 no mercado', 'paguei a conta de luz', 'comprei um lanche', 'anota um gasto', 'uber 25 reais', 'despesa com farmacia', 'torrei 50 no ifood', 'foi 80 de gasolina'],
   gastos: ['quanto gastei', 'meus gastos do mes', 'resumo financeiro', 'onde to gastando mais', 'quanto foi com comida', 'como estao minhas financas'],
   meta: ['minha meta e', 'quero criar um objetivo', 'como estao minhas metas', 'meta do mes', 'objetivo do trimestre', 'quero ler 5 livros esse ano', 'progresso das metas'],
+  semanal: ['relatorio semanal', 'report da semana', 'resumo semanal pro email', 'manda o semanal', 'gera o relatorio da semana'],
   revisao: ['revisao da semana', 'como foi minha semana', 'retrospectiva', 'faz uma retro', 'fechamento da semana', 'o que deu certo essa semana'],
   foco: ['quero focar', 'comeca um pomodoro', 'modo foco', 'preciso me concentrar', 'liga o cronometro', '25 minutos de foco', 'me ajuda a nao procrastinar'],
 }
