@@ -7,13 +7,13 @@ export function arrumarAnexos(antes: Anexo[] = [], depois: Anexo[] = []) {
   const fica = new Set(depois.map(a => a.id))
   for (const a of antes) if (!fica.has(a.id)) apagarAnexo(a.id).catch(() => {})
 }
-import { useStore } from '../lib/store'
+import { useAcoes } from '../lib/store'
 import { logErro } from '../lib/diag'
 import { Icon } from './ui'
 
 /** Lista de anexos de uma tarefa: adicionar arquivo, colar print (Ctrl+V), abrir e remover. */
 export function Anexos({ value, onChange }: { value: Anexo[]; onChange: (v: Anexo[]) => void }) {
-  const { toast } = useStore()
+  const { toast } = useAcoes()
   const [aqui, setAqui] = useState<Record<string, boolean>>({}), [thumbs, setThumbs] = useState<Record<string, string>>({})
   useEffect(() => {
     let vivo = true; const urls: string[] = []

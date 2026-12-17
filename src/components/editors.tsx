@@ -4,7 +4,7 @@ import { canShareLive, createShared, shareUrl, stopShared } from '../lib/shareli
 const WEB = (import.meta.env.VITE_WEB_URL as string | undefined) ?? `${location.origin}${import.meta.env.BASE_URL}`
 import { hoursOf, repeatText } from '../lib/recur'
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { useStore, uid } from '../lib/store'
+import { useStore, useAcoes, uid } from '../lib/store'
 import type { Task, CalEvent } from '../lib/types'
 import { STATUS_LABEL, PRIORITY_LABEL, REPEAT_LABEL, type Repeat } from '../lib/types'
 import { Btn, Icon, Modal } from './ui'
@@ -21,7 +21,7 @@ export function EditorsProvider({ children }: { children: ReactNode }) {
   const [task, setTask] = useState<Partial<Task> | null>(null)
   const [ev, setEv] = useState<Partial<CalEvent> | null>(null)
   const [q, setQ] = useState<{ open: boolean; n: number; preset?: { kind?: Kind; date?: string } }>({ open: false, n: 0 })
-  const { upsertNote } = useStore()
+  const { upsertNote } = useAcoes()
   return <C.Provider value={{ editTask: t => setTask(t ?? { due: today(), start: today() }), editEvent: e => setEv(e ?? { date: today(), start: '09:00', end: '10:00' }), quick: preset => setQ(x => ({ open: true, n: x.n + 1, preset })) }}>
     {children}
     <TaskModal t={task} close={() => setTask(null)} />
@@ -102,7 +102,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
 }
 
 function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => void }) {
-  const { upsertEvent, removeEvent, toast } = useStore()
+  const { upsertEvent, removeEvent, toast } = useAcoes()
   const [f, setF] = useState<Partial<CalEvent>>({})
   const [last, setLast] = useState<Partial<CalEvent> | null>(null)
   if (e !== last) { setLast(e); setF(e ?? {}) }

@@ -5,7 +5,7 @@ import { listBackups, makeBackup, type Backup } from '../lib/backup'
 import { clearData } from '../lib/persist'
 import { TEMA_PADRAO, mix, contraste } from '../lib/tema'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore } from '../lib/store'
+import { useStore, useAcoes, useSyncState } from '../lib/store'
 import { Page, Btn, Icon, Seg, useIsMobile } from '../components/ui'
 import { fsSupported, pickCloud, pickExcel, readCloud, forget, download, syncAll, regrant } from '../lib/sync'
 import { buildWorkbook } from '../lib/excel'
@@ -97,7 +97,7 @@ export default function Settings() {
   useEffect(() => { if (!mobile && !open) setOpen('voce') }, [mobile, open])
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
-  const { data, setSettings, sync, setSync, replaceAll, toast, upsertProject, removeProject, upsertEvent, startFresh } = useStore()
+  const { data, setSettings, setSync, replaceAll, toast, upsertProject, removeProject, upsertEvent, startFresh } = useStore(); const sync = useSyncState()
   const s = data.settings
   const fs = fsSupported()
 
@@ -246,7 +246,7 @@ export default function Settings() {
 }
 
 function Diagnostico() {
-  const { toast } = useStore()
+  const { toast } = useAcoes()
   const [xs, setXs] = useState(lerErros)
   return <div style={{ display: 'grid', gap: 8 }}>
     <div className="muted" style={{ fontSize: 12.5 }}>Quando algo falha (sincronização, Excel, Outlook, uma tela), o erro fica anotado aqui, só neste aparelho. Copie e me mande se algo estiver estranho.</div>
@@ -273,7 +273,7 @@ function Lixeira() {
 }
 
 function SyncPass() {
-  const { toast } = useStore()
+  const { toast } = useAcoes()
   const [on, setOn] = useState(hasSyncPass())
   const [v, setV] = useState('')
   return <details className="adv"><summary>🔐 Criptografar com minha senha {on ? '· ligado' : ''}</summary>

@@ -99,6 +99,27 @@ export function mergeData(local: Data, remote: Data): Data {
   }
 }
 
+/**
+ * Itens que existem nos dois aparelhos com conteúdo diferente (editados nos dois desde a última vez).
+ * Serve para avisar quando a sincronização precisou escolher uma das versões.
+ */
+export function conflitos(local: Data, remote: Data): { n: number; nomes: string[] } {
+  const nomes: string[] = []
+  const sem = (x: object) => JSON.stringify({ ...x, editadoEm: undefined, updatedAt: undefined })
+  const ver = <T extends { id: string }>(a: T[] = [], b: T[] = [], nome: (x: T) => string) => {
+    const m = new Map(b.map(x => [x.id, x]))
+    for (const x of a) { const r = m.get(x.id); if (r && r !== x && sem(r) !== sem(x)) nomes.push(nome(x)) }
+  }
+  const t = (x: object) => { const o = x as { title?: string; name?: string; nome?: string; desc?: string }; return o.title ?? o.name ?? o.nome ?? o.desc ?? 'item' }
+  ver(local.tasks, remote.tasks, t); ver(local.events, remote.events, t); ver(local.projects, remote.projects, t)
+  ver(local.notes, remote.notes, t); ver(local.gastos, remote.gastos, t); ver(local.metas, remote.metas, t)
+  return { n: nomes.length, nomes: nomes.slice(0, 3) }
+}
+const avisar = (local: Data, remote: Data) => {
+  const c = conflitos(local, remote)
+  if (c.n && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kairotec:sync-juntou', { detail: c }))
+}
+
 /** Busca a versão da nuvem. Devolve os dados a aplicar (ou nada, se o local já está em dia). */
 export async function pullSync(local: Data): Promise<Data | undefined> {
   if (!syncConnected()) return
@@ -106,7 +127,8 @@ export async function pullSync(local: Data): Promise<Data | undefined> {
   const base = get(K_BASE) ?? ''
   if (remote.updatedAt <= base || remote.updatedAt === local.updatedAt) return
   set(K_BASE, remote.updatedAt)
-  return local.updatedAt > base ? mergeData(local, remote) : remote
+  if (local.updatedAt > base) { avisar(local, remote); return mergeData(local, remote) }
+  return remote
 }
 
 /**
@@ -118,7 +140,9 @@ export async function pushSync(d: Data): Promise<Data | undefined> {
   if (!syncConnected()) return
   const base = get(K_BASE) ?? ''
   const remote = await pullRaw().catch(() => undefined)
-  const out = remote && remote.updatedAt > base && remote.updatedAt !== d.updatedAt ? mergeData(d, remote) : d
+  const juntar = !!remote && remote.updatedAt > base && remote.updatedAt !== d.updatedAt
+  if (juntar) avisar(d, remote!)
+  const out = juntar ? mergeData(d, remote!) : d
   await gh(`/gists/${get(K_GIST)}`, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: await pack(out) } } }) })
   set(K_BASE, out.updatedAt)
   return out === d ? undefined : out

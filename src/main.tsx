@@ -13,6 +13,7 @@ import { DialogoHost } from './components/Dialogo'
 import { WidgetRecibo } from './components/WidgetRecibo'
 import { WidgetJanela } from './components/WidgetJanela'
 import { capturarErros } from './lib/diag'
+import { iniciarSegredos } from './lib/segredo'
 
 // PWA: guarda o convite de instalação (Edge/Chrome) para o botão "Instalar no computador"
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
@@ -20,11 +21,13 @@ capturarErros()
 
 const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), widget = window.kairotecDesktop ? qs.get('widget') : null
 
-createRoot(document.getElementById('root')!).render(
+// Decifra as chaves guardadas antes de abrir (no máximo 1,5 s de espera; se falhar, abre mesmo assim)
+const pronto = Promise.race([iniciarSegredos().catch(() => { /* segue sem cifra */ }), new Promise(r => setTimeout(r, 1500))])
+pronto.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>{widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
-)
+))
 
 // Atualização automática: o app verifica se há versão nova ao abrir, ao voltar para a aba e a cada 30 min.
 // Quando a versão nova assume, avisa com um botão para recarregar (os dados ficam no aparelho e não se perdem).
