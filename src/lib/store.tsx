@@ -105,8 +105,25 @@ type Ctx = {
   toasts: { id: string; msg: string; action?: ToastAction }[]
 }
 export type ToastAction = { label: string; run: () => void }
-const StoreCtx = createContext<Ctx>(null!)
-export const useStore = () => useContext(StoreCtx)
+/*
+ * O estado fica em contextos separados por área, para que uma mudança pequena não redesenhe o app inteiro:
+ *  • dados (tarefas, notas…) → useStore()
+ *  • ações (upsertTask, toast…) → useAcoes(): nunca muda, quem usa só ações não redesenha ao editar dados
+ *  • estado da sincronização (salvando/salvo) → useSyncState(): muda a cada gravação
+ *  • avisos (toasts) → useToasts()
+ */
+type Acoes = Omit<Ctx, 'data' | 'sync' | 'toasts'>
+const DadosCtx = createContext<Data>(null!)
+const AcoesCtx = createContext<Acoes>(null!)
+const SyncCtx = createContext<SyncState>(null!)
+const ToastsCtx = createContext<Ctx['toasts']>([])
+export function useAcoes() { return useContext(AcoesCtx) }
+export function useSyncState() { return useContext(SyncCtx) }
+export function useToasts() { return useContext(ToastsCtx) }
+export const useStore = (): Omit<Ctx, 'sync' | 'toasts'> => {
+  const data = useContext(DadosCtx), acoes = useContext(AcoesCtx)
+  return useMemo(() => ({ data, ...acoes }), [data, acoes])
+}
 
 function upsert<T extends { id: string }>(list: T[], item: T) {
   const i = list.findIndex(x => x.id === item.id)
@@ -204,7 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cloud = skipPush.current ? Promise.resolve() : pushSync(data).then(m => {
         // outro aparelho tinha enviado algo: fica com a versão juntada (e junta de novo se você editou enquanto isso)
         if (m) { const n = ref.current === data ? m : mergeData(ref.current, m); skipPush.current = n === m; ref.current = n; setData(n) }
-        setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined })
+        if (syncConnected()) setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined })
       }).catch(e => cloudFail(e))
       skipPush.current = false
       Promise.all([syncAll(data), cloud]).then(([r]) => setSync({ status: r.error ? 'error' : 'saved', lastSaved: new Date().toLocaleTimeString('pt-BR'), error: r.error }))
@@ -233,7 +250,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return Math.round(mins)
   }
 
-  const api = useMemo<Omit<Ctx, 'data' | 'sync' | 'toasts'>>(() => ({
+  const api = useMemo<Acoes>(() => ({
     setSync, toast,
     replaceAll: (d) => { record(); ref.current = d; setData(d) },
     undo: () => jump(past, future),
@@ -309,7 +326,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [])
 
-  return <StoreCtx.Provider value={{ data, sync, toasts, ...api }}>{ready ? children : null}</StoreCtx.Provider>
+  return (
+    <AcoesCtx.Provider value={api}>
+      <SyncCtx.Provider value={sync}>
+        <ToastsCtx.Provider value={toasts}>
+          <DadosCtx.Provider value={data}>{ready ? children : null}</DadosCtx.Provider>
+        </ToastsCtx.Provider>
+      </SyncCtx.Provider>
+    </AcoesCtx.Provider>
+  )
 }
 
 export const useProject = (id?: string) => useStore().data.projects.find(p => p.id === id)

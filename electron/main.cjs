@@ -15,7 +15,17 @@ const { execFile } = require('node:child_process')
 // Ignora falhas de escrita no console e nunca mostra erro por isso.
 for (const s of [process.stdout, process.stderr]) s?.on?.('error', () => {})
 for (const k of ['log', 'info', 'warn', 'error', 'debug']) { const f = console[k].bind(console); console[k] = (...a) => { try { f(...a) } catch { /* sem console */ } } }
-process.on('uncaughtException', e => { if (e && (e.code === 'EPIPE' || /EPIPE|broken pipe/i.test(String(e.message)))) return; try { require('electron').dialog.showErrorBox('Kairotec', String(e?.stack || e)) } catch { /* ignore */ } })
+// Teste automático do .exe no CI: `Kairotec.exe --teste-fumaca=C:\saida.txt` abre o app numa pasta de dados
+// vazia, confere se a tela carregou (sem a tela de erro) e fecha com código 0 (ok) ou 1 (falhou).
+const FUMACA = (process.argv.find(a => a.startsWith('--teste-fumaca=')) || '').slice('--teste-fumaca='.length)
+if (FUMACA) {
+  app.setPath('userData', path.join(require('node:os').tmpdir(), 'kairotec-teste-' + process.pid))
+  const fim = (ok, msg) => { try { fs.writeFileSync(FUMACA, (ok ? 'OK ' : 'FALHOU ') + msg) } catch { /* ignore */ } app.exit(ok ? 0 : 1) }
+  process.on('uncaughtException', e => fim(false, String(e?.stack || e)))
+  setTimeout(() => fim(false, 'a tela não carregou em 60 s'), 60000)
+  module.exports.fumaca = fim
+}
+process.on('uncaughtException', e => { if (FUMACA) return; if (e && (e.code === 'EPIPE' || /EPIPE|broken pipe/i.test(String(e.message)))) return; try { require('electron').dialog.showErrorBox('Kairotec', String(e?.stack || e)) } catch { /* ignore */ } })
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 const DIST = path.join(__dirname, '..', 'dist')
@@ -64,6 +74,19 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString())
   })
   createWindow()
+  if (FUMACA) {
+    const erros = []
+    win.webContents.on('console-message', ev => { if (ev.level === 'error') erros.push(ev.message) })
+    win.webContents.on('render-process-gone', (_e, d) => module.exports.fumaca(false, 'a tela travou: ' + d.reason))
+    win.webContents.once('did-finish-load', () => setTimeout(async () => {
+      try {
+        const r = await win.webContents.executeJavaScript(`({ filhos: document.getElementById('root')?.children.length ?? 0, erro: /Tentar de novo/.test(document.body.innerText), texto: document.body.innerText.slice(0, 200) })`)
+        const ok = r.filhos > 0 && !r.erro
+        module.exports.fumaca(ok, JSON.stringify({ ...r, erros: erros.slice(0, 5) }))
+      } catch (e) { module.exports.fumaca(false, String(e)) }
+    }, 6000))
+    return
+  }
   setupTray()
   globalShortcut.register('Control+Alt+K', () => { show(); win.webContents.send('kairotec:quick') })
   globalShortcut.register('Control+Alt+J', () => { show(); win.webContents.send('kairotec:go', 'assistente') })

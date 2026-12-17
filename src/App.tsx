@@ -1,21 +1,19 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { StoreProvider, useStore } from './lib/store'
+import { StoreProvider, useStore, useAcoes } from './lib/store'
+import { Toasts, SyncRodape, SyncDica } from './components/Barra'
 import { EditorsProvider, useEditors } from './components/editors'
 import { Icon, Modal, spring, useIsMobile } from './components/ui'
 import { Logo } from './components/Logo'
 import { KaiBuddy, kaiDo } from './components/Kai'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
-import { makeBackup } from './lib/backup'
 import { updateWidget } from './lib/widget'
 import { monthlyReport, prevMonthKey } from './lib/monthly'
 import { achievements, OUTFITS } from './lib/wellbeing'
-import { season, weeklyReview } from './lib/life'
-import { updateShared } from './lib/sharelist'
-import { assinatura, atualizarProjeto } from './lib/shareprojeto'
+import { season } from './lib/life'
 import { logErro } from './lib/diag'
-import { msConnected, msPullExcel, msSyncCalendar, msUploadExcel } from './lib/msgraph'
+import { useTarefasDeFundo } from './lib/fundo'
 import { PullRefresh } from './components/PullRefresh'
 import { Tour } from './components/Tour'
 import { Palette } from './components/Palette'
@@ -60,11 +58,11 @@ const NAV = [
 const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario', agenda: 'calendario' }
 
 function Shell() {
-  const { data, sync, toasts, undo, redo } = useStore(); const { quick } = useEditors()
+  const { data, undo, redo } = useStore(); const { quick } = useEditors()
   const [view, setView] = useState(() => { let v = 'inicio'; try { v = localStorage.getItem('kairotec:view') ?? 'inicio' } catch { /* ignore */ } return LEGACY[v] ?? (NAV.some(n => n.id === v) ? v : 'inicio') })
   const [pal, setPal] = useState(false)
   useReminders(data)
-  const { toast, replaceAll, setSettings } = useStore()
+  const { toast, replaceAll, setSettings } = useAcoes()
   const live = useRef(data); live.current = data
   // rotinas agendadas: confere a cada minuto (e ao abrir) se alguma passou do horário
   const storeApi = useStore()
@@ -151,6 +149,14 @@ function Shell() {
   // widgets da área de trabalho: o processo do PC abre/fecha as janelinhas conforme a tela Widgets
   const widgetsRef = useRef(data.settings.widgets); widgetsRef.current = data.settings.widgets
   useEffect(() => { void window.kairotecDesktop?.widgetsSync?.(data.settings.widgets ?? []) }, [data.settings.widgets])
+  // Aviso quando a sincronização precisou juntar o mesmo item editado em dois aparelhos
+  useEffect(() => {
+    const f = (e: Event) => {
+      const { n, nomes } = (e as CustomEvent<{ n: number; nomes: string[] }>).detail
+      toast(`🔀 Juntei ${n} ${n === 1 ? 'item editado' : 'itens editados'} nos dois aparelhos (${nomes.join(', ')}${n > nomes.length ? '…' : ''}). Ficou a edição mais recente.`)
+    }
+    window.addEventListener('kairotec:sync-juntou', f); return () => window.removeEventListener('kairotec:sync-juntou', f)
+  }, [toast])
   useEffect(() => {
     window.kairotecDesktop?.onWidgetOff?.(id => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ativo: false } : w) }))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -272,66 +278,9 @@ function Shell() {
     }, 6000)
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // tema automático pelo horário
-  useEffect(() => {
-    const tick = () => { const a = live.current.settings.temaAuto; if (!a) return
-      const h = new Date().getHours(), de = a.de ?? 7, ate = a.ate ?? 19
-      const want = (de <= ate ? h >= de && h < ate : h >= de || h < ate) ? a.dia : a.noite
-      if (live.current.settings.theme !== want) setSettings({ theme: want }) }
-    tick(); const i = setInterval(tick, 60000); return () => clearInterval(i)
-  }, [data.settings.temaAuto]) // eslint-disable-line react-hooks/exhaustive-deps
-  // revisão semanal automática: a partir de sexta, uma vez por semana
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const d = live.current, now = new Date(); if (!d.settings.onboarded || now.getDay() < 5 && now.getDay() !== 0) return
-      const r = weeklyReview(d, now); if (d.settings.ultimaRevisao === r.title) return
-      replaceAll({ ...d, notes: [...d.notes, { id: 'rv' + Date.now(), title: r.title, icon: '🔁', folder: 'Revisões', body: r.body, tags: ['revisao'], updatedAt: now.toISOString() }], settings: { ...d.settings, ultimaRevisao: r.title } })
-      play('chime'); toast(`🔁 Sua revisão da semana está em Notas → Revisões`)
-    }, 9000)
-    return () => clearTimeout(t)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // conta Microsoft: agenda a cada 15 min; Excel no OneDrive sobe 1 min depois de cada mudança e as edições de lá voltam a cada 5 min
-  useEffect(() => {
-    let stop = false
-    const cal = async () => { const d = live.current; if (stop || !d.settings.msOutlook || !msConnected()) return; try { const r = await msSyncCalendar(d); replaceAll({ ...live.current, events: r.data.events, settings: { ...live.current.settings, lastOutlookSync: r.data.settings.lastOutlookSync } }) } catch { /* tenta de novo depois */ } }
-    const pullX = async () => {
-      const d = live.current; if (stop || !d.settings.msExcel || !msConnected()) return
-      try { const b = await msPullExcel(); if (!b) return; const { applyExcelEdits } = await import('./lib/excel'); const r = await applyExcelEdits(live.current, b); if (r.changed) { replaceAll(r.data); toast(`📊 ${r.changed} ${r.changed === 1 ? 'mudança' : 'mudanças'} do Excel aplicadas`) } } catch { /* ignore */ }
-    }
-    const t = setTimeout(() => { cal(); pullX() }, 5000), i1 = setInterval(cal, 15 * 60000), i2 = setInterval(pullX, 5 * 60000)
-    return () => { stop = true; clearTimeout(t); clearInterval(i1); clearInterval(i2) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // listas compartilhadas ao vivo: quando o checklist muda, atualiza o link (5 s depois)
-  const shareSig = data.tasks.filter(t => t.shareId).map(t => t.shareId + JSON.stringify(t.checklist) + t.title).join('|')
-  useEffect(() => {
-    if (!shareSig) return
-    const t = setTimeout(() => { live.current.tasks.filter(x => x.shareId).forEach(x => updateShared(x.shareId!, x, live.current.settings.userName?.split(' ')[0]).catch(() => {})) }, 5000)
-    return () => clearTimeout(t)
-  }, [shareSig])
-  // projetos compartilhados (só leitura): quando entregas ou marcos mudam, atualiza o link (10 s depois)
-  const projSig = data.projects.filter(p => p.shareId).map(p => p.shareId + assinatura(data, p)).join('|')
-  useEffect(() => {
-    if (!projSig) return
-    const t = setTimeout(() => { const d = live.current; d.projects.filter(p => p.shareId).forEach(p => atualizarProjeto(p.shareId!, d, p, d.settings.userName?.split(' ')[0]).catch(e => logErro('projeto compartilhado', e))) }, 10000)
-    return () => clearTimeout(t)
-  }, [projSig])
-  const xlTimer = useRef<ReturnType<typeof setTimeout>>()
-  useEffect(() => {
-    if (!data.settings.msExcel || !msConnected()) return
-    clearTimeout(xlTimer.current)
-    xlTimer.current = setTimeout(async () => { try { const { buildWorkbook } = await import('./lib/excel'); await msUploadExcel(await buildWorkbook(live.current)) } catch { /* ignore */ } }, 60000)
-  }, [data.tasks, data.events, data.notes, data.settings.msExcel])
-  // sexta à tarde: lembra do relatório semanal (uma vez por semana)
-  useEffect(() => {
-    const tick = () => { const n = new Date(), d = live.current, wk = `${n.getFullYear()}-${Math.floor((n.getTime() - new Date(n.getFullYear(), 0, 1).getTime()) / 6048e5)}`
-      if (n.getDay() === 5 && n.getHours() >= 16 && d.settings.ultimoSemanal !== wk) { setSettings({ ultimoSemanal: wk }); toast('📊 Sexta! Seu relatório semanal está pronto no Painel → Semana') } }
-    const t = setTimeout(tick, 15000), i = setInterval(tick, 30 * 60000); return () => { clearTimeout(t); clearInterval(i) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // backup automático: 10 s depois de abrir, uma vez por dia
-  useEffect(() => { const t = setTimeout(() => { makeBackup(live.current).then(b => { if (b) console.info('Kairotec: backup do dia guardado') }).catch(() => {}) }, 10000); return () => clearTimeout(t) }, [])  
+  useTarefasDeFundo(data, live)
   // festa: concluiu tudo o que vencia hoje → confete
   const [party, setParty] = useState(0)
-  const [hidT, setHidT] = useState<string[]>([])
   const isMob = useIsMobile()
   const [partyIcon, setPartyIcon] = useState<string>()
   const todayKey = new Date().toISOString().slice(0, 10)
@@ -391,7 +340,7 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && <div className="kai-float"><KaiBuddy size={50} mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} onTap={() => setView('assistente')} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><small title={sync.cloudError ?? sync.error ?? ''}><i className="dot" style={{ background: sync.status === 'error' || sync.cloudSync === 'erro' ? 'var(--bad)' : sync.cloudSync === 'ok' || sync.cloudName || sync.excelName ? 'var(--ok)' : 'var(--faint)' }} />{sync.cloudSync === 'erro' ? `Falhou: ${sync.cloudError}` : sync.status === 'error' ? `Erro: ${sync.error ?? 'ao salvar'}` : sync.cloudSync === 'ok' ? `Sincronizado às ${sync.lastCloud}` : sync.cloudName || sync.excelName ? (sync.lastSaved ? `Salvo ${sync.lastSaved}` : 'Conectado') : window.kairotecDesktop ? 'Só neste computador' : 'Só neste navegador'}</small></span></div>}
+    {view !== 'assistente' && <div className="kai-float"><KaiBuddy size={50} mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} onTap={() => setView('assistente')} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
     <ImportSheet />
     <Meeting />
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
@@ -427,18 +376,13 @@ function Shell() {
       </motion.button></Fragment>)}
       <div className="side-sec">Projetos</div>
       {data.projects.map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}
-      <div className="side-foot" title={sync.error}>
-        <motion.span className="dot" animate={{ scale: sync.status === 'saving' ? [1, 1.5, 1] : 1 }} transition={{ repeat: sync.status === 'saving' ? Infinity : 0, duration: .8 }}
-          style={{ background: sync.status === 'error' ? 'var(--bad)' : sync.cloudName || sync.excelName ? 'var(--ok)' : 'var(--faint)' }} />
-        {sync.status === 'error' ? 'Erro ao sincronizar' : sync.cloudName || sync.excelName ? (sync.lastSaved ? `Sincronizado ${sync.lastSaved}` : 'Conectado') : window.kairotecDesktop ? 'Só neste computador' : 'Só neste navegador'}
-      </div>
+      <SyncRodape />
     </nav>
     <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Cur /></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
-    <div className="toasts"><AnimatePresence>{toasts.filter(t => !hidT.includes(t.id)).slice(isMob ? -1 : -3).map(t => <motion.div key={t.id} className="toast" layout initial={{ opacity: 0, y: 20, scale: .9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 0, scale: .95 }} transition={spring}
-      drag="x" dragSnapToOrigin onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 70) setHidT(h => [...h.slice(-20), t.id]) }} onClick={e => { if (!(e.target as HTMLElement).closest('.toast-act')) setHidT(h => [...h.slice(-20), t.id]) }}>{t.msg}{t.action && <button className="toast-act" onClick={() => t.action!.run()}>{t.action.label}</button>}</motion.div>)}</AnimatePresence></div>
+    <Toasts isMob={isMob} />
   </div>
 }
 

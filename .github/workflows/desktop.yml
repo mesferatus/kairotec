@@ -44,6 +44,14 @@ jobs:
           test -f "release/Kairotec-Setup-$V.exe"
           test -f "release/Kairotec-Setup-$V.exe.blockmap"
           grep -q "version: $V" release/latest.yml
+      # Abre o .exe de verdade numa pasta de dados vazia, confere se a tela carregou sem erro e fecha.
+      - name: Testar o .exe (abre, carrega a tela e fecha)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'fumaca.txt'
+          $p = Start-Process -FilePath 'release\win-unpacked\Kairotec.exe' -ArgumentList "--teste-fumaca=$out" -PassThru -Wait
+          if (Test-Path $out) { Get-Content $out } else { Write-Output 'sem resultado' }
+          if ($p.ExitCode -ne 0) { Write-Error "o .exe falhou (código $($p.ExitCode))"; exit 1 }
       - name: Publicar no Release
         if: github.event_name != 'pull_request'
         shell: bash
