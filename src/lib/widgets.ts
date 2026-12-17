@@ -1,0 +1,54 @@
+import type { WidgetCfg, WidgetTipo } from './types'
+
+/*
+ * Widgets da área de trabalho (só no app do PC): cada um vira uma janelinha transparente, fixa na área de trabalho
+ * (não fica por cima dos outros apps), que dá para arrastar e redimensionar. A configuração fica nos Ajustes do app;
+ * a posição de cada janela fica no próprio PC.
+ */
+export const TIPOS: { tipo: WidgetTipo; nome: string; icon: string; desc: string }[] = [
+  { tipo: 'relogio', nome: 'Relógio', icon: '🕰️', desc: 'Hora e data grandes, com a fonte e a cor que você quiser' },
+  { tipo: 'fotos', nome: 'Fotos', icon: '🖼️', desc: 'Passa as fotos de uma pasta do PC' },
+  { tipo: 'agenda', nome: 'Agenda de hoje', icon: '📅', desc: 'Compromissos e entregas do dia' },
+  { tipo: 'frase', nome: 'Frase', icon: '💬', desc: 'Um recado seu, ou uma frase diferente por dia' },
+  { tipo: 'contagem', nome: 'Contagem regressiva', icon: '⏳', desc: 'Quantos dias faltam para uma data' },
+]
+
+export const FONTES: { id: string; nome: string; css: string }[] = [
+  { id: 'sora', nome: 'Sora', css: 'var(--f-titulo)' },
+  { id: 'figtree', nome: 'Figtree', css: 'var(--f-texto)' },
+  { id: 'mono', nome: 'Mono', css: 'var(--f-mono)' },
+  { id: 'segoe', nome: 'Segoe UI', css: "'Segoe UI', system-ui, sans-serif" },
+  { id: 'fina', nome: 'Fina', css: "'Segoe UI Light', 'Segoe UI', system-ui, sans-serif" },
+  { id: 'arredondada', nome: 'Arredondada', css: "'Nunito', 'Segoe UI Rounded', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif" },
+  { id: 'classica', nome: 'Clássica (serifa)', css: "Georgia, 'Times New Roman', serif" },
+  { id: 'cursiva', nome: 'Cursiva', css: "'Segoe Script', 'Brush Script MT', cursive" },
+]
+export const fonteCss = (id?: string) => (FONTES.find(f => f.id === id) ?? FONTES[0]).css
+
+export const CORES = ['#ffffff', '#f5efe6', '#ffd166', '#ff8fab', '#c9a7ff', '#7fd8e8', '#8ee3a5', '#1d1d1f']
+
+const uid = () => Math.random().toString(36).slice(2, 9)
+export function novoWidget(tipo: WidgetTipo): WidgetCfg {
+  const base: WidgetCfg = { id: `w-${tipo}-${uid()}`, tipo, ativo: true, fonte: 'sora', cor: '#ffffff', fundo: 'vidro', corFundo: '#101820', tamanho: 100 }
+  if (tipo === 'relogio') return { ...base, fundo: 'nenhum', seg: false, h12: false, data: true, fonte: 'fina' }
+  if (tipo === 'fotos') return { ...base, intervalo: 30 }
+  if (tipo === 'contagem') return { ...base, titulo: 'Férias', alvo: '' }
+  if (tipo === 'frase') return { ...base, texto: '' }
+  return base
+}
+
+/** tamanho inicial da janela (px) */
+export const tamanhoInicial = (t: WidgetTipo) => ({ relogio: { width: 420, height: 200 }, fotos: { width: 340, height: 260 }, agenda: { width: 300, height: 320 }, frase: { width: 360, height: 150 }, contagem: { width: 260, height: 170 } })[t]
+
+const FRASES = ['Um passo de cada vez.', 'Feito é melhor que perfeito.', 'Respira. Você está indo bem.', 'Pequenos avanços contam.', 'Hoje vai ser leve.', 'Foco no que importa agora.', 'Bebe água e segue o baile.']
+export const fraseDoDia = (d = new Date()) => FRASES[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % FRASES.length]
+
+/** dias até a data (0 = hoje; negativo = já passou) */
+export function diasAte(alvo?: string, hoje = new Date()): number | null {
+  if (!alvo || !/^\d{4}-\d{2}-\d{2}$/.test(alvo)) return null
+  const a = new Date(alvo + 'T00:00'), h = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+  return Math.round((a.getTime() - h.getTime()) / 864e5)
+}
+
+/** o que o app manda para o processo do PC (a janela de cada widget lê a sua parte) */
+export const paraDesktop = (ws: WidgetCfg[] = []) => ws.map(w => ({ ...w }))

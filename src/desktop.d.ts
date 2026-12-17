@@ -12,7 +12,15 @@ interface Window {
     /** widget do recibo no canto da tela: imprimir de novo (vindo do app) */
     onWidgetPrint?: (cb: () => void) => void
     /** widget: mostrar/esconder/fixar por cima, ligar/desligar "toda manhã", abrir o app */
-    widget?: (p: { mostrar?: boolean; esconder?: boolean; fixo?: boolean; manha?: boolean; abrir?: boolean }) => Promise<{ manha: boolean; visivel: boolean }>
+    widget?: (p: { mostrar?: boolean; esconder?: boolean; recolher?: boolean; manha?: boolean; abrir?: boolean }) => Promise<{ manha: boolean; visivel: boolean; recolhido: boolean }>
+    /** widgets da área de trabalho (tela Widgets) */
+    widgetsSync?: (lista: import('./lib/types').WidgetCfg[]) => Promise<void>
+    widgetCfg?: (id: string) => Promise<import('./lib/types').WidgetCfg | null>
+    onWidgetCfg?: (cb: (c: import('./lib/types').WidgetCfg) => void) => void
+    widgetFechar?: (id: string) => void
+    onWidgetOff?: (cb: (id: string) => void) => void
+    fotosPasta?: (id: string) => Promise<{ pasta: string; total: number } | null>
+    foto?: (id: string, i: number) => Promise<{ url: string; total: number } | null>
     prefs: (p?: Record<string, unknown>) => Promise<{ startup?: boolean; tray?: boolean; version?: string; widgetManha?: boolean }>
     outlook: () => Promise<{ ok: boolean; items?: import('./lib/outlook').OutlookItem[]; error?: string }>
     backup: (json: string) => Promise<{ ok: boolean; dir?: string; error?: string }>
