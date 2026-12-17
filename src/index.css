@@ -1625,3 +1625,18 @@ html.widget, html.widget body, html.widget #root { background: transparent !impo
 /* Kai do canto: o "pulinho" do mouse fica no rosto, não na posição — assim não briga com o arraste */
 .kai-buddy .kai-bob > * { transition: transform .2s; }
 .kai-buddy.idle:hover .kai-bob > * { transform: translateY(-3px) rotate(-4deg); }
+
+/* Notas no estilo AppFlowy: painel de páginas recolhível e seções que abrem/fecham */
+@media (min-width: 900px) {
+  .notes { transition: grid-template-columns .22s ease; }
+  .notes.painel-fechado { grid-template-columns: 0 1fr; }
+  .notes.painel-fechado .nlist { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+}
+.nsec { display: flex; align-items: center; padding-right: 6px; }
+.nsec-b { flex: 1; display: flex; align-items: center; gap: 6px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 0; text-align: left; }
+.nsec-b span { font-size: 9px; color: var(--faint); }
+.nsec-x { display: flex; gap: 2px; }
+.nsec:hover .tadd { opacity: 1; }
+.npainel-abrir { position: sticky; top: 10px; left: 10px; z-index: 5; float: left; margin: 10px 0 0 10px; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; font-size: 15px; }
+.npainel-abrir:hover { color: var(--text); background: var(--hover); }
+.empty .circ { padding: 0 !important; margin: 0 !important; width: 52px; height: 52px; }
