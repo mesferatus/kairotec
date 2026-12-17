@@ -148,6 +148,7 @@ function Shell() {
   }, [data.settings.theme])
   useEffect(() => {
     const h = () => toast('Nova versão do Kairotec ✨', { label: 'Atualizar', run: () => location.reload() })
+    window.kairotecDesktop?.onUpdateError?.(m => logErro('atualização do app', m))
     window.kairotecDesktop?.onUpdateReady(v => toast(`Kairotec ${v} pronto ✨`, { label: 'Reiniciar e atualizar', run: () => window.kairotecDesktop!.restart() }))
     window.addEventListener('kairotec:update', h); return () => window.removeEventListener('kairotec:update', h)
   // eslint-disable-next-line react-hooks/exhaustive-deps

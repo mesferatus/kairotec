@@ -3,6 +3,7 @@ interface Window {
   kairotecDesktop?: {
     isDesktop: true
     onUpdateReady: (cb: (version: string) => void) => void
+    onUpdateError?: (cb: (msg: string) => void) => void
     restart: () => void
     onQuick: (cb: () => void) => void
     onGo?: (cb: (v: string) => void) => void
