@@ -124,7 +124,7 @@ function widgetBounds() {
 function createWidget(imprimir) {
   widget = new BrowserWindow({
     ...widgetBounds(), frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
-    fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: false, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
+    fullscreenable: false, skipTaskbar: true, focusable: c.tipo === 'notas', alwaysOnTop: false, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
   })
   widget.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
@@ -156,18 +156,19 @@ ipcMain.handle('kairotec:widget', (_e, p = {}) => {
 
 // ---------- widgets da área de trabalho (tela Widgets do app): relógio, fotos, agenda, frase, contagem ----------
 const wjs = new Map()
+const TAM_WJ = { relogio: [420, 200], fotos: [340, 260], agenda: [320, 340], frase: [360, 150], contagem: [260, 170], notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230] }
 const listaWidgets = () => readPrefs().widgets ?? []
 function boundsWidget(c, n) {
   const pos = (readPrefs().widgetPos ?? {})[c.id]
   if (pos && boundsOk(pos)) return pos
-  const wa = screen.getPrimaryDisplay().workArea, t = { relogio: [420, 200], fotos: [340, 260], agenda: [300, 320], frase: [360, 150], contagem: [260, 170] }[c.tipo] ?? [300, 200]
+  const wa = screen.getPrimaryDisplay().workArea, t = TAM_WJ[c.tipo] ?? [300, 200]
   return { width: t[0], height: t[1], x: wa.x + 40 + (n % 4) * 40, y: wa.y + 40 + n * 60 }
 }
 function abrirWj(c, n) {
   if (wjs.has(c.id)) { wjs.get(c.id).webContents.send('kairotec:widget-cfg', c); return }
   const w = new BrowserWindow({
     ...boundsWidget(c, n), frame: false, transparent: true, resizable: true, minimizable: false, maximizable: false, fullscreenable: false,
-    skipTaskbar: true, focusable: false, alwaysOnTop: false, hasShadow: false, show: false, minWidth: 140, minHeight: 90, title: 'Kairotec · widget',
+    skipTaskbar: true, focusable: c.tipo === 'notas', alwaysOnTop: false, hasShadow: false, show: false, minWidth: 140, minHeight: 90, title: 'Kairotec · widget',
     icon: ICON, backgroundColor: '#00000000', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
   })
   const salvar = () => { if (!w.isDestroyed()) writePrefs({ widgetPos: { ...(readPrefs().widgetPos ?? {}), [c.id]: w.getBounds() } }) }
@@ -186,19 +187,64 @@ function sincWidgets() {
 }
 ipcMain.handle('kairotec:widgets-sync', (_e, lista) => { if (Array.isArray(lista)) { writePrefs({ widgets: lista.slice(0, 20) }); sincWidgets() } })
 ipcMain.handle('kairotec:widget-cfg', (_e, id) => listaWidgets().find(c => c.id === id) ?? null)
+// arrastar e mudar o tamanho pelo próprio widget (a página manda início/movimento/fim; a posição vem do cursor)
+const arrastes = new Map()
+ipcMain.on('kairotec:widget-arrastar', (_e, id, modo, fase) => {
+  const w = wjs.get(id); if (!w || w.isDestroyed()) return
+  const p = screen.getCursorScreenPoint()
+  if (fase === 'inicio') { arrastes.set(id, { p, b: w.getBounds(), modo }); return }
+  const a = arrastes.get(id); if (!a) return
+  const dx = p.x - a.p.x, dy = p.y - a.p.y
+  if (a.modo === 'tamanho') w.setBounds({ ...a.b, width: Math.max(140, a.b.width + dx), height: Math.max(90, a.b.height + dy) })
+  else w.setBounds({ ...a.b, x: a.b.x + dx, y: a.b.y + dy })
+  if (fase === 'fim') { arrastes.delete(id); writePrefs({ widgetPos: { ...(readPrefs().widgetPos ?? {}), [id]: w.getBounds() } }) }
+})
+ipcMain.handle('kairotec:widget-tamanho', (_e, id, escala) => {
+  const c = listaWidgets().find(x => x.id === id); if (!c) return
+  const t = TAM_WJ[c.tipo] ?? [300, 200], k = Math.min(2, Math.max(0.5, Number(escala) || 1))
+  const w = wjs.get(id), size = { width: Math.round(t[0] * k), height: Math.round(t[1] * k) }
+  if (w && !w.isDestroyed()) { w.setBounds({ ...w.getBounds(), ...size }); writePrefs({ widgetPos: { ...(readPrefs().widgetPos ?? {}), [id]: w.getBounds() } }) }
+  else { const pos = (readPrefs().widgetPos ?? {})[id]; if (pos) writePrefs({ widgetPos: { ...readPrefs().widgetPos, [id]: { ...pos, ...size } } }) }
+})
+// o widget muda a própria configuração (texto da anotação, travar posição) e a janela principal guarda nos dados
+ipcMain.on('kairotec:widget-muda', (_e, id, patch) => {
+  if (!patch || typeof patch !== 'object') return
+  const p = {}
+  if (typeof patch.texto === 'string') p.texto = patch.texto.slice(0, 20000)
+  if (typeof patch.travado === 'boolean') p.travado = patch.travado
+  if (!Object.keys(p).length) return
+  writePrefs({ widgets: listaWidgets().map(c => c.id === id ? { ...c, ...p } : c) })
+  const c = listaWidgets().find(x => x.id === id); if (c && 'travado' in p) wjs.get(id)?.webContents.send('kairotec:widget-cfg', c)
+  win?.webContents.send('kairotec:widget-patch', id, p)
+})
 ipcMain.on('kairotec:widget-fechar', (_e, id) => {
   writePrefs({ widgets: listaWidgets().map(c => c.id === id ? { ...c, ativo: false } : c) }); sincWidgets()
   win?.webContents.send('kairotec:widget-off', id)
 })
+// Ditado: aperta Win+H (ditado do próprio Windows) com o campo do app em foco, para começar a ouvir com um clique
+const PS_WINH = "$s='[DllImport(\"user32.dll\")] public static extern void keybd_event(byte b, byte s, uint f, UIntPtr e);'; $k=Add-Type -MemberDefinition $s -Name K -Namespace W -PassThru; $k::keybd_event(0x5B,0,0,[UIntPtr]::Zero); $k::keybd_event(0x48,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40; $k::keybd_event(0x48,0,2,[UIntPtr]::Zero); $k::keybd_event(0x5B,0,2,[UIntPtr]::Zero)"
+ipcMain.handle('kairotec:ditado', () => new Promise(res => {
+  if (process.platform !== 'win32') return res({ ok: false })
+  try { win?.focus() } catch { /* ignore */ }
+  const enc = Buffer.from(PS_WINH, 'utf16le').toString('base64')
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { timeout: 15000, windowsHide: true }, err => res({ ok: !err }))
+}))
 // fotos: só lê imagens da pasta que você escolheu na janela do Windows (nada de caminho vindo da página)
 const IMG = /\.(jpe?g|png|webp|gif|bmp)$/i, MIME = { jpg: 'jpeg', jpeg: 'jpeg', png: 'png', webp: 'webp', gif: 'gif', bmp: 'bmp' }
-const fotosDe = id => { const dir = (readPrefs().fotosPasta ?? {})[id]; if (!dir) return []; try { return fs.readdirSync(dir).filter(f => IMG.test(f)).sort().map(f => path.join(dir, f)) } catch { return [] } }
+const fotosDe = id => { const lista = (readPrefs().fotosLista ?? {})[id]; if (Array.isArray(lista) && lista.length) return lista.filter(f => IMG.test(f) && fs.existsSync(f)); const dir = (readPrefs().fotosPasta ?? {})[id]; if (!dir) return []; try { return fs.readdirSync(dir).filter(f => IMG.test(f)).sort().map(f => path.join(dir, f)) } catch { return [] } }
 ipcMain.handle('kairotec:fotos-pasta', async (_e, id) => {
   const r = await dialog.showOpenDialog(win, { title: 'Escolha a pasta de fotos', properties: ['openDirectory'] })
   if (r.canceled || !r.filePaths[0]) return null
-  writePrefs({ fotosPasta: { ...(readPrefs().fotosPasta ?? {}), [id]: r.filePaths[0] } })
+  writePrefs({ fotosPasta: { ...(readPrefs().fotosPasta ?? {}), [id]: r.filePaths[0] }, fotosLista: { ...(readPrefs().fotosLista ?? {}), [id]: [] } })
   wjs.get(id)?.webContents.send('kairotec:widget-cfg', listaWidgets().find(c => c.id === id))
   return { pasta: r.filePaths[0], total: fotosDe(id).length }
+})
+ipcMain.handle('kairotec:fotos-arquivos', async (_e, id) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Escolha as fotos', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }] })
+  if (r.canceled || !r.filePaths.length) return null
+  writePrefs({ fotosLista: { ...(readPrefs().fotosLista ?? {}), [id]: r.filePaths.filter(f => IMG.test(f)).slice(0, 500) } })
+  wjs.get(id)?.webContents.send('kairotec:widget-cfg', listaWidgets().find(c => c.id === id))
+  return { pasta: '', total: fotosDe(id).length }
 })
 ipcMain.handle('kairotec:foto', (_e, id, i) => {
   const fotos = fotosDe(id); if (!fotos.length) return null

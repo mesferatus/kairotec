@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as PE } from 'react'
 import { WidgetVista } from './WidgetVista'
 import { KEY } from '../lib/persist'
 import { lerDados, temaDe } from '../lib/lerdados'
@@ -7,11 +7,14 @@ import type { Data, WidgetCfg } from '../lib/types'
 /*
  * Janelinha de um widget na área de trabalho do PC (?widget=<id>). Recebe a configuração do processo do app
  * (muda na hora quando você mexe na tela Widgets) e só lê os dados — quem grava é a janela principal.
+ * Arraste em qualquer ponto para mover; puxe o canto ◢ para mudar o tamanho; 🔒 trava no lugar.
  */
 export function WidgetJanela({ id }: { id: string }) {
   const [cfg, setCfg] = useState<WidgetCfg | null>(null)
   const [data, setData] = useState<Data | null>(null)
   const [foto, setFoto] = useState<string | null>(null)
+  const [movendo, setMovendo] = useState(false)
+  const arraste = useRef<null | 'mover' | 'tamanho'>(null)
   const d = window.kairotecDesktop
 
   useEffect(() => {
@@ -37,8 +40,28 @@ export function WidgetJanela({ id }: { id: string }) {
   }, [cfg?.tipo, cfg?.intervalo, cfg?.id, id, d])
 
   if (!cfg) return null
-  return <div className="wj">
-    <div className="wj-bar"><span className="wj-arrasta" title="Arraste para mover">⠿</span><button className="wj-x" onClick={() => d?.widgetFechar?.(id)} aria-label="Tirar da área de trabalho" title="Tirar da área de trabalho">✕</button></div>
-    <WidgetVista cfg={cfg} data={data} foto={foto} />
+  const travado = !!cfg.travado
+  const comecar = (modo: 'mover' | 'tamanho') => (e: PE<HTMLElement>) => {
+    if (e.button !== 0 || (travado && modo === 'mover') || !d?.widgetArrastar) return
+    const alvo = e.target as HTMLElement
+    if (modo === 'mover' && alvo.closest('button, textarea, input, a')) return
+    e.preventDefault(); e.stopPropagation()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    arraste.current = modo; setMovendo(true)
+    d.widgetArrastar(id, modo, 'inicio')
+  }
+  const mover = () => { if (arraste.current) d?.widgetArrastar?.(id, arraste.current, 'mover') }
+  const soltar = () => { if (!arraste.current) return; d?.widgetArrastar?.(id, arraste.current, 'fim'); arraste.current = null; setMovendo(false) }
+  const eventos = { onPointerMove: mover, onPointerUp: soltar, onPointerCancel: soltar }
+
+  return <div className={`wj ${travado ? 'travado' : ''} ${movendo ? 'movendo' : ''}`} onPointerDown={comecar('mover')} {...eventos}>
+    <div className="wj-bar"><span className="wj-arrasta" title={travado ? 'Posição travada' : 'Arraste para mover'}>⠿</span>
+      <div className="wj-bts">
+        <button className={`wj-x trava ${travado ? 'on' : ''}`} onClick={() => { const t = !travado; setCfg({ ...cfg, travado: t }); d?.widgetMuda?.(id, { travado: t }) }} aria-label={travado ? 'Destravar posição' : 'Travar posição'} title={travado ? 'Destravar posição' : 'Travar posição'}>{travado ? '🔒' : '🔓'}</button>
+        <button className="wj-x" onClick={() => d?.widgetFechar?.(id)} aria-label="Tirar da área de trabalho" title="Tirar da área de trabalho">✕</button>
+      </div>
+    </div>
+    <WidgetVista cfg={cfg} data={data} foto={foto} onTexto={t => d?.widgetMuda?.(id, { texto: t })} />
+    {!travado && <span className="wj-tam" title="Puxe para mudar o tamanho" onPointerDown={comecar('tamanho')} {...eventos}>◢</span>}
   </div>
 }

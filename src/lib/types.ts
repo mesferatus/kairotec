@@ -99,10 +99,12 @@ export const PRIORITY_LABEL: Record<Priority, string> = { baixa: 'Baixa', media:
 export const REPEAT_LABEL: Record<Repeat, string> = { diaria: 'Todo dia', semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Todo mês', mensal_semana: 'Mesmo dia da semana no mês' }
 
 /** widget da área de trabalho do PC (tela Widgets) */
-export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem'
+export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem' | 'notas' | 'mes' | 'tarefas' | 'progresso'
 export interface WidgetCfg {
   id: string; tipo: WidgetTipo; ativo: boolean
   fonte?: string; cor?: string; fundo?: 'nenhum' | 'vidro' | 'solido'; corFundo?: string; tamanho?: number
   seg?: boolean; h12?: boolean; data?: boolean
   titulo?: string; alvo?: string; texto?: string; intervalo?: number
+  /** posição travada na área de trabalho (não arrasta nem muda de tamanho) */
+  travado?: boolean
 }

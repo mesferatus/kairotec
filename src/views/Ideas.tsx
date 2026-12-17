@@ -5,7 +5,7 @@ import { Btn, Card, Icon, Page, spring } from '../components/ui'
 import { KaiFace } from '../components/Kai'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { organize } from '../lib/kai'
-import { voiceError, listen, voiceSupported } from '../lib/voice'
+import { voiceError, listen, voiceSupported, ditadoDoWindows } from '../lib/voice'
 
 /** Caixa de ideias: fale ou escreva tudo o que está pensando — a Kai separa em tarefas, eventos, feitos e ideias. */
 export default function Ideas() {
@@ -16,11 +16,14 @@ export default function Ideas() {
   const [plan, setPlan] = useState<{ acoes: Action[]; resumo: string } | null>(null)
   const [on, setOn] = useState<Record<number, boolean>>({})
   const stop = useRef<(() => void) | null>(null)
+  const campo = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { try { localStorage.setItem('kairotec:ideias-rascunho', text) } catch { /* ignore */ } }, [text])
   useEffect(() => () => stop.current?.(), [])
 
   const toggleMic = () => {
     if (rec) { stop.current?.(); return }
+    // no app do PC: o ditado do Windows já começa a ouvir e escreve direto no campo
+    if (ditadoDoWindows(campo.current)) { if (text && !/\s$/.test(text)) setText(t => t + ' '); toast('🎤 Pode falar: o Windows escreve aqui. Para parar, clique fora ou aperte Win+H.'); return }
     if (!voiceSupported()) { toast('Aqui o ditado do navegador não existe — use o 🎤 do teclado do celular'); return }
     setRec(true); navigator.vibrate?.(10)
     stop.current = listen((fin, inter) => { if (fin) setText(t => (t ? t.replace(/\s*$/, '') + ' ' : '') + fin.trim() + '.'); setInterim(inter) },
@@ -40,7 +43,7 @@ export default function Ideas() {
     <div className="ideas">
       <Card className="ideas-box">
         <div className="ideas-in">
-          <textarea className="input" value={text + (interim ? ` ${interim}` : '')} onChange={e => { setText(e.target.value); setPlan(null) }} readOnly={rec}
+          <textarea ref={campo} className="input" value={text + (interim ? ` ${interim}` : '')} onChange={e => { setText(e.target.value); setPlan(null) }} readOnly={rec}
             placeholder={'Ex.: hoje terminei o dashboard de inbound. Preciso mandar o relatório pro gestor sexta. Reunião com o fornecedor amanhã 14h. Ideia: usar curva ABC no estoque…'} />
           <AnimatePresence>{rec && <motion.div className="ideas-rec" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <KaiFace size={34} mood="wow" /><span>Ouvindo…</span>{[0, 1, 2, 3, 4].map(i => <motion.i key={i} animate={{ scaleY: [.4, 1.4, .6, 1.1, .4] }} transition={{ repeat: Infinity, duration: .9, delay: i * .1 }} />)}

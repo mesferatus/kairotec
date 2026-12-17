@@ -11,6 +11,10 @@ export const TIPOS: { tipo: WidgetTipo; nome: string; icon: string; desc: string
   { tipo: 'agenda', nome: 'Agenda de hoje', icon: '📅', desc: 'Compromissos e entregas do dia' },
   { tipo: 'frase', nome: 'Frase', icon: '💬', desc: 'Um recado seu, ou uma frase diferente por dia' },
   { tipo: 'contagem', nome: 'Contagem regressiva', icon: '⏳', desc: 'Quantos dias faltam para uma data' },
+  { tipo: 'notas', nome: 'Anotações', icon: '📝', desc: 'Um bloquinho para escrever direto na área de trabalho' },
+  { tipo: 'mes', nome: 'Calendário do mês', icon: '🗓️', desc: 'O mês inteiro, com os dias que têm compromisso' },
+  { tipo: 'tarefas', nome: 'Pendências', icon: '✅', desc: 'Entregas de hoje e as atrasadas' },
+  { tipo: 'progresso', nome: 'Progresso', icon: '📊', desc: 'Quanto já passou do dia, da semana, do mês e do ano' },
 ]
 
 export const FONTES: { id: string; nome: string; css: string }[] = [
@@ -34,6 +38,7 @@ export function novoWidget(tipo: WidgetTipo): WidgetCfg {
   if (tipo === 'fotos') return { ...base, intervalo: 30 }
   if (tipo === 'contagem') return { ...base, titulo: 'Férias', alvo: '' }
   if (tipo === 'frase') return { ...base, texto: '' }
+  if (tipo === 'notas') return { ...base, texto: '', fundo: 'solido', corFundo: '#fff3b0', cor: '#3a2f12', fonte: 'arredondada' }
   return base
 }
 
@@ -45,4 +50,22 @@ export function diasAte(alvo?: string, hoje = new Date()): number | null {
   if (!alvo || !/^\d{4}-\d{2}-\d{2}$/.test(alvo)) return null
   const a = new Date(alvo + 'T00:00'), h = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
   return Math.round((a.getTime() - h.getTime()) / 864e5)
+}
+
+/** tamanho da janela de cada tipo (px), usado no tamanho P/M/G da tela Widgets */
+export const TAMANHOS: Record<WidgetTipo, [number, number]> = {
+  relogio: [420, 200], fotos: [340, 260], agenda: [320, 340], frase: [360, 150], contagem: [260, 170],
+  notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230],
+}
+export const ESCALAS = [{ id: 'P', k: .75 }, { id: 'M', k: 1 }, { id: 'G', k: 1.35 }] as const
+
+/** porcentagem que já passou do dia, da semana, do mês e do ano */
+export function progresso(agora = new Date(), inicioSemana = 1) {
+  const y = agora.getFullYear(), m = agora.getMonth(), d = agora.getDate()
+  const dia = (agora.getTime() - new Date(y, m, d).getTime()) / 864e5
+  const dsem = (agora.getDay() - inicioSemana + 7) % 7
+  const mesTotal = new Date(y, m + 1, 0).getDate()
+  const ano0 = new Date(y, 0, 1).getTime(), ano1 = new Date(y + 1, 0, 1).getTime()
+  const pct = (x: number) => Math.max(0, Math.min(100, Math.round(x * 100)))
+  return { dia: pct(dia), semana: pct((dsem + dia) / 7), mes: pct((d - 1 + dia) / mesTotal), ano: pct((agora.getTime() - ano0) / (ano1 - ano0)) }
 }

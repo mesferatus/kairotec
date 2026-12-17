@@ -17,9 +17,15 @@ interface Window {
     widgetsSync?: (lista: import('./lib/types').WidgetCfg[]) => Promise<void>
     widgetCfg?: (id: string) => Promise<import('./lib/types').WidgetCfg | null>
     onWidgetCfg?: (cb: (c: import('./lib/types').WidgetCfg) => void) => void
+    ditado?: () => Promise<{ ok: boolean }>
     widgetFechar?: (id: string) => void
     onWidgetOff?: (cb: (id: string) => void) => void
     fotosPasta?: (id: string) => Promise<{ pasta: string; total: number } | null>
+    fotosArquivos?: (id: string) => Promise<{ pasta: string; total: number } | null>
+    widgetArrastar?: (id: string, modo: 'mover' | 'tamanho', fase: 'inicio' | 'mover' | 'fim') => void
+    widgetTamanho?: (id: string, escala: number) => Promise<void>
+    widgetMuda?: (id: string, patch: { texto?: string; travado?: boolean }) => void
+    onWidgetPatch?: (cb: (id: string, p: { texto?: string; travado?: boolean }) => void) => void
     foto?: (id: string, i: number) => Promise<{ url: string; total: number } | null>
     prefs: (p?: Record<string, unknown>) => Promise<{ startup?: boolean; tray?: boolean; version?: string; widgetManha?: boolean }>
     outlook: () => Promise<{ ok: boolean; items?: import('./lib/outlook').OutlookItem[]; error?: string }>

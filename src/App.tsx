@@ -159,6 +159,7 @@ function Shell() {
   }, [toast])
   useEffect(() => {
     window.kairotecDesktop?.onWidgetOff?.(id => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ativo: false } : w) }))
+    window.kairotecDesktop?.onWidgetPatch?.((id, p) => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ...p } : w) }))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {

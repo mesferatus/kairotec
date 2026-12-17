@@ -56,3 +56,15 @@ export function voiceError(err?: string): string | undefined {
   if (err === 'audio-capture') return '🎤 Nenhum microfone encontrado.'
   return 'O ditado parou — toque de novo.'
 }
+
+/**
+ * No app do PC (.exe): liga o ditado do próprio Windows (Win+H) direto no campo, com um clique.
+ * O Windows escreve no campo enquanto você fala; devolve false fora do app do PC.
+ */
+export function ditadoDoWindows(campo?: HTMLTextAreaElement | HTMLInputElement | null): boolean {
+  const d = typeof window !== 'undefined' ? window.kairotecDesktop : undefined
+  if (!d?.ditado) return false
+  if (campo) { campo.focus(); const n = campo.value.length; try { campo.setSelectionRange(n, n) } catch { /* ignore */ } }
+  void d.ditado()
+  return true
+}

@@ -14,7 +14,7 @@ import { achievements, OUTFITS } from '../lib/wellbeing'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, whenSilent } from '../lib/speech'
 import { styleProfile } from '../lib/plano'
-import { habitsOfTime, lateForecast, pushAccuracy } from '../lib/kaiplus'
+import { pushAccuracy } from '../lib/kaiplus'
 import { brainAccuracy, routineHints, INTENTS, kai, norm, runIntent, type KaiReply } from '../lib/kai'
 
 type Msg = { role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string; ml?: boolean; voto?: 'bom' | 'ruim' }
@@ -37,6 +37,7 @@ export default function Assistant() {
   const end = useRef<HTMLDivElement>(null)
   // conversa contínua por voz: ouve → responde falando → volta a ouvir, sem tocar em nada
   const [conv, setConv] = useState(false), [ouvindo, setOuvindo] = useState('')
+  const entrada = useRef<HTMLInputElement>(null)
   const convRef = useRef(false), stopEar = useRef<(() => void) | undefined>()
   const escutar = async () => {
     if (!convRef.current) return
@@ -74,7 +75,6 @@ export default function Assistant() {
   const voz = data.settings.kaiVoz ?? 'off'
   const [key, setKey] = useState(elevenKey())
   const hist = data.settings.kaiHist ?? []
-  const fc = lateForecast(data), horarios = habitsOfTime(data)
   // guarda a nota de acerto do dia (para o gráfico de evolução)
   useEffect(() => { if (typeof acc === 'number' && hist[hist.length - 1]?.a !== acc) setSettings({ kaiHist: pushAccuracy(hist, acc) }) }, [acc]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopSpeaking(), [])
@@ -208,11 +208,6 @@ export default function Assistant() {
                   {xs.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="var(--accent)"><title>{hist[i].d}: {hist[i].a}%</title></circle>)}</> })()}
             </svg>}
         </Card>
-        <Card title="🔮 Previsão da Kai" sub={`seu ritmo: ~${fc.ritmo}h por dia útil`}>
-          {fc.risco.length ? <div className="kai-hints">{fc.risco.map(x => <div key={x.t.id} className="kai-hint"><span><b>{x.t.title}</b> · prazo {new Date(x.t.due + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} — no seu ritmo faltam ~{x.falta}h. Que tal adiar algo ou pedir ajuda?</span></div>)}</div>
-            : <div className="muted" style={{ fontSize: 13 }}>Tudo cabe no seu ritmo atual 🌿 {fc.amostra < 3 ? '(Ela aprende o seu ritmo conforme você conclui tarefas.)' : ''}</div>}
-          {!!horarios.length && <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>⏰ Seus horários de costume: {horarios.map(h => `${h.palavra} às ${h.hora}`).join(' · ')}. Quando você marcar sem hora, ela usa esses.</div>}
-        </Card>
         <Card title="Como a Kai aprende" sub="regras + aprendizado de máquina">
           <div className="ai-steps"><p className="muted">Entende pelas palavras e, quando não sabe, um modelo de ML aqui no aparelho decide. Nada muda sem você confirmar — e cada 👍 ensina ela.</p>
             <details><summary className="muted" style={{ cursor: 'pointer' }}>Tudo o que ela sabe fazer</summary><ul className="muted" style={{ fontSize: 13, paddingLeft: 18 }}>{INTENTS.filter(i => !['oi', 'valeu'].includes(i.id)).map(i => <li key={i.id}>{i.label}: “{i.exemplo}”</li>)}</ul></details>
@@ -251,9 +246,9 @@ export default function Assistant() {
         </div>
         {conv && <div className="conv-bar"><span className="conv-dot" />{ouvindo ? <span>{ouvindo === '…' ? 'Ouvindo… fale com a Kai' : ouvindo}</span> : <span className="muted">Kai falando…</span>}<button className="btn sm ghost" onClick={pararConversa}>Parar</button></div>}
         <form className="ai-input" onSubmit={e => { e.preventDefault(); ask(input) }}>
-          <input className="input" placeholder="Ex.: cria tarefa revisar OTIF sexta" value={input} onChange={e => setInput(e.target.value)} />
+          <input ref={entrada} className="input" placeholder="Ex.: cria tarefa revisar OTIF sexta" value={input} onChange={e => setInput(e.target.value)} />
           <Btn variant="primary" disabled={!input.trim()}>Enviar</Btn>
-          <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={() => conv ? pararConversa() : comecarConversa()}>{conv ? '⏹' : '🎙️'}</button>
+          <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={async () => { if (conv) return pararConversa(); const { ditadoDoWindows } = await import('../lib/voice'); if (ditadoDoWindows(entrada.current)) { toast('🎤 Pode falar: o Windows escreve a mensagem. Depois aperte Enter.'); return } comecarConversa() }}>{conv ? '⏹' : '🎙️'}</button>
         </form>
       </div>
 

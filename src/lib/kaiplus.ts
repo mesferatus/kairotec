@@ -30,17 +30,6 @@ export function usualTime(d: Data, title: string): string | undefined {
   const best = [...freq].sort((a, b) => b[1] - a[1])[0]
   return best && best[1] >= 2 ? best[0] : undefined
 }
-/** Para a tela da Kai: "suas reuniões costumam ser às 14:00". */
-export function habitsOfTime(d: Data) {
-  const groups = new Map<string, Map<string, number>>()
-  for (const e of d.events) {
-    if (!e.start || e.start === '00:00') continue
-    const k = words(e.title)[0]; if (!k) continue
-    const m = groups.get(k) ?? new Map(); m.set(e.start, (m.get(e.start) ?? 0) + 1); groups.set(k, m)
-  }
-  return [...groups].map(([k, m]) => { const [h, n] = [...m].sort((a, b) => b[1] - a[1])[0]; return { palavra: k, hora: h, vezes: n } })
-    .filter(x => x.vezes >= 3).sort((a, b) => b.vezes - a.vezes).slice(0, 4)
-}
 
 // ---------------- quanto tempo leva ----------------
 const worked = (t: Task) => (t.timeLog ?? []).reduce((s, l) => s + (new Date(l.end).getTime() - new Date(l.start).getTime()) / 36e5, 0)
