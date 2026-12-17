@@ -3,7 +3,7 @@
 // - Lembra tamanho/posição da janela, ícone na bandeja, inicia com o Windows
 // - Atalho global Ctrl+Alt+K para criar algo de qualquer lugar
 // - Lê a agenda do Outlook instalado (sem senha, pelo próprio Windows)
-// - Busca APIs sem o bloqueio de navegador (Notion, links .ics) — só HTTPS
+// - Busca APIs sem o bloqueio de navegador (links .ics, Microsoft) — só HTTPS
 // - Atualiza sozinho pelos Releases do GitHub
 const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage, dialog } = require('electron')
 const path = require('node:path')
@@ -300,7 +300,7 @@ ipcMain.handle('kairotec:outlook', () => new Promise(resolve => {
   })
 }))
 
-// Requisições sem o bloqueio de navegador (CORS): Notion e links de calendário (HTTPS).
+// Requisições sem o bloqueio de navegador (CORS): links de calendário e Microsoft (HTTPS).
 ipcMain.handle('kairotec:fetch', async (_e, { url, method = 'GET', headers = {}, body, bodyBase64, wantBase64 }) => {
   if (typeof url !== 'string' || (!url.startsWith('https://'))) return { ok: false, status: 0, text: 'Destino não permitido' }
   try {

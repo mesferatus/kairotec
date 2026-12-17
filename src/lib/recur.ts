@@ -23,7 +23,7 @@ export function hoursOf(t: Task, from?: string, to?: string) {
 }
 
 /** Qual ocorrência do dia da semana no mês (1ª, 2ª… ; 5 = última). */
-export const nthOf = (d: Date) => Math.min(5, Math.ceil(d.getDate() / 7))
+const nthOf = (d: Date) => Math.min(5, Math.ceil(d.getDate() / 7))
 const ORD = ['', '1ª', '2ª', '3ª', '4ª', 'última']
 const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 /** Texto da regra, ex.: "toda 1ª segunda do mês". */

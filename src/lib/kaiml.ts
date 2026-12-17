@@ -43,7 +43,7 @@ const SYN: Record<string, string> = Object.fromEntries(Object.entries({
 const clean = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(x => x.length > 1 && !STOP.has(x)).map(x => SYN[x] ?? x)
 
 /** Pistas com peso de uma frase. */
-export function features(s: string): Map<string, number> {
+function features(s: string): Map<string, number> {
   const w = clean(s), f = new Map<string, number>()
   const add = (k: string, v: number) => f.set(k, (f.get(k) ?? 0) + v)
   w.forEach((x, i) => {
@@ -55,8 +55,6 @@ export function features(s: string): Map<string, number> {
   })
   return f
 }
-/** Compatibilidade: lista simples de pistas (palavras + raízes). */
-export const tokens = (s: string) => { const w = clean(s); return [...w, ...w.filter(x => x.length > 5).map(x => '~' + x.slice(0, 5))] }
 
 type Sample = { text: string; label: string; weight?: number }
 export interface Model {

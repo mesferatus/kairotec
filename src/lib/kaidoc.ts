@@ -13,7 +13,7 @@ const STOP = new Set(('a o as os de da do das dos e em no na nos nas um uma uns 
 const plain = (md: string) => md.replace(/```[\s\S]*?```/g, ' ').replace(/<[^>]+>/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/@banco\([^)]*\)/g, ' ')
   .replace(/^\s*(#{1,3}|[-*]|\d+\.|>|- \[[ x]\])\s*/gm, '').replace(/[*_~=`]|\{(?:vermelho|laranja|verde|azul|roxo|rosa):|\}|\[\[|\]\]/g, '')
 const words = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(w => !STOP.has(w)) ?? []
-export const sentences = (md: string) => plain(md).split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => s.split(/\s+/).length >= 4)
+const sentences = (md: string) => plain(md).split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => s.split(/\s+/).length >= 4)
 
 /** Resumo extrativo: as N frases mais representativas, na ordem em que aparecem. */
 export function summarize(md: string, n = 3): string[] {

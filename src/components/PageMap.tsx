@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import type { Note } from '../lib/types'
 
 /** Mapa de como as páginas se ligam (subpáginas e links [[ ]]). Layout de forças simples, calculado uma vez. */
-export function layoutGraph(notes: Note[], W = 800, H = 560) {
+function layoutGraph(notes: Note[], W = 800, H = 560) {
   const ns = notes.filter(n => !n.trashed && !notes.find(p => p.id === n.parentId)?.db).slice(0, 150)
   const byTitle = new Map(ns.map(n => [n.title.trim().toLowerCase(), n.id]))
   const edges: [string, string, 'filho' | 'link'][] = []

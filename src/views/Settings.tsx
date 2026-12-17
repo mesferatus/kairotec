@@ -18,7 +18,7 @@ import type { Data } from '../lib/types'
 import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
 
-export const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura']
+const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura']
 export const THEMES = [
   { id: 'kai', name: 'Kai 🌙', c: ['#0d0f22', '#3b3f8f', '#ffd98a'] },
   { id: 'cafe', name: 'Café', c: ['#0b0806', '#3d2a1c', '#f1dabf'] },

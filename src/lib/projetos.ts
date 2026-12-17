@@ -58,8 +58,6 @@ export function dependencyIssues(d: Data, today = iso(new Date())) {
   return { bloqueadas, riscos }
 }
 
-export const isBlocked = (d: Data, t: Task) => !!t.dependeDe?.some(id => { const x = d.tasks.find(y => y.id === id); return x && x.status !== 'done' })
-
 /* ---------- procrastinação ---------- */
 
 /** Tarefas adiadas 3+ vezes: a Kai sugere quebrar em partes menores. */

@@ -33,23 +33,3 @@ export function freeSlots(d: Data, day: string, from = '08:00', to = '18:00', mi
   if (end - cur >= minLen) out.push({ start: hm(cur), end: hm(end) })
   return out
 }
-
-/** Sugere blocos de foco: as tarefas mais urgentes nos horários livres (até 2h por bloco). */
-export function suggestFocus(d: Data, day: string): { taskId: string; title: string; start: string; end: string }[] {
-  const tasks = d.tasks.filter(t => t.status !== 'done').sort((a, b) => {
-    const pa = { alta: 0, media: 1, baixa: 2 }[a.priority], pb = { alta: 0, media: 1, baixa: 2 }[b.priority]
-    return (a.due ?? '9999').localeCompare(b.due ?? '9999') || pa - pb
-  })
-  const out: { taskId: string; title: string; start: string; end: string }[] = []
-  let i = 0
-  for (const s of freeSlots(d, day)) {
-    let cur = toMin(s.start); const end = toMin(s.end)
-    while (i < tasks.length && end - cur >= 45) {
-      const len = Math.min(120, Math.max(45, Math.round((tasks[i].estimate ?? 1) * 60 / 15) * 15), end - cur)
-      out.push({ taskId: tasks[i].id, title: tasks[i].title, start: hm(cur), end: hm(cur + len) })
-      cur += len + 15; i++
-    }
-    if (out.length >= 4) break
-  }
-  return out.slice(0, 4)
-}

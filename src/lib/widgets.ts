@@ -37,9 +37,6 @@ export function novoWidget(tipo: WidgetTipo): WidgetCfg {
   return base
 }
 
-/** tamanho inicial da janela (px) */
-export const tamanhoInicial = (t: WidgetTipo) => ({ relogio: { width: 420, height: 200 }, fotos: { width: 340, height: 260 }, agenda: { width: 300, height: 320 }, frase: { width: 360, height: 150 }, contagem: { width: 260, height: 170 } })[t]
-
 const FRASES = ['Um passo de cada vez.', 'Feito é melhor que perfeito.', 'Respira. Você está indo bem.', 'Pequenos avanços contam.', 'Hoje vai ser leve.', 'Foco no que importa agora.', 'Bebe água e segue o baile.']
 export const fraseDoDia = (d = new Date()) => FRASES[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % FRASES.length]
 
@@ -49,6 +46,3 @@ export function diasAte(alvo?: string, hoje = new Date()): number | null {
   const a = new Date(alvo + 'T00:00'), h = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
   return Math.round((a.getTime() - h.getTime()) / 864e5)
 }
-
-/** o que o app manda para o processo do PC (a janela de cada widget lê a sua parte) */
-export const paraDesktop = (ws: WidgetCfg[] = []) => ws.map(w => ({ ...w }))

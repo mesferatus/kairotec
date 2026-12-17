@@ -22,7 +22,7 @@ const mins = (a: string, b: string) => { const [h1, m1] = a.split(':').map(Numbe
 const hm = (m: number) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m}min`
 export type Line = { k: 'h' | 'l' | 'sep' | 'big' | 'small' | 'sub' | 'code'; t: string }
 
-export function useDayLines() {
+function useDayLines() {
   const { data } = useStore()
   return useMemo(() => dayLines(data), [data])
 }

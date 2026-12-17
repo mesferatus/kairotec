@@ -18,14 +18,16 @@ export default tseslint.config(
       'react-refresh': reactRefresh,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
+      // as duas regras clássicas de hooks (as novas do React Compiler, da versão 7, ficam de fora: o app não usa o compilador)
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
       'react-refresh/only-export-components': [
         'warn',
         {
           allowConstantExport: true,
           // hooks e utilitários que moram junto do componente/provedor que usam (só afeta o recarregamento rápido no `npm run dev`)
-          allowExportNames: ['arrumarAnexos', 'confirmar', 'perguntar', 'avisar', 'useStore', 'useAcoes', 'useSyncState', 'useToasts', 'useProject', 'uid', 'useEditors', 'useIsMobile', 'useKaiForm', 'useDayLines', 'dayLines', 'fromJson', 'kaiDo', 'kaiLevel',
-            'plural', 'newDb', 'diaryBody', 'logoSvg', 'layoutGraph', 'openLink', 'spring', 'KAI_LEVELS', 'LIGHT', 'THEMES'],
+          allowExportNames: ['arrumarAnexos', 'confirmar', 'perguntar', 'avisar', 'useStore', 'useAcoes', 'useSyncState', 'useToasts', 'uid', 'useEditors', 'useIsMobile', 'dayLines', 'fromJson', 'kaiDo', 'kaiLevel',
+            'plural', 'newDb', 'logoSvg', 'spring', 'KAI_LEVELS', 'THEMES'],
         },
       ],
     },

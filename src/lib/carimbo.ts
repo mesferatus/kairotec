@@ -5,8 +5,7 @@
  */
 import type { Data } from './types'
 
-export const COLECOES = ['projects', 'tasks', 'events', 'gastos', 'metas', 'kpis'] as const
-type Col = typeof COLECOES[number]
+const COLECOES = ['projects', 'tasks', 'events', 'gastos', 'metas', 'kpis'] as const
 type Item = { id: string; editadoEm?: string }
 
 /** Marca com `agora` os itens que mudaram de `antes` para `depois` (comparação por referência). */
@@ -30,4 +29,4 @@ export function carimbar(antes: Data, depois: Data, agora = new Date().toISOStri
 /** Entre duas versões do mesmo item, fica a editada por último (empate: a local). */
 export const maisRecente = <T extends { editadoEm?: string }>(l: T, r: T): T => ((r.editadoEm ?? '') > (l.editadoEm ?? '') ? r : l)
 
-export type { Col }
+

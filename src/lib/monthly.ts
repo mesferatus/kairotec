@@ -9,7 +9,7 @@ import { bestStreak } from './wellbeing'
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 export const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 export const prevMonthKey = (now = new Date()) => monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1))
-export const monthName = (key: string) => { const [y, m] = key.split('-').map(Number); return `${MES[m - 1]} de ${y}` }
+const monthName = (key: string) => { const [y, m] = key.split('-').map(Number); return `${MES[m - 1]} de ${y}` }
 
 export function monthlyReport(d: Data, key: string): { title: string; body: string; empty: boolean } {
   const inM = (s?: string) => !!s && s.startsWith(key)

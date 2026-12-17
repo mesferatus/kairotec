@@ -15,7 +15,7 @@ export interface ProjetoPublico {
   marcos: { titulo: string; data?: string; feito: boolean }[]
 }
 
-export function resumo(d: Data, p: Project, por?: string): ProjetoPublico {
+function resumo(d: Data, p: Project, por?: string): ProjetoPublico {
   const ts = d.tasks.filter(t => t.projectId === p.id).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
   const feitas = ts.filter(t => t.status === 'done').length
   return { nome: p.name, cor: p.color, desc: p.desc, por, at: new Date().toISOString(), pct: ts.length ? Math.round(feitas / ts.length * 100) : 0,

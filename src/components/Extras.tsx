@@ -11,7 +11,7 @@ import { Card, Empty } from './ui'
 import { confirmar } from './Dialogo'
 
 /** Linha simples em SVG (sem biblioteca). */
-export function Spark({ vals, meta, h = 46, w = 220 }: { vals: number[]; meta?: number; h?: number; w?: number }) {
+function Spark({ vals, meta, h = 46, w = 220 }: { vals: number[]; meta?: number; h?: number; w?: number }) {
   if (vals.length < 2) return <svg width={w} height={h} />
   const all = meta !== undefined ? [...vals, meta] : vals, mn = Math.min(...all), mx = Math.max(...all), sp = mx - mn || 1
   const y = (v: number) => h - 4 - ((v - mn) / sp) * (h - 8), x = (i: number) => (i / (vals.length - 1)) * (w - 6) + 3
