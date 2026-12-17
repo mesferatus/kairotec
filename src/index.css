@@ -1640,3 +1640,112 @@ html.widget, html.widget body, html.widget #root { background: transparent !impo
 .npainel-abrir { position: sticky; top: 10px; left: 10px; z-index: 5; float: left; margin: 10px 0 0 10px; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; font-size: 15px; }
 .npainel-abrir:hover { color: var(--text); background: var(--hover); }
 .empty .circ { padding: 0 !important; margin: 0 !important; width: 52px; height: 52px; }
+.wg.recolhido .rc-paper-wrap, .wg.recolhido .rc-slot { display: none; }
+.wg.recolhido .wg-rc { flex: none; }
+
+/* widgets da área de trabalho (janelinhas do PC e prévia na tela Widgets) */
+.wj { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.wj-bar { position: absolute; top: 4px; left: 6px; right: 6px; z-index: 2; display: flex; justify-content: space-between; opacity: 0; transition: opacity .2s; }
+.wj:hover .wj-bar { opacity: 1; }
+.wj-arrasta { -webkit-app-region: drag; cursor: move; color: #fff; text-shadow: 0 1px 3px #000; padding: 0 6px; font-size: 16px; user-select: none; }
+.wj-x { -webkit-app-region: no-drag; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; font-size: 11px; }
+.wj > .wv { flex: 1; -webkit-app-region: drag; }
+.wv { box-sizing: border-box; border-radius: 22px; padding: calc(16px * var(--wk, 1)) calc(20px * var(--wk, 1)); display: flex; flex-direction: column; justify-content: center; overflow: hidden; min-height: 100%; }
+.wv.sem-fundo { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+.wv-hora { font-size: calc(76px * var(--wk, 1)); font-weight: 300; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.wv-hora small { font-size: .4em; opacity: .8; }
+.wv-data { font-size: calc(18px * var(--wk, 1)); opacity: .85; margin-top: 6px; }
+.wv-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.wv-fotos { position: relative; padding: 0; }
+.wv-vazio { display: grid; place-items: center; gap: 6px; text-align: center; font-size: 13px; opacity: .8; }
+.wv-vazio:first-line { font-size: 28px; }
+.wv-frase { font-size: calc(22px * var(--wk, 1)); line-height: 1.3; font-weight: 500; }
+.wv-num { font-size: calc(64px * var(--wk, 1)); font-weight: 700; line-height: 1; }
+.wv-sub { font-size: calc(15px * var(--wk, 1)); opacity: .85; margin-top: 4px; }
+.wv-agenda { justify-content: flex-start; }
+.wv-tit { font-size: calc(12px * var(--wk, 1)); text-transform: uppercase; letter-spacing: .1em; opacity: .7; font-weight: 700; margin-bottom: 6px; }
+.wv-linha { font-size: calc(14px * var(--wk, 1)); padding: 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-linha b { font-variant-numeric: tabular-nums; margin-right: 6px; }
+.wv-linha.passou { opacity: .45; }
+.wv.previa { min-height: 150px; border: 1px dashed var(--line); }
+/* tela Widgets */
+.wd-aviso { background: var(--accent-soft); color: var(--text); border-radius: 14px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 14px; }
+.wd-grade { display: grid; gap: 14px; }
+@media (min-width: 900px) { .wd-grade { grid-template-columns: minmax(300px, 1fr) 1.6fr; align-items: start; } }
+.wd-item { cursor: pointer; border-radius: 12px; }
+.wd-item.on { background: var(--card-2); }
+.wd-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.wd-addb { display: inline-flex; align-items: center; gap: 6px; border: 1px dashed var(--line); background: var(--card-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 99px; cursor: pointer; }
+.wd-addb:hover { border-style: solid; }
+.wd-ed { display: grid; gap: 16px; }
+@media (min-width: 1100px) { .wd-ed { grid-template-columns: 1.1fr 1fr; } }
+.wd-prev { border-radius: 22px; padding: 18px; min-height: 200px; display: grid; background: linear-gradient(135deg, #1b2a49, #3a2556 55%, #0f3b47); position: relative; overflow: hidden; }
+.wd-prev .wv.previa { border: 0; min-height: 160px; }
+.wd-prev .wv-fotos { min-height: 200px; }
+.wd-campos { display: grid; gap: 12px; align-content: start; font-size: 13px; }
+.wd-campos label, .wd-campo { display: grid; gap: 6px; color: var(--muted); font-weight: 600; }
+.wd-campos input[type=range] { width: 100%; accent-color: var(--accent); }
+.wd-campo input[type=color] { width: 38px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: none; padding: 2px; cursor: pointer; }
+.wd-cores { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wd-cor { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+.wd-cor.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wd-checks { display: flex; flex-wrap: wrap; gap: 14px; }
+.wd-checks label { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; }
+.wd-prev { align-items: center; max-height: 340px; }
+.wd-prev .wv.previa { min-height: 0; }
+.wd-campos label.wd-inline { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; }
+
+/* Kai: conversa no estilo app de mensagens */
+.ai-topo { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--card-2); }
+.ai-topo b { display: block; font-size: 15px; } .ai-topo small { color: var(--muted); font-size: 12px; }
+.ai-chat .ai-msgs { background-color: color-mix(in srgb, var(--bg) 70%, var(--card)); background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; gap: 6px; padding: 16px 18px; }
+.ai-msg { max-width: min(78%, 620px); }
+.ai-msg.assistant { flex-direction: row; align-items: flex-end; align-self: flex-start; }
+.ai-msg.user { flex-direction: column; align-self: flex-end; }
+.ai-msg .ai-bubble { position: relative; padding: 8px 12px; border-radius: 14px; box-shadow: 0 1px 1.5px rgba(0,0,0,.18); border: 0; }
+.ai-msg.assistant .ai-bubble { background: var(--card); border-top-left-radius: 4px; }
+.ai-msg.user .ai-bubble { border-top-right-radius: 4px; border-bottom-right-radius: 14px; }
+.ai-msg.assistant .ai-bubble::before { content: ''; position: absolute; top: 0; left: -7px; border: 7px solid transparent; border-top-color: var(--card); border-right-color: var(--card); border-width: 0 7px 8px 0; }
+.ai-msg.user .ai-bubble::after { content: ''; position: absolute; top: 0; right: -7px; border-style: solid; border-color: var(--accent) transparent transparent var(--accent); border-width: 0 0 8px 7px; }
+.ai-msg.assistant .ai-av { align-self: flex-start; }
+.ai-msg + .ai-msg.user, .ai-msg.user + .ai-msg.assistant { margin-top: 6px; }
+.ai-chat .ai-input { background: var(--card-2); }
+.ai-chat .ai-input input, .ai-chat .ai-input .input { border-radius: 99px; }
+.ai-conf { display: grid; gap: 14px; align-items: start; }
+@media (min-width: 900px) { .ai-conf { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); overflow-y: auto; min-height: 0; flex: 1; align-content: start; } .ai-conf .card-b { overflow: visible; } .ai { grid-template-columns: 1fr 300px; } }
+/* recibo dentro do app: a impressorinha fica parada e só o papel rola (igual ao widget do PC) */
+.rc-over { overflow: hidden !important; align-items: center !important; padding: 16px !important; }
+.rc { max-height: calc(100dvh - 48px) !important; margin: 0; display: flex; flex-direction: column; }
+html.desk .rc { max-height: calc(100dvh - 84px) !important; }
+.rc-paper-wrap { overflow-y: auto !important; flex: 1 1 auto; min-height: 0; scrollbar-width: thin; }
+
+/* rolagem limpa no PC: fundo fixo + rolagem deixava texto borrado/duplicado em algumas placas de vídeo */
+.main { background-attachment: scroll; }
+body { background-attachment: scroll; }
+@media (min-width: 900px) {
+  /* título e filtros da tela ficam parados no topo enquanto o resto rola */
+  .page > .head { position: sticky; top: -26px; z-index: 20; background: var(--bg); margin: -26px -32px 16px; padding: 26px 32px 12px; box-shadow: 0 10px 14px -14px rgba(0,0,0,.6); }
+
+}
+@media (min-width: 900px) { .page { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; } }
+/* Ajustes em abas no PC */
+@media (min-width: 900px) {
+  .aj { display: grid; grid-template-columns: 300px 1fr; gap: 18px; flex: 1; min-height: 0; }
+  .aj .settings-list { max-width: none; margin: 0; overflow-y: auto; padding-bottom: 20px; gap: 10px; align-content: start; }
+  .aj .sec.aba .sec-h { min-height: 0; padding: 10px 14px; gap: 10px; }
+  .aj .sec.aba .sec-h small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .aj .sec.aba.on .sec-h { background: var(--accent-soft); }
+  .aj .sec.aba.on .sec-h b { color: var(--text); }
+  .aj-pane { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 24px; overflow-y: auto; min-height: 0; }
+  .aj-pane .sec-in { padding: 0; }
+  .aj-tit { margin: 0 0 14px; font-size: 20px; }
+}
+/* estilo da página (como no Notion): fonte e texto pequeno */
+.pm-estilo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; }
+.pmenu .pm-f { display: grid !important; place-items: center; gap: 0; padding: 6px 4px !important; border-radius: 10px; text-align: center; }
+.pm-f b { font-size: 20px; line-height: 1.2; } .pm-f small { font-size: 11px; color: var(--muted); }
+.pm-f.on { background: var(--accent-soft) !important; }
+.pm-f-serifa b { font-family: Georgia, 'Times New Roman', serif; } .pm-f-mono b { font-family: var(--f-mono); }
+.nfonte-serifa .bn-editor, .nfonte-serifa .ntitle, .nfonte-serifa .md { font-family: Georgia, 'Times New Roman', serif !important; }
+.nfonte-mono .bn-editor, .nfonte-mono .ntitle, .nfonte-mono .md { font-family: var(--f-mono) !important; }
+.npequeno .bn-editor { font-size: 14px !important; } .npequeno .ntitle { font-size: 26px; }

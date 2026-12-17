@@ -11,17 +11,18 @@ import { ProjectViewer } from './components/ProjectViewer'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { DialogoHost } from './components/Dialogo'
 import { WidgetRecibo } from './components/WidgetRecibo'
+import { WidgetJanela } from './components/WidgetJanela'
 import { capturarErros } from './lib/diag'
 
 // PWA: guarda o convite de instalação (Edge/Chrome) para o botão "Instalar no computador"
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
 capturarErros()
 
-const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), widget = qs.get('widget') === '1' && !!window.kairotecDesktop
+const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), widget = window.kairotecDesktop ? qs.get('widget') : null
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{widget ? <WidgetRecibo /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
+    <ErrorBoundary>{widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 )
 

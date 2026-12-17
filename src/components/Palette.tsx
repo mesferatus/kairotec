@@ -33,7 +33,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Recolher / expandir o menu', h: 'Ctrl+B', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true })) },
       { l: 'Próxima aba', h: ']', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ']' })) },
       { l: 'Aba anterior', h: '[', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '[' })) },
-      ...nav.map(n => ({ l: `Ir para ${n.l}`, h: `Alt+${n.k}`, tipo: 'tela' as const, run: () => go(n.id) })),
+      ...nav.map(n => ({ l: `Ir para ${n.l}`, h: n.k ? `Alt+${n.k}` : '', tipo: 'tela' as const, run: () => go(n.id) })),
       ...THEMES.map(t => ({ l: `Tema: ${t.name}`, h: 'tema', tipo: 'tema' as const, run: () => setSettings({ theme: t.id }) })),
       ...data.tasks.map(t => ({ l: t.title, h: ['tarefa', proj(t.projectId), t.due?.slice(5).split('-').reverse().join('/')].filter(Boolean).join(' · '), tipo: 'tarefa' as const, task: t, tags: t.tags, proj: proj(t.projectId), run: () => editTask(t) })),
       ...data.events.map(e => ({ l: e.title, h: `evento ${e.date.slice(5).split('-').reverse().join('/')}`, tipo: 'evento' as const, proj: proj(e.projectId), run: () => editEvent(e) })),

@@ -99,10 +99,10 @@ export function Receipt({ open, close }: { open: boolean; close: () => void }) {
   }, [printing, shown, lines])
   const start = () => { setShown(0); setPrinting(true) }
   // o papel sai e a tela acompanha sozinha — não precisa arrastar
-  const over = useRef<HTMLDivElement>(null)
-  useEffect(() => { const o = over.current; if (o && printing) o.scrollTo({ top: o.scrollHeight, behavior: 'smooth' }) }, [shown, printing])
+  const papel = useRef<HTMLDivElement>(null)
+  useEffect(() => { const o = papel.current; if (o && printing) o.scrollTo({ top: o.scrollHeight, behavior: 'smooth' }) }, [shown, printing])
 
-  return <AnimatePresence>{open && <motion.div ref={over} className="overlay rc-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
+  return <AnimatePresence>{open && <motion.div className="overlay rc-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
     <motion.div className="rc" onMouseDown={e => e.stopPropagation()} initial={{ y: 40, scale: .96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
       <button className="btn ghost icon rc-x" onClick={close} aria-label="Fechar"><Icon n="x" /></button>
       <div className="rc-printer">
@@ -114,7 +114,7 @@ export function Receipt({ open, close }: { open: boolean; close: () => void }) {
         </div>
         <div className="rc-slot" />
       </div>
-      <div className="rc-paper-wrap">
+      <div className="rc-paper-wrap" ref={papel}>
         <motion.div className="rc-paper" id="recibo" layout>
           {lines.slice(0, shown).map((l, i) => <motion.div key={i} className={`rc-${l.k}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .18 }}>{l.k === 'sep' ? '- - - - - - - - - - - - - - - -' : l.t}</motion.div>)}
           {shown > 0 && shown >= lines.length && <div className="rc-tear" />}

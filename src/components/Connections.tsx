@@ -3,8 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { APK_URL } from '../lib/native'
 import { useStore } from '../lib/store'
 import { Btn, Card, Icon } from './ui'
-import { isDesktop, syncOutlook, syncIcsUrl, importFromNotionApi, addImported } from '../lib/integrations'
-import { importNotionZip } from '../lib/notion'
+import { isDesktop, syncOutlook, syncIcsUrl } from '../lib/integrations'
 import { MsAccount } from './MsAccount'
 import { pairCode, applyPairCode, syncConnected, pullSync } from '../lib/cloudsync'
 
@@ -17,7 +16,8 @@ const ago = (iso?: string) => {
 }
 
 /** Conexões: Outlook, celular (QR), Notion e opções do app de desktop. */
-export function Connections() {
+/** parte: 'celular' = só o cartão do celular (fica em Sincronizar aparelhos); 'resto' = Outlook, Notion e app de desktop */
+export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
   const { data, replaceAll, setSettings, toast } = useStore()
   const s = data.settings, desk = isDesktop()
   const [busy, setBusy] = useState<string | null>(null)
@@ -25,8 +25,6 @@ export function Connections() {
   const [code, setCode] = useState('')
   const [ics, setIcs] = useState(s.icsUrl ?? '')
   const [gIcs, setGIcs] = useState(s.googleIcs ?? '')
-  const [notionToken, setNotionToken] = useState('')
-  const [prog, setProg] = useState(0)
   const [prefs, setPrefs] = useState<{ startup?: boolean; tray?: boolean; version?: string; widgetManha?: boolean }>({})
   useEffect(() => { window.kairotecDesktop?.prefs().then(setPrefs) }, [])
 
@@ -63,7 +61,7 @@ export function Connections() {
         </div></div></div>
     </Card>
 
-    <Card title="Celular" sub={syncConnected() ? '● sincronização ligada' : ''}>
+    {parte !== 'resto' && <Card title="Celular" sub={syncConnected() ? '● sincronização ligada' : ''}>
       {syncConnected() ? <>
         <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic">📱</span><div style={{ flex: 1 }}><b>Conectar o celular com um código</b>
           <div className="muted" style={{ fontSize: 12 }}>Gere o código, aponte a câmera do celular para o QR e toque no link: o Kairotec abre no celular já com tudo seu. Depois, no celular: menu → <i>Adicionar à tela inicial</i>.</div></div>
@@ -75,7 +73,7 @@ export function Connections() {
             <Btn variant="sm" onClick={() => { navigator.clipboard.writeText(code); toast('Código copiado') }}>Copiar código</Btn>
             <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>⚠ O código dá acesso aos seus dados — mostre só nos seus aparelhos.</div></div>
         </motion.div>}</AnimatePresence>
-      </> : <div className="muted" style={{ fontSize: 13 }}>Primeiro ligue a <b>sincronização</b> no cartão "Sincronizar entre aparelhos". Depois é só gerar o código aqui.</div>}
+      </> : <div className="muted" style={{ fontSize: 13 }}>Primeiro ligue a <b>sincronização</b> acima. Depois é só gerar o código aqui.</div>}
       <div className="list-row"><span className="cx-ic">🔑</span><div style={{ flex: 1 }}><b>Tenho um código</b><div className="muted" style={{ fontSize: 12 }}>Cole o código gerado no outro aparelho.</div></div></div>
       <div className="row"><input className="input" placeholder="KT1.…" onKeyDown={async e => {
         if (e.key !== 'Enter') return
@@ -85,23 +83,9 @@ export function Connections() {
       }} /></div>
       <div className="list-row"><span className="cx-ic">📲</span><div style={{ flex: 1 }}><b>App Android (APK)</b><div className="muted" style={{ fontSize: 12 }}>Instale por cima do antigo para pegar ícone, widget e botão voltar novos.</div></div>
         <a className="btn sm" href={APK_URL} target="_blank" rel="noreferrer">Baixar APK</a></div>
-    </Card>
+    </Card>}
 
-    <Card title="Notion" sub="trazer páginas e bancos de dados">
-      <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic">📥</span><div style={{ flex: 1 }}><b>Importar arquivo exportado</b>
-        <div className="muted" style={{ fontSize: 12 }}>No Notion: ⋯ (no topo) → Exportar → <i>Markdown & CSV</i>, com subpáginas. Escolha o .zip aqui. Páginas, subpáginas, links e bancos de dados entram no caderno.</div></div>
-        <label className="btn sm">{busy === 'zip' ? 'Importando…' : 'Escolher .zip'}<input type="file" accept=".zip" hidden onChange={e => { const f = e.target.files?.[0]; if (!f) return; run('zip', async () => { const notes = await importNotionZip(f); replaceAll(addImported(data, notes)); toast(`${notes.length} páginas importadas do Notion ✨`) }); e.target.value = '' }} /></label></div>
-      <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic">⚡</span><div style={{ flex: 1 }}><b>Conectar direto (app de desktop)</b>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>1. Em <a href="https://www.notion.so/my-integrations" target="_blank" rel="noreferrer">notion.so/my-integrations</a> crie uma integração interna e copie o token. 2. No Notion, abra as páginas → ⋯ → <i>Conexões</i> → adicione a integração. 3. Cole o token aqui.</div>
-        <div className="row"><input className="input" type="password" placeholder="ntn_… ou secret_…" value={notionToken} onChange={e => setNotionToken(e.target.value)} disabled={!desk} />
-          <Btn variant="sm primary" disabled={!desk || !notionToken.trim() || busy === 'notion'} onClick={() => run('notion', async () => {
-            setProg(0); const notes = await importFromNotionApi(notionToken, setProg)
-            replaceAll(addImported(data, notes)); setNotionToken(''); toast(`${notes.length} páginas trazidas do Notion ✨`)
-          })}>{busy === 'notion' ? `Trazendo… ${prog}` : 'Trazer páginas'}</Btn></div>
-        {!desk && <div className="muted" style={{ fontSize: 11, marginTop: 6 }}>O navegador bloqueia a API do Notion; use o .exe ou o arquivo exportado.</div>}</div></div>
-    </Card>
-
-    {desk && <Card title="App de desktop" sub={prefs.version ? `versão ${prefs.version}` : ''}>
+    {parte !== 'celular' && <>{desk && <Card title="App de desktop" sub={prefs.version ? `versão ${prefs.version}` : ''}>
       <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!prefs.startup} onChange={async e => setPrefs(await window.kairotecDesktop!.prefs({ startup: e.target.checked }))} />
         <div style={{ flex: 1 }}><b>Abrir junto com o Windows</b><div className="muted" style={{ fontSize: 12 }}>Inicia minimizado na bandeja, perto do relógio.</div></div></label>
       <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={prefs.tray !== false} onChange={async e => setPrefs(await window.kairotecDesktop!.prefs({ tray: e.target.checked }))} />
@@ -111,5 +95,6 @@ export function Connections() {
         <Btn variant="sm" onClick={e => { e.preventDefault(); void window.kairotecDesktop!.widget!({ mostrar: true }) }}>Mostrar agora</Btn></label>}
       <div className="list-row"><Icon n="bolt" /><div style={{ flex: 1 }}><b>Atalho de qualquer lugar: Ctrl + Alt + K</b><div className="muted" style={{ fontSize: 12 }}>Abre a criação rápida mesmo com o app minimizado.</div></div></div>
     </Card>}
+  </>}
   </>
 }

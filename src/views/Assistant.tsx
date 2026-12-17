@@ -1,11 +1,12 @@
 import { styleReply } from '../lib/texto'
+import { erroAmigavel, logErro } from '../lib/diag'
 import { chunksOf, keywordSearch, semanticOn, setSemantic, indexNotes } from '../lib/rag'
 import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, type LlmMode } from '../lib/llm'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
-import { Btn, Card, Icon, Page, spring } from '../components/ui'
+import { Btn, Card, Icon, Page, Seg, spring } from '../components/ui'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiLevel, KAI_LEVELS, OutfitPreview, type Mood } from '../components/Kai'
@@ -31,6 +32,7 @@ export default function Assistant() {
   const [prog, setProg] = useState('')
   const [mood, setMood] = useState<Mood>('happy')
   const [rc, setRc] = useState(false)
+  const [aba, setAba] = useState<'conversa' | 'config'>('conversa')
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const end = useRef<HTMLDivElement>(null)
   // conversa contínua por voz: ouve → responde falando → volta a ouvir, sem tocar em nada
@@ -122,7 +124,7 @@ export default function Assistant() {
         .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1)
           push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm' })
           if (voz !== 'off' || convRef.current) speak(x.texto, voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) })
-        .catch(e => { setProg(''); setTyping(false); toast(`🧠 ${e instanceof Error ? e.message : 'Cérebro grande indisponível'} — respondi do jeito simples`); continuar(r, pedido) })
+        .catch(e => { setProg(''); setTyping(false); logErro('cérebro grande', e); toast(`🧠 ${erroAmigavel(e)} Respondi do jeito simples.`); continuar(r, pedido) })
       return
     }
     continuar(r, pedido)
@@ -178,9 +180,53 @@ export default function Assistant() {
 
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
-    <div className="head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div></div>
-    <div className="ai">
+    <div className="head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
+      <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
+    {aba === 'config' ? <div className="ai-conf">
+        <Brain />
+        <Card title="💬 Jeito de responder" sub={{ curto: 'curtinho', normal: 'normal', detalhado: 'detalhado' }[data.settings.kaiEstilo ?? 'normal']}>
+          <div className="row wrap" style={{ gap: 6 }}>{([['curto', '⚡ Curtinho'], ['normal', 'Normal'], ['detalhado', '📖 Detalhado']] as const).map(([k, l]) =>
+            <button key={k} className={`chip ${(data.settings.kaiEstilo ?? 'normal') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiEstilo: k })}>{l}</button>)}</div>
+          <label className="list-row" style={{ cursor: 'pointer', marginTop: 8 }}><input type="checkbox" checked={data.settings.kaiImitar !== false} onChange={e => setSettings({ kaiImitar: e.target.checked })} />
+            <span style={{ fontSize: 13 }}>🪞 Aprender o meu jeito de escrever{perfil ? ` — ela notou: ${[perfil.curto ? 'frases curtas' : 'frases completas', perfil.informal ? 'informal' : perfil.formal ? 'formal' : '', perfil.emoji ? 'com emoji' : 'sem emoji'].filter(Boolean).join(', ')}` : ' (precisa de umas 5 mensagens)'}</span></label>
+        </Card>
+        <Card title="🔊 Voz da Kai" sub={voz === 'off' ? 'desligada' : voz === 'elevenlabs' ? 'ElevenLabs' : 'voz do aparelho'}>
+          <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Muda'], ['navegador', 'Voz do aparelho (grátis)'], ['elevenlabs', 'ElevenLabs']] as const).map(([k, l]) =>
+            <button key={k} className={`chip ${voz === k ? 'on' : ''}`} onClick={() => setSettings({ kaiVoz: k })}>{l}</button>)}</div>
+          {voz === 'elevenlabs' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+            <input className="input" type="password" placeholder="Sua chave da ElevenLabs (xi-api-key)" value={key} onChange={e => setKey(e.target.value)} onBlur={() => { setElevenKey(key); if (key) toast('Chave salva só neste aparelho 🔒') }} autoComplete="off" />
+            <select className="input" value={data.settings.kaiVozId ?? ELEVEN_VOICES[0].id} onChange={e => setSettings({ kaiVozId: e.target.value })} aria-label="Voz">{ELEVEN_VOICES.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}</select>
+            <small className="muted">Chave grátis em elevenlabs.io → API Keys. Fica só neste aparelho.</small>
+          </div>}
+          {voz !== 'off' && <Btn variant="sm" onClick={async () => { const r = await speak(`Oi${data.settings.userName ? ', ' + data.settings.userName.split(' ')[0] : ''}! Eu sou a Kai. Bora organizar o dia?`, voz, data.settings.kaiVozId); if (r === 'fallback') toast('A ElevenLabs não respondeu — usei a voz do aparelho') }} style={{ marginTop: 10 }}>▶ Testar voz</Btn>}
+        </Card>
+        <Card title="📈 Evolução do acerto" sub={hist.length ? `${hist[hist.length - 1].a}% hoje` : ''}>
+          {hist.length < 2 ? <div className="muted" style={{ fontSize: 13 }}>Volte amanhã para ver a curva — a Kai mede o próprio acerto todo dia.</div> :
+            <svg viewBox="0 0 300 80" className="kai-spark" role="img" aria-label={`Acerto de ${hist[0].a}% para ${hist[hist.length - 1].a}%`}>
+              {(() => { const xs = hist.map((h, i) => [10 + i * 280 / Math.max(1, hist.length - 1), 70 - h.a * .6] as const), d = xs.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
+                return <><path d={`${d} L${xs[xs.length - 1][0]} 72 L10 72Z`} fill="var(--accent-soft)" /><motion.path d={d} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
+                  {xs.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="var(--accent)"><title>{hist[i].d}: {hist[i].a}%</title></circle>)}</> })()}
+            </svg>}
+        </Card>
+        <Card title="🔮 Previsão da Kai" sub={`seu ritmo: ~${fc.ritmo}h por dia útil`}>
+          {fc.risco.length ? <div className="kai-hints">{fc.risco.map(x => <div key={x.t.id} className="kai-hint"><span><b>{x.t.title}</b> · prazo {new Date(x.t.due + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} — no seu ritmo faltam ~{x.falta}h. Que tal adiar algo ou pedir ajuda?</span></div>)}</div>
+            : <div className="muted" style={{ fontSize: 13 }}>Tudo cabe no seu ritmo atual 🌿 {fc.amostra < 3 ? '(Ela aprende o seu ritmo conforme você conclui tarefas.)' : ''}</div>}
+          {!!horarios.length && <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>⏰ Seus horários de costume: {horarios.map(h => `${h.palavra} às ${h.hora}`).join(' · ')}. Quando você marcar sem hora, ela usa esses.</div>}
+        </Card>
+        <Card title="Como a Kai aprende" sub="regras + aprendizado de máquina">
+          <div className="ai-steps"><p className="muted">Entende pelas palavras e, quando não sabe, um modelo de ML aqui no aparelho decide. Nada muda sem você confirmar — e cada 👍 ensina ela.</p>
+            <details><summary className="muted" style={{ cursor: 'pointer' }}>Tudo o que ela sabe fazer</summary><ul className="muted" style={{ fontSize: 13, paddingLeft: 18 }}>{INTENTS.filter(i => !['oi', 'valeu'].includes(i.id)).map(i => <li key={i.id}>{i.label}: “{i.exemplo}”</li>)}</ul></details>
+          </div>
+        </Card>
+        <Card title="O que a Kai aprendeu" sub={taught.length ? `${taught.length} ${taught.length === 1 ? 'frase' : 'frases'}` : ''}>
+          {!taught.length ? <div className="muted" style={{ fontSize: 13 }}>Nada ainda. As frases que ela aprender aparecem aqui.</div> :
+            <div className="ai-learned">{taught.map(t => <div key={t.frase} className="list-row"><span style={{ flex: 1 }}>“{t.frase}” → <b>{INTENTS.find(i => i.id === t.intent)?.label}</b></span>
+              <button className="btn ghost icon sm" title="Esquecer" onClick={() => setSettings({ kai: taught.filter(x => x.frase !== t.frase) })}><Icon n="x" s={14} /></button></div>)}</div>}
+        </Card>
+    </div> : <div className="ai">
       <div className="ai-chat card">
+        <div className="ai-topo"><KaiFace size={38} mood={typing ? 'think' : 'happy'} level={xp} /><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>
+          <button className="btn ghost icon sm" onClick={() => setAba('config')} aria-label="Configurar a Kai" title="Configurar a Kai">⚙️</button></div>
         <div className="ai-msgs scroll">
           {!msgs.length && <div className="ai-hello">
             <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2.8 }}><KaiFace size={96} mood={mood} level={xp} /></motion.div>
@@ -225,36 +271,6 @@ export default function Assistant() {
               <Btn variant="sm primary" onClick={() => { upsertTask({ title: h.title, repeat: 'semanal', due: nextWd(h.weekday), start: nextWd(h.weekday), projectId: h.projectId, priority: 'media', status: 'todo', tags: ['rotina'] }); setSettings({ kaiDismissed: [...(data.settings.kaiDismissed ?? []), h.key], kaiXp: xp + 3 }); play('chime'); toast(`Pronto! “${h.title}” toda ${WDN[h.weekday]} 🔁`) }}>Sim, criar</Btn>
             </div></motion.div>)}</div>
         </Card>}
-        <Card title="🔮 Previsão da Kai" sub={`seu ritmo: ~${fc.ritmo}h por dia útil`}>
-          {fc.risco.length ? <div className="kai-hints">{fc.risco.map(x => <div key={x.t.id} className="kai-hint"><span><b>{x.t.title}</b> · prazo {new Date(x.t.due + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} — no seu ritmo faltam ~{x.falta}h. Que tal adiar algo ou pedir ajuda?</span></div>)}</div>
-            : <div className="muted" style={{ fontSize: 13 }}>Tudo cabe no seu ritmo atual 🌿 {fc.amostra < 3 ? '(Ela aprende o seu ritmo conforme você conclui tarefas.)' : ''}</div>}
-          {!!horarios.length && <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>⏰ Seus horários de costume: {horarios.map(h => `${h.palavra} às ${h.hora}`).join(' · ')}. Quando você marcar sem hora, ela usa esses.</div>}
-        </Card>
-        <Brain />
-        <Card title="💬 Jeito de responder" sub={{ curto: 'curtinho', normal: 'normal', detalhado: 'detalhado' }[data.settings.kaiEstilo ?? 'normal']}>
-          <div className="row wrap" style={{ gap: 6 }}>{([['curto', '⚡ Curtinho'], ['normal', 'Normal'], ['detalhado', '📖 Detalhado']] as const).map(([k, l]) =>
-            <button key={k} className={`chip ${(data.settings.kaiEstilo ?? 'normal') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiEstilo: k })}>{l}</button>)}</div>
-          <label className="list-row" style={{ cursor: 'pointer', marginTop: 8 }}><input type="checkbox" checked={data.settings.kaiImitar !== false} onChange={e => setSettings({ kaiImitar: e.target.checked })} />
-            <span style={{ fontSize: 13 }}>🪞 Aprender o meu jeito de escrever{perfil ? ` — ela notou: ${[perfil.curto ? 'frases curtas' : 'frases completas', perfil.informal ? 'informal' : perfil.formal ? 'formal' : '', perfil.emoji ? 'com emoji' : 'sem emoji'].filter(Boolean).join(', ')}` : ' (precisa de umas 5 mensagens)'}</span></label>
-        </Card>
-        <Card title="🔊 Voz da Kai" sub={voz === 'off' ? 'desligada' : voz === 'elevenlabs' ? 'ElevenLabs' : 'voz do aparelho'}>
-          <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Muda'], ['navegador', 'Voz do aparelho (grátis)'], ['elevenlabs', 'ElevenLabs']] as const).map(([k, l]) =>
-            <button key={k} className={`chip ${voz === k ? 'on' : ''}`} onClick={() => setSettings({ kaiVoz: k })}>{l}</button>)}</div>
-          {voz === 'elevenlabs' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-            <input className="input" type="password" placeholder="Sua chave da ElevenLabs (xi-api-key)" value={key} onChange={e => setKey(e.target.value)} onBlur={() => { setElevenKey(key); if (key) toast('Chave salva só neste aparelho 🔒') }} autoComplete="off" />
-            <select className="input" value={data.settings.kaiVozId ?? ELEVEN_VOICES[0].id} onChange={e => setSettings({ kaiVozId: e.target.value })} aria-label="Voz">{ELEVEN_VOICES.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}</select>
-            <small className="muted">Chave grátis em elevenlabs.io → API Keys. Fica só neste aparelho.</small>
-          </div>}
-          {voz !== 'off' && <Btn variant="sm" onClick={async () => { const r = await speak(`Oi${data.settings.userName ? ', ' + data.settings.userName.split(' ')[0] : ''}! Eu sou a Kai. Bora organizar o dia?`, voz, data.settings.kaiVozId); if (r === 'fallback') toast('A ElevenLabs não respondeu — usei a voz do aparelho') }} style={{ marginTop: 10 }}>▶ Testar voz</Btn>}
-        </Card>
-        <Card title="📈 Evolução do acerto" sub={hist.length ? `${hist[hist.length - 1].a}% hoje` : ''}>
-          {hist.length < 2 ? <div className="muted" style={{ fontSize: 13 }}>Volte amanhã para ver a curva — a Kai mede o próprio acerto todo dia.</div> :
-            <svg viewBox="0 0 300 80" className="kai-spark" role="img" aria-label={`Acerto de ${hist[0].a}% para ${hist[hist.length - 1].a}%`}>
-              {(() => { const xs = hist.map((h, i) => [10 + i * 280 / Math.max(1, hist.length - 1), 70 - h.a * .6] as const), d = xs.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
-                return <><path d={`${d} L${xs[xs.length - 1][0]} 72 L10 72Z`} fill="var(--accent-soft)" /><motion.path d={d} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
-                  {xs.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="var(--accent)"><title>{hist[i].d}: {hist[i].a}%</title></circle>)}</> })()}
-            </svg>}
-        </Card>
         <Card title={`Nível ${lv.n} · ${lv.name}`} sub={`${xp} XP`}>
           <div className="kai-lv">
             <KaiFace size={64} mood="happy" level={xp} />
@@ -275,18 +291,8 @@ export default function Assistant() {
               <small>{a.got ? OUTFITS[a.outfit].replace(/ \S+$/, '') : a.progress}</small><i>{a.icon} {a.title}</i></button>)}
           </div>
         </Card>
-        <Card title="Como a Kai aprende" sub="regras + aprendizado de máquina">
-          <div className="ai-steps"><p className="muted">Entende pelas palavras e, quando não sabe, um modelo de ML aqui no aparelho decide. Nada muda sem você confirmar — e cada 👍 ensina ela.</p>
-            <details><summary className="muted" style={{ cursor: 'pointer' }}>Tudo o que ela sabe fazer</summary><ul className="muted" style={{ fontSize: 13, paddingLeft: 18 }}>{INTENTS.filter(i => !['oi', 'valeu'].includes(i.id)).map(i => <li key={i.id}>{i.label}: “{i.exemplo}”</li>)}</ul></details>
-          </div>
-        </Card>
-        <Card title="O que a Kai aprendeu" sub={taught.length ? `${taught.length} ${taught.length === 1 ? 'frase' : 'frases'}` : ''}>
-          {!taught.length ? <div className="muted" style={{ fontSize: 13 }}>Nada ainda. As frases que ela aprender aparecem aqui.</div> :
-            <div className="ai-learned">{taught.map(t => <div key={t.frase} className="list-row"><span style={{ flex: 1 }}>“{t.frase}” → <b>{INTENTS.find(i => i.id === t.intent)?.label}</b></span>
-              <button className="btn ghost icon sm" title="Esquecer" onClick={() => setSettings({ kai: taught.filter(x => x.frase !== t.frase) })}><Icon n="x" s={14} /></button></div>)}</div>}
-        </Card>
       </div>
-    </div>
+    </div>}
   </Page>
 }
 
@@ -297,8 +303,8 @@ function Brain() {
   const [mode, setMode] = useState<LlmMode>(llmMode()), [model, setModel] = useState(llmModel()), [key, setKey] = useState(''), [url, setUrl] = useState(serverUrl()), [srvModel, setSrvModel] = useState(serverModel()), [pct, setPct] = useState<number>()
   const pick = (m: LlmMode) => { setLlm({ mode: m }); setMode(m) }
   const [sem, setSem] = useState(semanticOn()), [idx, setIdx] = useState('')
-  const indexar = () => { setIdx('Preparando…'); indexNotes(data, (a, b) => setIdx(`Lendo notas… ${a}/${b}`)).then(n => { setIdx(''); toast(`🔎 ${n} trechos das suas notas prontos para a Kai`) }).catch(e => { setIdx(''); toast(`Não deu: ${e instanceof Error ? e.message : e}`) }) }
-  const baixar = () => { setPct(0); loadLocal(p => setPct(p)).then(() => { setPct(undefined); toast('🧠 Cérebro da Kai pronto — funciona até sem internet') }).catch(e => { setPct(undefined); toast(`Não deu para carregar: ${e instanceof Error ? e.message : e}`) }) }
+  const indexar = () => { setIdx('Preparando…'); indexNotes(data, (a, b) => setIdx(`Lendo notas… ${a}/${b}`)).then(n => { setIdx(''); toast(`🔎 ${n} trechos das suas notas prontos para a Kai`) }).catch(e => { setIdx(''); setSemantic(false); setSem(false); logErro('busca por significado', e); toast(`🔎 ${erroAmigavel(e)}`) }) }
+  const baixar = () => { setPct(0); loadLocal(p => setPct(p)).then(() => { setPct(undefined); toast('🧠 Cérebro da Kai pronto — funciona até sem internet') }).catch(e => { setPct(undefined); logErro("baixar cérebro", e); toast(`🧠 ${erroAmigavel(e)}`) }) }
   return <Card title="🧠 Cérebro grande" sub={mode === 'off' ? 'desligado' : mode === 'local' ? 'no aparelho' : 'servidor local'}>
     <div className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>Deixa a Kai conversar como um GPT: entende qualquer frase, lê suas notas para responder (e cita de onde tirou), escreve, resume e explica.</div>
     <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Desligado'], ['local', '📱 No aparelho (grátis)'], ['servidor', '🖥️ Servidor local (URL)']] as const).map(([k, l]) =>

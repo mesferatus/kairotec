@@ -37,6 +37,8 @@ export interface Note {
   trashed?: boolean; wide?: boolean
   /** página travada: só leitura (evita editar sem querer) */
   locked?: boolean
+  /** estilo da página (como no Notion): fonte e texto pequeno */
+  fonte?: 'padrao' | 'serifa' | 'mono'; pequeno?: boolean
   /** posição na lista lateral (arrastar para reordenar) */
   ordem?: number
   comments?: { id: string; text: string; at: string; done?: boolean; quote?: string }[]
@@ -62,7 +64,7 @@ export interface ModeloProjeto { id: string; name: string; icon: string; color: 
 /** modelo de página feito por você (a partir de uma nota) */
 export interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
-export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string }
+export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string; widgets?: WidgetCfg[] }
 
 export interface Data {
   version: 1
@@ -95,3 +97,12 @@ export const STATUS_LABEL: Record<Status, string> = { todo: 'A fazer', doing: 'E
 export const PRIORITY_LABEL: Record<Priority, string> = { baixa: 'Baixa', media: 'Média', alta: 'Alta' }
 
 export const REPEAT_LABEL: Record<Repeat, string> = { diaria: 'Todo dia', semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Todo mês', mensal_semana: 'Mesmo dia da semana no mês' }
+
+/** widget da área de trabalho do PC (tela Widgets) */
+export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem'
+export interface WidgetCfg {
+  id: string; tipo: WidgetTipo; ativo: boolean
+  fonte?: string; cor?: string; fundo?: 'nenhum' | 'vidro' | 'solido'; corFundo?: string; tamanho?: number
+  seg?: boolean; h12?: boolean; data?: boolean
+  titulo?: string; alvo?: string; texto?: string; intervalo?: number
+}

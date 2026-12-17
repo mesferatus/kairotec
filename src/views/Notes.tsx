@@ -74,6 +74,19 @@ export default function Notes() {
   const togglePainel = () => setPainel(v => { localStorage.setItem('kairotec:notas-painel', v ? '0' : '1'); return !v })
   const toggleSec = (k: string) => setFechadas(f => { const n = f.includes(k) ? f.filter(x => x !== k) : [...f, k]; localStorage.setItem('kairotec:notas-secoes', JSON.stringify(n)); return n })
   const aberta = (k: string) => !fechadas.includes(k)
+  const [ordemPag, setOrdemPag] = useState<'manual' | 'az' | 'recentes'>(() => (localStorage.getItem('kairotec:notas-ordem') as 'az') || 'manual')
+  const trocarOrdem = () => setOrdemPag(o => { const n = o === 'manual' ? 'az' : o === 'az' ? 'recentes' : 'manual'; localStorage.setItem('kairotec:notas-ordem', n); toast(`Páginas em ordem ${n === 'manual' ? 'manual (arraste)' : n === 'az' ? 'alfabética' : 'de edição recente'}`); return n })
+  const mdIn = useRef<HTMLInputElement>(null)
+  const importarMd = async (files: FileList | null) => {
+    if (!files?.length) return
+    let n = 0
+    for (const f of [...files].slice(0, 50)) {
+      if (f.size > 2 * 1024 * 1024) continue
+      const txt = await f.text(), m = txt.match(/^#\s+(.+)$/m)
+      create({ title: (m?.[1] ?? f.name.replace(/\.(md|markdown|txt)$/i, '')).trim().slice(0, 120), body: m ? txt.replace(m[0], '').trim() : txt, icon: '📄', folder: 'Importadas' }); n++
+    }
+    toast(`${n} ${n === 1 ? 'página importada' : 'páginas importadas'} 📥`)
+  }
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); togglePainel() } }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
@@ -89,7 +102,8 @@ export default function Notes() {
   const open = (id?: string) => { setSel(id); setListOpen(false); setPicker(null) }
   useEffect(() => { const h = () => { create() }; window.addEventListener('kairotec:new-page', h); return () => window.removeEventListener('kairotec:new-page', h) })
   useEffect(() => { const h = (e: Event) => { takeNote(); open((e as CustomEvent<string>).detail) }; window.addEventListener('kairotec:open-note', h); return () => window.removeEventListener('kairotec:open-note', h) }, [])
-  const kids = (id?: string) => data.notes.filter(n => !n.trashed && (n.parentId ?? undefined) === id && (id ? true : !n.parentId)).sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || a.title.localeCompare(b.title))
+  const kids = (id?: string) => data.notes.filter(n => !n.trashed && (n.parentId ?? undefined) === id && (id ? true : !n.parentId)).sort((a, b) =>
+    ordemPag === 'az' ? a.title.localeCompare(b.title, 'pt-BR') : ordemPag === 'recentes' ? b.updatedAt.localeCompare(a.updatedAt) : (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || a.title.localeCompare(b.title))
   const isDb = (id?: string) => !!data.notes.find(n => n.id === id)?.db
   const parentDb = note?.parentId ? data.notes.find(n => n.id === note.parentId && n.db) : undefined
   const crumbs = useMemo(() => { const c: Note[] = []; let p = note; while (p?.parentId) { p = data.notes.find(n => n.id === p!.parentId); if (p) c.unshift(p) } return c }, [note, data.notes])
@@ -240,7 +254,7 @@ export default function Notes() {
       {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
         {favs.length > 0 && <><Sec k="fav" t="Favoritos" />{aberta('fav') && favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
         {recent.length > 0 && <><Sec k="rec" t="Recentes" />{aberta('rec') && recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
-        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
+        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}>⇅</button><button className="tadd" title="Importar arquivos .md ou .txt" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}>📥</button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
         {aberta('pag') && <Tree depth={0} />}
         <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon">✨</span><span className="tt">Começar de um modelo</span></button>
         <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon">▦</span><span className="tt">Novo banco de dados</span></button>
@@ -268,7 +282,7 @@ export default function Notes() {
       </motion.div>}</AnimatePresence>
 
       {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página aberta" action="Nova página" onAction={() => create()} />}
-      <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={note.wide || note.db ? 'wide' : ''} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
+      <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
             {crumbs.map(c => <span key={c.id}><button onClick={() => open(c.id)}>{c.icon} {c.title}</button> / </span>)}
@@ -292,6 +306,10 @@ export default function Notes() {
                   {note.versions?.map((v, i) => <button key={i} title={v.body.slice(0, 200)} onClick={async () => { if (!await confirmar(`Voltar para a versão de ${new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}? (a atual vira uma versão no histórico)`, { ok: 'Voltar' })) return; upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: v.title, body: v.body, doc: undefined }); setRev(r => r + 1); setPicker(null); toast('Versão restaurada · Ctrl+Z desfaz') }}>
                     🕘 {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} <span className="muted" style={{ fontSize: 12 }}>· {v.body.split(/\s+/).filter(Boolean).length} palavras</span></button>)}
                 </> : picker === 'menu' ? <>
+                  <div className="pm-estilo">{([['padrao', 'Aa', 'Padrão'], ['serifa', 'Aa', 'Serifa'], ['mono', 'Aa', 'Mono']] as const).map(([k, a, l]) =>
+                    <button key={k} className={`pm-f pm-f-${k} ${(note.fonte ?? 'padrao') === k ? 'on' : ''}`} onClick={() => save({ fonte: k })}><b>{a}</b><small>{l}</small></button>)}</div>
+                  <button onClick={() => save({ pequeno: !note.pequeno })}>{note.pequeno ? '✓ ' : ''}🔡 Texto pequeno</button>
+                  <button onClick={() => { navigator.clipboard?.writeText(`[[${note.title || 'Sem título'}]]`); setPicker(null); toast('Link copiado: cole em outra página para ligar as duas') }}>🔗 Copiar link da página</button>
                   <button onClick={() => { duplicate(note); setPicker(null) }}>⧉ Duplicar</button>
                   <button onClick={() => { const m = { id: uid(), name: note.title || 'Meu modelo', icon: note.icon ?? '⭐', cover: note.cover, body: note.body, doc: note.doc }; setSettings({ modelosNota: [...(data.settings.modelosNota ?? []).filter(x => x.name !== m.name), m] }); setPicker(null); toast('⭐ Salva como modelo · aparece em Modelos') }}>⭐ Salvar como modelo</button>
                   <button onClick={() => setPicker('move')}>↪ Mover para…</button>

@@ -48,7 +48,10 @@ export function listen(onText: (finalText: string, interim: string) => void, onE
 export function voiceError(err?: string): string | undefined {
   if (!err) return
   if (err === 'permissao') return '🎤 Libere o microfone para o Kairotec (ícone de cadeado na barra de endereço ou nas configurações do app).'
-  if (err === 'offline') return '📡 O ditado do PC precisa de internet. Sem rede, use o Win+H do Windows ou o 🎤 do teclado do celular.'
+  // no app do PC (.exe) o ditado do navegador não existe; o do próprio Windows funciona em qualquer campo
+  if (err === 'offline') return typeof window !== 'undefined' && window.kairotecDesktop
+    ? '🎤 No app do PC, use o ditado do Windows: clique no campo e aperte Win+H. Funciona aqui e em qualquer app.'
+    : '📡 O ditado do navegador precisa de internet. Use o Win+H do Windows ou o 🎤 do teclado do celular.'
   if (err === 'sem-suporte') return 'Este navegador não tem ditado. Use o Chrome ou o Edge, ou o 🎤 do teclado do celular.'
   if (err === 'audio-capture') return '🎤 Nenhum microfone encontrado.'
   return 'O ditado parou — toque de novo.'

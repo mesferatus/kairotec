@@ -5,7 +5,7 @@
 // - Lê a agenda do Outlook instalado (sem senha, pelo próprio Windows)
 // - Busca APIs sem o bloqueio de navegador (Notion, links .ics) — só HTTPS
 // - Atualiza sozinho pelos Releases do GitHub
-const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage } = require('electron')
+const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage, dialog } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
@@ -70,6 +70,7 @@ app.whenReady().then(() => {
   globalShortcut.register('Control+Alt+M', toggleMini)
   setupUpdates()
   setTimeout(checarManha, 4000); setInterval(checarManha, 5 * 60 * 1000)
+  setTimeout(sincWidgets, 2500)
 })
 app.on('before-quit', () => { quitting = true })
 app.on('will-quit', () => globalShortcut.unregisterAll())
@@ -92,17 +93,17 @@ ipcMain.on('kairotec:toggle-mini', toggleMini)
 let widget = null
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const widgetManha = () => readPrefs().widgetManha !== false
+// fica na área de trabalho: não fica por cima dos outros apps e não rouba o foco; recolhido = só a impressorinha
 function widgetBounds() {
-  const wa = screen.getPrimaryDisplay().workArea, w = 360, h = Math.min(wa.height - 16, 860)
+  const wa = screen.getPrimaryDisplay().workArea, w = 360, h = readPrefs().widgetRecolhido ? 150 : Math.min(wa.height - 16, 860)
   return { width: w, height: h, x: wa.x + wa.width - w - 8, y: wa.y + 8 }
 }
 function createWidget(imprimir) {
   widget = new BrowserWindow({
     ...widgetBounds(), frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
-    fullscreenable: false, skipTaskbar: true, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
+    fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: false, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
   })
-  widget.setAlwaysOnTop(!!readPrefs().widgetFixo, 'floating')
   widget.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
   widget.webContents.on('will-navigate', e => e.preventDefault())
   widget.once('ready-to-show', () => { widget?.showInactive(); setupTray() })
@@ -122,12 +123,68 @@ function checarManha() {
 }
 ipcMain.handle('kairotec:widget', (_e, p = {}) => {
   if ('manha' in p) writePrefs({ widgetManha: !!p.manha })
-  if ('fixo' in p) { writePrefs({ widgetFixo: !!p.fixo }); widget?.setAlwaysOnTop(!!p.fixo, 'floating') }
+  if ('recolher' in p) { writePrefs({ widgetRecolhido: !!p.recolher }); widget?.setBounds(widgetBounds()) }
   if (p.mostrar) mostrarWidget(true)
   if (p.esconder) esconderWidget()
   if (p.abrir) show()
   setupTray()
-  return { manha: widgetManha(), visivel: !!widget }
+  return { manha: widgetManha(), visivel: !!widget, recolhido: !!readPrefs().widgetRecolhido }
+})
+
+// ---------- widgets da área de trabalho (tela Widgets do app): relógio, fotos, agenda, frase, contagem ----------
+const wjs = new Map()
+const listaWidgets = () => readPrefs().widgets ?? []
+function boundsWidget(c, n) {
+  const pos = (readPrefs().widgetPos ?? {})[c.id]
+  if (pos && boundsOk(pos)) return pos
+  const wa = screen.getPrimaryDisplay().workArea, t = { relogio: [420, 200], fotos: [340, 260], agenda: [300, 320], frase: [360, 150], contagem: [260, 170] }[c.tipo] ?? [300, 200]
+  return { width: t[0], height: t[1], x: wa.x + 40 + (n % 4) * 40, y: wa.y + 40 + n * 60 }
+}
+function abrirWj(c, n) {
+  if (wjs.has(c.id)) { wjs.get(c.id).webContents.send('kairotec:widget-cfg', c); return }
+  const w = new BrowserWindow({
+    ...boundsWidget(c, n), frame: false, transparent: true, resizable: true, minimizable: false, maximizable: false, fullscreenable: false,
+    skipTaskbar: true, focusable: false, alwaysOnTop: false, hasShadow: false, show: false, minWidth: 140, minHeight: 90, title: 'Kairotec · widget',
+    icon: ICON, backgroundColor: '#00000000', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
+  })
+  const salvar = () => { if (!w.isDestroyed()) writePrefs({ widgetPos: { ...(readPrefs().widgetPos ?? {}), [c.id]: w.getBounds() } }) }
+  w.on('moved', salvar); w.on('resized', salvar)
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  w.webContents.on('will-navigate', e => e.preventDefault())
+  w.once('ready-to-show', () => w.showInactive())
+  w.on('closed', () => wjs.delete(c.id))
+  w.loadURL(`app://kairotec/?widget=${encodeURIComponent(c.id)}`)
+  wjs.set(c.id, w)
+}
+function sincWidgets() {
+  const ativos = listaWidgets().filter(c => c && c.ativo && typeof c.id === 'string')
+  ativos.forEach((c, i) => abrirWj(c, i))
+  for (const [id, w] of wjs) if (!ativos.some(c => c.id === id)) w.close()
+}
+ipcMain.handle('kairotec:widgets-sync', (_e, lista) => { if (Array.isArray(lista)) { writePrefs({ widgets: lista.slice(0, 20) }); sincWidgets() } })
+ipcMain.handle('kairotec:widget-cfg', (_e, id) => listaWidgets().find(c => c.id === id) ?? null)
+ipcMain.on('kairotec:widget-fechar', (_e, id) => {
+  writePrefs({ widgets: listaWidgets().map(c => c.id === id ? { ...c, ativo: false } : c) }); sincWidgets()
+  win?.webContents.send('kairotec:widget-off', id)
+})
+// fotos: só lê imagens da pasta que você escolheu na janela do Windows (nada de caminho vindo da página)
+const IMG = /\.(jpe?g|png|webp|gif|bmp)$/i, MIME = { jpg: 'jpeg', jpeg: 'jpeg', png: 'png', webp: 'webp', gif: 'gif', bmp: 'bmp' }
+const fotosDe = id => { const dir = (readPrefs().fotosPasta ?? {})[id]; if (!dir) return []; try { return fs.readdirSync(dir).filter(f => IMG.test(f)).sort().map(f => path.join(dir, f)) } catch { return [] } }
+ipcMain.handle('kairotec:fotos-pasta', async (_e, id) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Escolha a pasta de fotos', properties: ['openDirectory'] })
+  if (r.canceled || !r.filePaths[0]) return null
+  writePrefs({ fotosPasta: { ...(readPrefs().fotosPasta ?? {}), [id]: r.filePaths[0] } })
+  wjs.get(id)?.webContents.send('kairotec:widget-cfg', listaWidgets().find(c => c.id === id))
+  return { pasta: r.filePaths[0], total: fotosDe(id).length }
+})
+ipcMain.handle('kairotec:foto', (_e, id, i) => {
+  const fotos = fotosDe(id); if (!fotos.length) return null
+  const f = fotos[Math.abs(Number(i) || 0) % fotos.length]
+  try {
+    if (fs.statSync(f).size > 15 * 1024 * 1024) return null
+    const ext = path.extname(f).slice(1).toLowerCase()
+    return { url: `data:image/${MIME[ext] ?? 'jpeg'};base64,${fs.readFileSync(f).toString('base64')}`, total: fotos.length }
+  } catch { return null }
 })
 
 function setupTray() {
@@ -185,6 +242,7 @@ ipcMain.handle('kairotec:prefs', (_e, p) => {
 // Agenda do Outlook (Outlook clássico instalado). Lê de 7 dias atrás até 90 dias à frente, incluindo séries.
 const PS_OUTLOOK = `
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 try { $ol = [Runtime.InteropServices.Marshal]::GetActiveObject('Outlook.Application') } catch { $ol = New-Object -ComObject Outlook.Application }
 $cal = $ol.GetNamespace('MAPI').GetDefaultFolder(9)
@@ -198,15 +256,24 @@ foreach ($i in $items.Restrict($f)) {
 }
 ConvertTo-Json -InputObject @($out) -Compress -Depth 3
 `
+// stderr do PowerShell vem em CLIXML (com mensagens de progresso): fica só com o texto dos erros
+function limparPs(t) {
+  if (!/CLIXML|<Objs/.test(t)) return t.trim()
+  const erros = [...t.matchAll(/<S S="Error">([\s\S]*?)<\/S>/g)].map(m => m[1])
+  return erros.join('').replace(/_x000D__x000A_/g, ' ').replace(/_x([0-9A-F]{4})_/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+}
 ipcMain.handle('kairotec:outlook', () => new Promise(resolve => {
   if (process.platform !== 'win32') return resolve({ ok: false, error: 'Disponível só no Windows com o Outlook instalado.' })
   const enc = Buffer.from(PS_OUTLOOK, 'utf16le').toString('base64')
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { timeout: 90000, maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
+    const out = String(stdout || '').trim()
+    // às vezes o PowerShell sai com erro só por causa do aviso "Preparing modules for first use" — se veio a lista, vale
+    if (out.startsWith('[')) { try { return resolve({ ok: true, items: JSON.parse(out) }) } catch { /* segue para o erro */ } }
     if (err) {
-      const msg = String(stderr || err.message)
-      return resolve({ ok: false, error: /80040154|ComObject|Outlook\.Application/i.test(msg) ? 'Não encontrei o Outlook clássico neste computador. (O "novo Outlook" não permite leitura direta — use a assinatura de link .ics.)' : msg.slice(0, 300) })
+      const msg = limparPs(String(stderr || '')) || err.message
+      return resolve({ ok: false, error: /80040154|80080005|ComObject|Outlook\.Application|classe n[aã]o registrada|class not registered/i.test(msg) ? 'Não encontrei o Outlook clássico aberto neste computador. Abra o Outlook e tente de novo. (O "novo Outlook" não permite leitura direta — use a assinatura de link .ics.)' : msg.slice(0, 300) })
     }
-    try { resolve({ ok: true, items: JSON.parse(stdout.trim() || '[]') }) } catch { resolve({ ok: false, error: 'Resposta inesperada do Outlook.' }) }
+    try { resolve({ ok: true, items: JSON.parse(out || '[]') }) } catch { resolve({ ok: false, error: 'Resposta inesperada do Outlook.' }) }
   })
 }))
 

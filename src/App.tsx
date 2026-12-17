@@ -42,6 +42,7 @@ import Assistant from './views/Assistant'
 import Ideas from './views/Ideas'
 import Wellbeing from './views/Wellbeing'
 import Settings from './views/Settings'
+import Widgets from './views/Widgets'
 
 const NAV = [
   { id: 'inicio', l: 'Início', i: 'home', k: '1', C: Dashboard, mob: true },
@@ -53,6 +54,7 @@ const NAV = [
   { id: 'bemestar', l: 'Bem-estar', i: 'heart', k: '0', C: Wellbeing, mob: false },
   { id: 'insights', l: 'Insights', i: 'chart', k: '7', C: Insights, mob: false },
   { id: 'rotinas', l: 'Rotinas', i: 'bolt', k: '8', C: Routines, mob: false },
+  { id: 'widgets', l: 'Widgets', i: 'grid', k: '', C: Widgets, mob: false },
   { id: 'ajustes', l: 'Ajustes', i: 'gear', k: '9', C: Settings, mob: false },
 ]
 const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario', agenda: 'calendario' }
@@ -146,6 +148,13 @@ function Shell() {
     const desk = window.kairotecDesktop; if (!desk) return
     requestAnimationFrame(() => { const cs = getComputedStyle(document.documentElement); desk.prefs({ bg: cs.getPropertyValue('--panel').trim(), fg: cs.getPropertyValue('--text').trim() }) })
   }, [data.settings.theme])
+  // widgets da área de trabalho: o processo do PC abre/fecha as janelinhas conforme a tela Widgets
+  const widgetsRef = useRef(data.settings.widgets); widgetsRef.current = data.settings.widgets
+  useEffect(() => { void window.kairotecDesktop?.widgetsSync?.(data.settings.widgets ?? []) }, [data.settings.widgets])
+  useEffect(() => {
+    window.kairotecDesktop?.onWidgetOff?.(id => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ativo: false } : w) }))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => {
     const h = () => toast('Nova versão do Kairotec ✨', { label: 'Atualizar', run: () => location.reload() })
     window.kairotecDesktop?.onUpdateError?.(m => logErro('atualização do app', m))
@@ -414,7 +423,7 @@ function Shell() {
       {NAV.map((n, i) => <Fragment key={n.id}>{i === 2 && <motion.button className="nav-plus" whileTap={{ scale: .88, rotate: 90 }} aria-label="Criar" onClick={create}><Icon n="plus" s={24} /></motion.button>}{i === 4 && <div className="side-sec">Ferramentas</div>}<motion.button whileTap={{ scale: .94 }} key={n.id} className={`nav ${view === n.id ? 'on' : ''} ${n.mob ? '' : 'more'}`} onClick={() => setView(n.id)} aria-label={n.l}>
         {view === n.id && <motion.div layoutId="navpill" className="nav-pill" transition={spring} />}
         <span className="ico"><Icon n={n.i} s={18} /></span><span className="lbl">{n.l}</span>
-        {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : <kbd>Alt {n.k}</kbd>}
+        {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
       </motion.button></Fragment>)}
       <div className="side-sec">Projetos</div>
       {data.projects.map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}
@@ -444,6 +453,7 @@ const MORE = [
   { id: 'assistente', l: 'Kai', d: 'Sua assistente que aprende', icon: 'spark', bg: 'linear-gradient(135deg, #c9a7ff, #8a5cf6)' },
   { id: 'insights', l: 'Insights', d: 'Seu BI pessoal', icon: 'chart', bg: 'linear-gradient(135deg, #8fb8ff, #4f7fe8)' },
   { id: 'rotinas', l: 'Rotinas', d: 'Hábitos e recorrências', icon: 'bolt', bg: 'linear-gradient(135deg, #ffc27a, #f0884a)' },
+  { id: 'widgets', l: 'Widgets', d: 'Monte a tela do PC', icon: 'grid', bg: 'linear-gradient(135deg, #9ee6d9, #3fb6a8)' },
   { id: 'ajustes', l: 'Ajustes', d: 'Tema, conexões, dados', icon: 'gear', bg: 'linear-gradient(135deg, #b9b2ad, #7d726c)' },
 ] as const
 
