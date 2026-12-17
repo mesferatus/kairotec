@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
 import { Btn, Icon, Empty, spring, Modal } from '../components/ui'
@@ -68,6 +68,16 @@ export default function Notes() {
   const [listOpen, setListOpen] = useState(true)
   const [picker, setPicker] = useState<'icon' | 'cover' | 'tpl' | 'menu' | 'move' | 'hist' | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
+  // como no AppFlowy: o painel de páginas recolhe (« / Ctrl+\\) e cada seção abre e fecha; fica lembrado neste aparelho
+  const [painel, setPainel] = useState(() => localStorage.getItem('kairotec:notas-painel') !== '0')
+  const [fechadas, setFechadas] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('kairotec:notas-secoes') ?? '[]') } catch { return [] } })
+  const togglePainel = () => setPainel(v => { localStorage.setItem('kairotec:notas-painel', v ? '0' : '1'); return !v })
+  const toggleSec = (k: string) => setFechadas(f => { const n = f.includes(k) ? f.filter(x => x !== k) : [...f, k]; localStorage.setItem('kairotec:notas-secoes', JSON.stringify(n)); return n })
+  const aberta = (k: string) => !fechadas.includes(k)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); togglePainel() } }
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
+  }, [])
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const ed = useRef<any>(null)
   const [kaiMenu, setKaiMenu] = useState(false)
@@ -212,7 +222,11 @@ export default function Notes() {
 
   const mapModal = <Modal open={mapa} onClose={() => setMapa(false)} title="🕸 Mapa das páginas"><PageMap notes={data.notes} current={sel} open={id => { setMapa(false); open(id) }} />
     <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Linha cheia = link [[ ]] · tracejada = subpágina · bolinha maior = mais ligações</div></Modal>
-  return <motion.div className={`notes ${listOpen ? 'show-list' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+  const Sec = ({ k, t, extra }: { k: string; t: string; extra?: ReactNode }) => <div className="side-sec nsec">
+    <button className="nsec-b" onClick={() => toggleSec(k)} aria-expanded={aberta(k)}><motion.span animate={{ rotate: aberta(k) ? 90 : 0 }} style={{ display: 'inline-block' }}>▸</motion.span> {t}</button>{extra}</div>
+  const recolherTudo = () => data.notes.filter(n => n.expanded).forEach(n => upsertNote({ id: n.id, expanded: false }))
+
+  return <motion.div className={`notes ${listOpen ? 'show-list' : ''} ${painel ? '' : 'painel-fechado'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     {mapModal}
     <aside className="nlist">
       <div className="row" style={{ marginBottom: 12 }}>
@@ -220,13 +234,14 @@ export default function Notes() {
         <Btn variant="icon ghost" onClick={() => setMapa(true)} aria-label="Mapa das páginas" title="🕸 Mapa de como as páginas se ligam">🕸</Btn>
         <Btn variant="icon ghost" onClick={() => pdfIn.current?.click()} aria-label="Ler PDF" title="📄 Ler PDF ou foto com a Kai">📄</Btn>
         <Btn variant="icon primary desk-only" onClick={() => create()} aria-label="Nova página"><Icon n="plus" /></Btn>
+        <Btn variant="icon ghost desk-only" onClick={togglePainel} aria-label="Recolher o painel de páginas" title="Recolher o painel (Ctrl+\\)">«</Btn>
         <input ref={pdfIn} type="file" accept="application/pdf,.pdf,image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readPdf(f) }} />
       </div>
       {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
-        {favs.length > 0 && <><div className="side-sec">Favoritos</div>{favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
-        {recent.length > 0 && <><div className="side-sec">Recentes</div>{recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
-        <div className="side-sec">Páginas</div>
-        <Tree depth={0} />
+        {favs.length > 0 && <><Sec k="fav" t="Favoritos" />{aberta('fav') && favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
+        {recent.length > 0 && <><Sec k="rec" t="Recentes" />{aberta('rec') && recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
+        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
+        {aberta('pag') && <Tree depth={0} />}
         <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon">✨</span><span className="tt">Começar de um modelo</span></button>
         <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon">▦</span><span className="tt">Novo banco de dados</span></button>
         <button className="titem ghost" onClick={() => setTrashOpen(o => !o)}><span className="tcaret" /><span className="ticon">🗑</span><span className="tt">Lixeira {trash.length ? `(${trash.length})` : ''}</span></button>
@@ -240,6 +255,7 @@ export default function Notes() {
     </aside>
 
     <div className="neditor">
+      {!painel && <button className="npainel-abrir desk-only" onClick={togglePainel} aria-label="Mostrar o painel de páginas" title="Mostrar o painel de páginas (Ctrl+\\)">»</button>}
       <AnimatePresence>{picker === 'tpl' && <motion.div className="tpl-grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Modelos</h2><Btn variant="ghost icon" onClick={() => { setPicker(null); if (!note) setListOpen(true) }} aria-label="Fechar"><Icon n="x" /></Btn></div>
         <div className="tpls">{(data.settings.modelosNota ?? []).map(t => <div key={t.id} className="tpl tpl-meu">
