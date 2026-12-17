@@ -37,6 +37,7 @@ export default function Insights() {
       </div>
 
       <Card title="Ritmo semanal" sub="entregas · horas de foco · atrasos" delay={.1}>
+        {!r.weeks.some(w => w.done || w.hours || w.late) && <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Nada no período ainda: conclua entregas ou use ▶ Foco e as barras aparecem aqui.</div>}
         <div className="ins-weeks">{r.weeks.map((w, i) => <div key={i} className="ins-w" title={`${w.done} entregas · ${w.hours}h · ${w.late} com atraso`}>
           <div className="ins-bars">
             <motion.i style={{ background: 'var(--accent)' }} initial={{ height: 0 }} animate={{ height: `${(w.done / maxW) * 100}%` }} transition={{ delay: i * .03, type: 'spring', stiffness: 180, damping: 22 }} />

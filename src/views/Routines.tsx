@@ -22,7 +22,7 @@ export default function Routines() {
   const setAg = (id: string, p: Partial<RotinaAgenda>) => store.setSettings({ rotinas: { ...data.settings.rotinas, [id]: { ...ag(id), ...p } } })
 
   return <Page>
-    <div className="head"><div><h1>Rotinas</h1><p>Assistentes que rodam localmente sobre seus dados — analisam, sugerem e só aplicam quando você confirma. Agende para rodarem sozinhas: o resultado chega como aviso.</p></div></div>
+    <div className="head"><div><h1>Rotinas</h1><p>Atalhos prontos que olham suas tarefas e agenda e te dão uma resposta em 1 clique. Aperte <b>Rodar</b> para ver o resultado aqui; nada muda sem você confirmar. Marque <b>Rodar sozinha</b> para receber o resultado como aviso no dia e hora que escolher (ex.: relatório toda sexta às 17h).</p></div></div>
     <div className="routines">
       {routines.map((r, i) => <Card key={r.id} delay={i * .05}>
         <div className="agent" style={{ padding: 0 }}>
