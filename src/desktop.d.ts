@@ -9,7 +9,11 @@ interface Window {
     onGo?: (cb: (v: string) => void) => void
     onMini?: (cb: (m: boolean) => void) => void
     toggleMini?: () => void
-    prefs: (p?: Record<string, unknown>) => Promise<{ startup?: boolean; tray?: boolean; version?: string }>
+    /** widget do recibo no canto da tela: imprimir de novo (vindo do app) */
+    onWidgetPrint?: (cb: () => void) => void
+    /** widget: mostrar/esconder/fixar por cima, ligar/desligar "toda manhã", abrir o app */
+    widget?: (p: { mostrar?: boolean; esconder?: boolean; fixo?: boolean; manha?: boolean; abrir?: boolean }) => Promise<{ manha: boolean; visivel: boolean }>
+    prefs: (p?: Record<string, unknown>) => Promise<{ startup?: boolean; tray?: boolean; version?: string; widgetManha?: boolean }>
     outlook: () => Promise<{ ok: boolean; items?: import('./lib/outlook').OutlookItem[]; error?: string }>
     backup: (json: string) => Promise<{ ok: boolean; dir?: string; error?: string }>
     backupDir: () => Promise<string>

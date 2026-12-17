@@ -27,7 +27,7 @@ export function Connections() {
   const [gIcs, setGIcs] = useState(s.googleIcs ?? '')
   const [notionToken, setNotionToken] = useState('')
   const [prog, setProg] = useState(0)
-  const [prefs, setPrefs] = useState<{ startup?: boolean; tray?: boolean; version?: string }>({})
+  const [prefs, setPrefs] = useState<{ startup?: boolean; tray?: boolean; version?: string; widgetManha?: boolean }>({})
   useEffect(() => { window.kairotecDesktop?.prefs().then(setPrefs) }, [])
 
   const run = async (k: string, fn: () => Promise<void>) => { setBusy(k); try { await fn() } catch (e) { toast((e as Error).message) } finally { setBusy(null) } }
@@ -106,6 +106,9 @@ export function Connections() {
         <div style={{ flex: 1 }}><b>Abrir junto com o Windows</b><div className="muted" style={{ fontSize: 12 }}>Inicia minimizado na bandeja, perto do relógio.</div></div></label>
       <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={prefs.tray !== false} onChange={async e => setPrefs(await window.kairotecDesktop!.prefs({ tray: e.target.checked }))} />
         <div style={{ flex: 1 }}><b>Fechar = esconder na bandeja</b><div className="muted" style={{ fontSize: 12 }}>O app continua rodando para lembretes e sincronização. Para sair: botão direito no ícone → Sair.</div></div></label>
+      {window.kairotecDesktop?.widget && <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={prefs.widgetManha !== false} onChange={async e => { await window.kairotecDesktop!.widget!({ manha: e.target.checked }); setPrefs(await window.kairotecDesktop!.prefs()) }} />
+        <div style={{ flex: 1 }}><b>Recibo do dia no canto da tela, toda manhã</b><div className="muted" style={{ fontSize: 12 }}>A impressorinha aparece fixa no canto direito na primeira vez que o PC liga depois das 6h. O ✕ esconde até o dia seguinte; o 📌 deixa por cima das janelas.</div></div>
+        <Btn variant="sm" onClick={e => { e.preventDefault(); void window.kairotecDesktop!.widget!({ mostrar: true }) }}>Mostrar agora</Btn></label>}
       <div className="list-row"><Icon n="bolt" /><div style={{ flex: 1 }}><b>Atalho de qualquer lugar: Ctrl + Alt + K</b><div className="muted" style={{ fontSize: 12 }}>Abre a criação rápida mesmo com o app minimizado.</div></div></div>
     </Card>}
   </>

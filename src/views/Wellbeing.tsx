@@ -74,7 +74,7 @@ export default function Wellbeing() {
       </Card>
 
       <Card title="Hábitos" sub={habitos.length ? `${habitos.filter(h => h.days.includes(t)).length}/${habitos.length} hoje` : ''}>
-        {!habitos.length && <div className="wb-empty"><KaiFace size={44} mood="happy" /><span className="muted">Escolha um hábito para começar — a Kai comemora cada sequência 🔥</span></div>}
+        {!habitos.length && <div className="wb-empty"><span className="muted">Escolha um hábito para começar — a Kai comemora cada sequência 🔥</span></div>}
         <div className="wb-habits">{habitos.map(h => { const s = streak(h.days), done = h.days.includes(t)
           return <motion.div key={h.id} layout className={`wb-h ${done ? 'done' : ''}`}>
             <motion.button className="wb-check" whileTap={{ scale: .8 }} onClick={() => toggle(h.id, t)} aria-label={done ? 'Desmarcar' : 'Feito hoje'}>{done ? '✓' : h.icon}</motion.button>

@@ -68,7 +68,7 @@ Ctrl+K abre a busca · N cria tarefa · Alt+1…6 troca de aba
 }
 
 /** dados gravados → Data (completa campos novos com o padrão e troca temas que não existem mais) */
-function fromJson(raw: string): Data {
+export function fromJson(raw: string): Data {
   const d = { ...seed(), ...JSON.parse(raw) }
   if (['grafite', 'papel', 'floresta', 'noite', 'areia'].includes(d.settings.theme)) d.settings = { ...d.settings, theme: 'cafe' }
   return d

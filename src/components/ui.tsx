@@ -1,6 +1,5 @@
 import { AnimatePresence, animate, motion, type HTMLMotionProps } from 'framer-motion'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { KaiFace } from './Kai'
 import { play } from '../lib/sound'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 32, mass: .7 } as const
@@ -63,7 +62,7 @@ export const Page = ({ children, wide }: { children: ReactNode; wide?: boolean }
 /** Estado vazio: ícone em círculo, frase curta e (opcional) uma ação. */
 export function Empty({ icon, text, action, onAction }: { icon: string; text: string; action?: string; onAction?: () => void }) {
   return <motion.div className="empty" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .3 }}>
-    <motion.span className="empty-kai" initial={{ scale: .6, y: 6 }} animate={{ scale: 1, y: 0 }} transition={spring} data-icon={icon}><KaiFace size={54} mood={action ? 'idle' : 'sleep'} /></motion.span>
+    <motion.span className="circ" initial={{ scale: .6, y: 6 }} animate={{ scale: 1, y: 0 }} transition={spring}><Icon n={icon} s={22} /></motion.span>
     <span>{text}</span>
     {action && <motion.button whileTap={{ scale: .95 }} className="btn sm soft" onClick={onAction}><Icon n="plus" s={14} /> {action}</motion.button>}
   </motion.div>

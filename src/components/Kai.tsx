@@ -210,6 +210,9 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   const [dozing, setDozing] = useState(false)
   const [angle, setAngle] = useState(0)
   const dragged = useRef(false), busy = useRef(false), lastMove = useRef(Date.now())
+  // estado atual sem "closure" velha + geração do arraste: um arraste novo cancela a volta anterior (evita a Kai travar)
+  const stateRef = useRef(state); stateRef.current = state
+  const gen = useRef(0), smoke = useRef<ReturnType<typeof setInterval>>()
   const mood: Mood = state === 'drag' ? 'wow' : state === 'land' || act === 'cheer' || act === 'loop' || act === 'heart' ? 'happy' : state === 'fly' ? 'wow' : dozing ? 'sleep' : forced ?? 'idle'
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const form = useKaiForm()
@@ -227,7 +230,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   }
 
   const doAct = async (a: KaiAct) => {
-    if (busy.current || state !== 'idle') return
+    if (busy.current || stateRef.current !== 'idle') return
     busy.current = true; setDozing(false); lastMove.current = Date.now(); setAct(a)
     try {
       if (a === 'hop') await ctrl.start({ y: [0, -14, 0, -5, 0], scaleY: [1, 1.08, .9, 1.04, 1], transition: { duration: .7 } })
@@ -284,25 +287,31 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   })  
 
   const comeBack = async (pos: { x: number; y: number }) => {
+    const g = gen.current, vivo = () => gen.current === g
     // vira o "nariz" para casa: o foguete fica do lado oposto
     const a = Math.atan2(-pos.x, pos.y), deg = a * 180 / Math.PI
     setAngle(a); setState('fly'); setAct('fly'); play('whoosh')
     const dist = Math.hypot(pos.x, pos.y)
-    await ctrl.start({ rotate: Math.max(-70, Math.min(70, -deg * .5)), y: pos.y + 6, transition: { duration: .18 } }) // agacha e mira
-    const tick = setInterval(() => emit('smoke', 1, 12), 45)
-    await ctrl.start({ x: 0, y: 0, transition: { type: 'spring', stiffness: dist > 400 ? 110 : 160, damping: 15, mass: .9 } })
-    clearInterval(tick); emit('star', 6, 34)
-    setState('land'); setAct(undefined); navigator.vibrate?.(10); play('boing')
-    await ctrl.start({ rotate: 0, scaleY: [1, .78, 1.1, 1], scaleX: [1, 1.18, .95, 1], transition: { duration: .5 } })
-    setState('idle')
+    try {
+      await ctrl.start({ rotate: Math.max(-70, Math.min(70, -deg * .5)), transition: { duration: .15 } }) // mira
+      if (!vivo()) return
+      smoke.current = setInterval(() => emit('smoke', 1, 12), 60)
+      await ctrl.start({ x: 0, y: 0, transition: { type: 'spring', stiffness: dist > 400 ? 120 : 170, damping: 16, mass: .9 } })
+      clearInterval(smoke.current); if (!vivo()) return
+      emit('star', 6, 34); setState('land'); setAct(undefined); navigator.vibrate?.(10); play('boing')
+      await ctrl.start({ rotate: 0, scaleY: [1, .78, 1.1, 1], scaleX: [1, 1.18, .95, 1], transition: { duration: .45 } })
+    } finally {
+      clearInterval(smoke.current)
+      if (vivo()) { ctrl.set({ x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1 }); setAct(undefined); setState('idle') }
+    }
   }
   const press = useRef<ReturnType<typeof setTimeout>>()
 
   return <><motion.button ref={ref} className={`kai-buddy ${state}`} aria-label={label} title={label}
-    drag dragMomentum={false} animate={ctrl} whileHover={state === 'idle' ? { y: -3, rotate: -4 } : undefined} whileTap={{ scale: .9 }}
+    drag dragMomentum={false} animate={ctrl} whileTap={{ scale: .9 }}
     onPointerDown={() => { press.current = setTimeout(() => { dragged.current = true; doAct('heart') }, 550) }}
-    onPointerUp={() => clearTimeout(press.current)}
-    onDragStart={() => { clearTimeout(press.current); dragged.current = true; busy.current = false; setAct(undefined); setDozing(false); setState('drag'); navigator.vibrate?.(6); play('whoosh') }}
+    onPointerUp={() => clearTimeout(press.current)} onPointerCancel={() => clearTimeout(press.current)}
+    onDragStart={() => { gen.current++; ctrl.stop(); clearInterval(smoke.current); ctrl.set({ rotate: 0, scaleX: 1, scaleY: 1 }); clearTimeout(press.current); dragged.current = true; busy.current = false; setAct(undefined); setDozing(false); setState('drag'); navigator.vibrate?.(6); play('whoosh') }}
     onDrag={(_, i) => ctrl.set({ rotate: Math.max(-25, Math.min(25, i.velocity.x / 40)) })}
     onDragEnd={(_, i) => { comeBack(i.offset) }}
     onClick={() => { if (dragged.current) { dragged.current = false; return } onTap?.() }}

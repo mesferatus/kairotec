@@ -1,22 +1,27 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/sora'
+import '@fontsource-variable/figtree'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
 import './index.css'
 import App from './App.tsx'
 import { ListViewer } from './components/ListViewer'
 import { ProjectViewer } from './components/ProjectViewer'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { DialogoHost } from './components/Dialogo'
+import { WidgetRecibo } from './components/WidgetRecibo'
 import { capturarErros } from './lib/diag'
 
 // PWA: guarda o convite de instalação (Edge/Chrome) para o botão "Instalar no computador"
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
 capturarErros()
 
-const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto')
+const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), widget = qs.get('widget') === '1' && !!window.kairotecDesktop
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
+    <ErrorBoundary>{widget ? <WidgetRecibo /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 )
 

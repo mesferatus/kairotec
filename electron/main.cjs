@@ -69,6 +69,7 @@ app.whenReady().then(() => {
   globalShortcut.register('Control+Alt+J', () => { show(); win.webContents.send('kairotec:go', 'assistente') })
   globalShortcut.register('Control+Alt+M', toggleMini)
   setupUpdates()
+  setTimeout(checarManha, 4000); setInterval(checarManha, 5 * 60 * 1000)
 })
 app.on('before-quit', () => { quitting = true })
 app.on('will-quit', () => globalShortcut.unregisterAll())
@@ -87,18 +88,61 @@ function toggleMini() {
 }
 ipcMain.on('kairotec:toggle-mini', toggleMini)
 
+// ---------- widget do recibo: impressorinha fixa no canto direito da tela, aparece toda manhã ----------
+let widget = null
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const widgetManha = () => readPrefs().widgetManha !== false
+function widgetBounds() {
+  const wa = screen.getPrimaryDisplay().workArea, w = 360, h = Math.min(wa.height - 16, 860)
+  return { width: w, height: h, x: wa.x + wa.width - w - 8, y: wa.y + 8 }
+}
+function createWidget(imprimir) {
+  widget = new BrowserWindow({
+    ...widgetBounds(), frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
+    fullscreenable: false, skipTaskbar: true, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
+  })
+  widget.setAlwaysOnTop(!!readPrefs().widgetFixo, 'floating')
+  widget.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
+  widget.webContents.on('will-navigate', e => e.preventDefault())
+  widget.once('ready-to-show', () => { widget?.showInactive(); setupTray() })
+  widget.on('closed', () => { widget = null; if (!quitting && tray) setupTray() })
+  widget.loadURL(`app://kairotec/?widget=1${imprimir ? '&imprimir=1' : ''}`)
+}
+function mostrarWidget(imprimir = false) {
+  if (widget) { widget.setBounds(widgetBounds()); widget.showInactive(); if (imprimir) widget.webContents.send('kairotec:widget-print'); return }
+  createWidget(imprimir)
+}
+const esconderWidget = () => { if (widget) widget.close() }
+// toda manhã (a partir das 6h), na primeira vez que o PC estiver ligado com o app aberto
+function checarManha() {
+  if (!widgetManha() || new Date().getHours() < 6) return
+  const d = hoje(); if (readPrefs().widgetDia === d) return
+  writePrefs({ widgetDia: d }); mostrarWidget(true)
+}
+ipcMain.handle('kairotec:widget', (_e, p = {}) => {
+  if ('manha' in p) writePrefs({ widgetManha: !!p.manha })
+  if ('fixo' in p) { writePrefs({ widgetFixo: !!p.fixo }); widget?.setAlwaysOnTop(!!p.fixo, 'floating') }
+  if (p.mostrar) mostrarWidget(true)
+  if (p.esconder) esconderWidget()
+  if (p.abrir) show()
+  setupTray()
+  return { manha: widgetManha(), visivel: !!widget }
+})
+
 function setupTray() {
-  tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }))
-  tray.setToolTip('Kairotec')
+  if (!tray) { tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 })); tray.setToolTip('Kairotec'); tray.on('click', show) }
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir Kairotec', click: show },
     { label: 'Nova tarefa… (Ctrl+Alt+K)', click: () => { show(); win.webContents.send('kairotec:quick') } },
     { label: 'Falar com a Kai (Ctrl+Alt+J)', click: () => { show(); win.webContents.send('kairotec:go', 'assistente') } },
     { label: 'Janela flutuante (Ctrl+Alt+M)', click: toggleMini },
     { type: 'separator' },
+    { label: widget ? 'Esconder o recibo do canto' : 'Recibo do dia no canto da tela', click: () => { if (widget) esconderWidget(); else mostrarWidget(true) } },
+    { label: 'Recibo toda manhã', type: 'checkbox', checked: widgetManha(), click: i => { writePrefs({ widgetManha: i.checked }); if (!i.checked) esconderWidget() } },
+    { type: 'separator' },
     { label: 'Sair', click: () => { quitting = true; app.quit() } },
   ]))
-  tray.on('click', show)
 }
 
 // ---------- integrações chamadas pela interface ----------
