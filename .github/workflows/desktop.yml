@@ -30,8 +30,27 @@ jobs:
       - run: npx vite build
         env:
           VITE_WEB_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-      - name: Gerar instalador (e publicar, fora de PR)
+      # O electron-builder 26 envia os arquivos em paralelo e cada envio tenta criar o Release:
+      # o segundo levava 422 e o Release ficava sem o .exe e sem o latest.yml (o app instalado
+      # não achava a versão nova). Agora ele só gera, e o envio é feito de uma vez pelo gh.
+      - name: Gerar instalador
         shell: bash
-        run: npx electron-builder --win --publish ${{ github.event_name == 'pull_request' && 'never' || 'always' }} -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }}
+        run: npx electron-builder --win --publish never -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }}
+      - name: Conferir arquivos da atualização
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          ls -la release
+          test -f "release/Kairotec-Setup-$V.exe"
+          test -f "release/Kairotec-Setup-$V.exe.blockmap"
+          grep -q "version: $V" release/latest.yml
+      - name: Publicar no Release
+        if: github.event_name != 'pull_request'
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release create "v$V" --repo "${{ github.repository }}" --title "$V" --latest \
+            --notes "Kairotec para Windows $V. Instale uma vez; depois o app se atualiza sozinho." \
+            "release/Kairotec-Setup-$V.exe" "release/Kairotec-Setup-$V.exe.blockmap" release/latest.yml

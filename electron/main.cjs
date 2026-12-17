@@ -184,6 +184,8 @@ function setupUpdates() {
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.on('update-downloaded', info => win?.webContents.send('kairotec:update-ready', info.version))
+  // falha ao procurar/baixar: vai para Ajustes → Diagnóstico (antes era engolida em silêncio)
+  autoUpdater.on('error', e => win?.webContents.send('kairotec:update-error', String((e && e.message) || e).slice(0, 500)))
   ipcMain.on('kairotec:restart', () => { quitting = true; autoUpdater.quitAndInstall() })
   const check = () => autoUpdater.checkForUpdates().catch(() => { /* offline */ })
   check(); setInterval(check, 30 * 60 * 1000)
