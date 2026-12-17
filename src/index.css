@@ -1694,3 +1694,58 @@ html.widget, html.widget body, html.widget #root { background: transparent !impo
 .wd-prev { align-items: center; max-height: 340px; }
 .wd-prev .wv.previa { min-height: 0; }
 .wd-campos label.wd-inline { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; }
+
+/* Kai: conversa no estilo app de mensagens */
+.ai-topo { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--card-2); }
+.ai-topo b { display: block; font-size: 15px; } .ai-topo small { color: var(--muted); font-size: 12px; }
+.ai-chat .ai-msgs { background-color: color-mix(in srgb, var(--bg) 70%, var(--card)); background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; gap: 6px; padding: 16px 18px; }
+.ai-msg { max-width: min(78%, 620px); }
+.ai-msg.assistant { flex-direction: row; align-items: flex-end; align-self: flex-start; }
+.ai-msg.user { flex-direction: column; align-self: flex-end; }
+.ai-msg .ai-bubble { position: relative; padding: 8px 12px; border-radius: 14px; box-shadow: 0 1px 1.5px rgba(0,0,0,.18); border: 0; }
+.ai-msg.assistant .ai-bubble { background: var(--card); border-top-left-radius: 4px; }
+.ai-msg.user .ai-bubble { border-top-right-radius: 4px; border-bottom-right-radius: 14px; }
+.ai-msg.assistant .ai-bubble::before { content: ''; position: absolute; top: 0; left: -7px; border: 7px solid transparent; border-top-color: var(--card); border-right-color: var(--card); border-width: 0 7px 8px 0; }
+.ai-msg.user .ai-bubble::after { content: ''; position: absolute; top: 0; right: -7px; border-style: solid; border-color: var(--accent) transparent transparent var(--accent); border-width: 0 0 8px 7px; }
+.ai-msg.assistant .ai-av { align-self: flex-start; }
+.ai-msg + .ai-msg.user, .ai-msg.user + .ai-msg.assistant { margin-top: 6px; }
+.ai-chat .ai-input { background: var(--card-2); }
+.ai-chat .ai-input input, .ai-chat .ai-input .input { border-radius: 99px; }
+.ai-conf { display: grid; gap: 14px; align-items: start; }
+@media (min-width: 900px) { .ai-conf { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); overflow-y: auto; min-height: 0; flex: 1; align-content: start; } .ai-conf .card-b { overflow: visible; } .ai { grid-template-columns: 1fr 300px; } }
+/* recibo dentro do app: a impressorinha fica parada e só o papel rola (igual ao widget do PC) */
+.rc-over { overflow: hidden !important; align-items: center !important; padding: 16px !important; }
+.rc { max-height: calc(100dvh - 48px) !important; margin: 0; display: flex; flex-direction: column; }
+html.desk .rc { max-height: calc(100dvh - 84px) !important; }
+.rc-paper-wrap { overflow-y: auto !important; flex: 1 1 auto; min-height: 0; scrollbar-width: thin; }
+
+/* rolagem limpa no PC: fundo fixo + rolagem deixava texto borrado/duplicado em algumas placas de vídeo */
+.main { background-attachment: scroll; }
+body { background-attachment: scroll; }
+@media (min-width: 900px) {
+  /* título e filtros da tela ficam parados no topo enquanto o resto rola */
+  .page > .head { position: sticky; top: -26px; z-index: 20; background: var(--bg); margin: -26px -32px 16px; padding: 26px 32px 12px; box-shadow: 0 10px 14px -14px rgba(0,0,0,.6); }
+
+}
+@media (min-width: 900px) { .page { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; } }
+/* Ajustes em abas no PC */
+@media (min-width: 900px) {
+  .aj { display: grid; grid-template-columns: 300px 1fr; gap: 18px; flex: 1; min-height: 0; }
+  .aj .settings-list { max-width: none; margin: 0; overflow-y: auto; padding-bottom: 20px; gap: 10px; align-content: start; }
+  .aj .sec.aba .sec-h { min-height: 0; padding: 10px 14px; gap: 10px; }
+  .aj .sec.aba .sec-h small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .aj .sec.aba.on .sec-h { background: var(--accent-soft); }
+  .aj .sec.aba.on .sec-h b { color: var(--text); }
+  .aj-pane { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 24px; overflow-y: auto; min-height: 0; }
+  .aj-pane .sec-in { padding: 0; }
+  .aj-tit { margin: 0 0 14px; font-size: 20px; }
+}
+/* estilo da página (como no Notion): fonte e texto pequeno */
+.pm-estilo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; }
+.pmenu .pm-f { display: grid !important; place-items: center; gap: 0; padding: 6px 4px !important; border-radius: 10px; text-align: center; }
+.pm-f b { font-size: 20px; line-height: 1.2; } .pm-f small { font-size: 11px; color: var(--muted); }
+.pm-f.on { background: var(--accent-soft) !important; }
+.pm-f-serifa b { font-family: Georgia, 'Times New Roman', serif; } .pm-f-mono b { font-family: var(--f-mono); }
+.nfonte-serifa .bn-editor, .nfonte-serifa .ntitle, .nfonte-serifa .md { font-family: Georgia, 'Times New Roman', serif !important; }
+.nfonte-mono .bn-editor, .nfonte-mono .ntitle, .nfonte-mono .md { font-family: var(--f-mono) !important; }
+.npequeno .bn-editor { font-size: 14px !important; } .npequeno .ntitle { font-size: 26px; }

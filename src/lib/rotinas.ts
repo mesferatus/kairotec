@@ -97,6 +97,72 @@ export function makeRoutines(store: RoutineApi): Routine[] {
         return { text: lines.length ? lines.join('\n\n') : 'Base limpinha ✓' }
       },
     },
+    {
+      id: 'fechamento', icon: '🌙', name: 'Fechamento do dia', desc: 'No fim do expediente: o que você fez hoje, o que ficou e o que puxar para amanhã. Salva como nota de diário.',
+      run: d => {
+        const t = today(), amanha = iso(nextWorkday(new Date()))
+        const feitas = d.tasks.filter(x => x.doneAt === t)
+        const ficou = d.tasks.filter(x => x.status !== 'done' && x.due && x.due <= t)
+        const amanhaT = d.tasks.filter(x => x.status !== 'done' && x.due === amanha)
+        const evAm = eventsOn(d.events, amanha).sort((a, b) => a.start.localeCompare(b.start))
+        const body = [`# Fechamento · ${fmt(t)}`, '', '## ✓ Feito hoje', ...(feitas.length ? feitas.map(x => `- ${x.title}`) : ['- nada marcado como concluído']),
+          '', '## ↻ Ficou para depois', ...(ficou.length ? ficou.map(x => `- ${x.title}${x.due! < t ? ` (era ${fmt(x.due)})` : ''}`) : ['- nada pendente 🎉']),
+          '', `## → Amanhã (${WD[new Date(amanha + 'T12:00').getDay()]} ${fmt(amanha)})`, ...evAm.map(e => `- ${e.start} ${e.title}`), ...amanhaT.map(x => `- [ ] ${x.title}`), ...(!evAm.length && !amanhaT.length ? ['- dia livre por enquanto'] : [])].join('\n')
+        return {
+          text: body,
+          action: { label: ficou.length ? `Salvar nota e passar ${ficou.length} para amanhã` : 'Salvar como nota', run: () => {
+            store.upsertNote({ title: `Fechamento ${fmt(t)}`, folder: 'Diário', body, tags: ['diario'] })
+            ficou.forEach(x => store.upsertTask({ id: x.id, due: amanha }))
+            store.toast(ficou.length ? 'Nota salva e pendências passadas para amanhã' : 'Nota salva em Notas')
+          } },
+        }
+      },
+    },
+    {
+      id: 'reunioes', icon: '🗓', name: 'Preparar reuniões', desc: 'Lista as reuniões de amanhã e cria uma nota de pauta para cada uma, já com as tarefas do projeto ligadas.',
+      run: d => {
+        const amanha = iso(nextWorkday(new Date()))
+        const evs = eventsOn(d.events, amanha).filter(e => !e.title.startsWith('Foco: ')).sort((a, b) => a.start.localeCompare(b.start))
+        if (!evs.length) return { text: `Nenhuma reunião em ${fmt(amanha)}. Dia bom para foco.` }
+        const P = (id?: string) => d.projects.find(p => p.id === id)?.name
+        const pauta = (e: CalEvent) => {
+          const tarefas = d.tasks.filter(x => x.status !== 'done' && e.projectId && x.projectId === e.projectId).slice(0, 6)
+          return [`# Pauta · ${e.title}`, `${fmt(amanha)} · ${e.start}–${e.end}${e.location ? ` · ${e.location}` : ''}${P(e.projectId) ? ` · ${P(e.projectId)}` : ''}`, '', '## Objetivo', '- ', '', '## Pontos', '- ', ...(tarefas.length ? ['', '## Tarefas do projeto', ...tarefas.map(x => `- [ ] ${x.title}${x.due ? ` (${fmt(x.due)})` : ''}`)] : []), '', '## Decisões', '- ', '', '## Próximos passos', '- [ ] '].join('\n')
+        }
+        return {
+          text: evs.map(e => `• ${e.start}–${e.end}  ${e.title}${P(e.projectId) ? ` · ${P(e.projectId)}` : ''}`).join('\n'),
+          action: { label: `Criar ${evs.length} ${evs.length === 1 ? 'pauta' : 'pautas'} em Notas`, run: () => { evs.forEach(e => store.upsertNote({ title: `Pauta: ${e.title} (${fmt(amanha)})`, folder: 'Reuniões', body: pauta(e), tags: ['pauta'] })); store.toast('Pautas criadas em Notas') } },
+        }
+      },
+    },
+    {
+      id: 'prioridades', icon: '🎯', name: 'Prioridades da semana', desc: 'Escolhe as 5 entregas mais importantes da semana (prazo, prioridade e tamanho) e marca como prioridade alta.',
+      run: d => {
+        const fim = iso(addDays(startOfWeek(new Date(), d.settings.weekStart), 7))
+        const peso = (x: Task) => (x.due && x.due < fim ? 0 : 10) + ({ alta: 0, media: 3, baixa: 6 }[x.priority] ?? 3) + (x.due ? 0 : 4) + (x.status === 'doing' ? -2 : 0)
+        const top = d.tasks.filter(x => x.status !== 'done').sort((a, b) => peso(a) - peso(b) || (a.due ?? '9').localeCompare(b.due ?? '9')).slice(0, 5)
+        if (!top.length) return { text: 'Nenhuma tarefa aberta. Semana livre ✿' }
+        const sobe = top.filter(x => x.priority !== 'alta')
+        return {
+          text: top.map((x, i) => `${i + 1}. ${x.title}${x.due ? ` — ${fmt(x.due)}` : ''}${x.priority === 'alta' ? ' 🔥' : ''}`).join('\n'),
+          action: sobe.length ? { label: `Marcar ${sobe.length} como prioridade alta`, run: () => { sobe.forEach(x => store.upsertTask({ id: x.id, priority: 'alta' })); store.toast('Prioridades marcadas 🎯') } } : undefined,
+        }
+      },
+    },
+    {
+      id: 'pausas', icon: '🧘', name: 'Pausas do dia', desc: 'Acha os buracos entre reuniões de hoje e sugere pausas curtas (água, alongar, almoço sem tela).',
+      run: d => {
+        const t = today(), evs = eventsOn(d.events, t).map(e => [toMin(e.start), toMin(e.end)] as const).sort((a, b) => a[0] - b[0])
+        const agora = new Date().getHours() * 60 + new Date().getMinutes()
+        const livres: [number, number][] = []; let c = Math.max(agora, 480)
+        for (const [a, b] of evs) { if (a - c >= 20) livres.push([c, a]); c = Math.max(c, b) }
+        if (1080 - c >= 20) livres.push([c, 1080])
+        const ideias = ['💧 água + levantar', '🙆 alongar 5 min', '🚶 volta rápida', '🍱 almoço sem tela', '👀 descansar os olhos (20-20-20)']
+        const hm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
+        if (!livres.length) return { text: 'Dia corrido: tente 2 min de alongamento entre uma reunião e outra 🙆' }
+        return { text: livres.slice(0, 5).map(([a, b], i) => `• ${hm(a)}–${hm(Math.min(b, a + 15))}  ${ideias[i % ideias.length]}`).join('\n') }
+      },
+    },
   ]
 }
 

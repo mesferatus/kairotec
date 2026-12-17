@@ -29,3 +29,11 @@ export function capturarErros() {
   window.addEventListener('error', e => logErro('janela', e.error ?? e.message))
   window.addEventListener('unhandledrejection', e => logErro('promessa', e.reason))
 }
+
+/** erro de download bloqueado (rede da empresa, sem internet, site bloqueado) → mensagem clara */
+export function erroAmigavel(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e ?? '')
+  if (/huggingface|Forbidden|403|on 'Cache'|Failed to fetch|NetworkError|Load failed|ERR_|blocked/i.test(m))
+    return 'A rede bloqueou o download do modelo de IA (huggingface.co). Na rede da empresa isso é comum: baixe uma vez em outra rede (ele fica salvo no aparelho) ou use "Servidor local (URL)".'
+  return m || 'Erro desconhecido'
+}

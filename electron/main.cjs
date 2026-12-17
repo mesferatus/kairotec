@@ -242,6 +242,7 @@ ipcMain.handle('kairotec:prefs', (_e, p) => {
 // Agenda do Outlook (Outlook clássico instalado). Lê de 7 dias atrás até 90 dias à frente, incluindo séries.
 const PS_OUTLOOK = `
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 try { $ol = [Runtime.InteropServices.Marshal]::GetActiveObject('Outlook.Application') } catch { $ol = New-Object -ComObject Outlook.Application }
 $cal = $ol.GetNamespace('MAPI').GetDefaultFolder(9)
@@ -255,15 +256,24 @@ foreach ($i in $items.Restrict($f)) {
 }
 ConvertTo-Json -InputObject @($out) -Compress -Depth 3
 `
+// stderr do PowerShell vem em CLIXML (com mensagens de progresso): fica só com o texto dos erros
+function limparPs(t) {
+  if (!/CLIXML|<Objs/.test(t)) return t.trim()
+  const erros = [...t.matchAll(/<S S="Error">([\s\S]*?)<\/S>/g)].map(m => m[1])
+  return erros.join('').replace(/_x000D__x000A_/g, ' ').replace(/_x([0-9A-F]{4})_/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+}
 ipcMain.handle('kairotec:outlook', () => new Promise(resolve => {
   if (process.platform !== 'win32') return resolve({ ok: false, error: 'Disponível só no Windows com o Outlook instalado.' })
   const enc = Buffer.from(PS_OUTLOOK, 'utf16le').toString('base64')
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { timeout: 90000, maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
+    const out = String(stdout || '').trim()
+    // às vezes o PowerShell sai com erro só por causa do aviso "Preparing modules for first use" — se veio a lista, vale
+    if (out.startsWith('[')) { try { return resolve({ ok: true, items: JSON.parse(out) }) } catch { /* segue para o erro */ } }
     if (err) {
-      const msg = String(stderr || err.message)
-      return resolve({ ok: false, error: /80040154|ComObject|Outlook\.Application/i.test(msg) ? 'Não encontrei o Outlook clássico neste computador. (O "novo Outlook" não permite leitura direta — use a assinatura de link .ics.)' : msg.slice(0, 300) })
+      const msg = limparPs(String(stderr || '')) || err.message
+      return resolve({ ok: false, error: /80040154|80080005|ComObject|Outlook\.Application|classe n[aã]o registrada|class not registered/i.test(msg) ? 'Não encontrei o Outlook clássico aberto neste computador. Abra o Outlook e tente de novo. (O "novo Outlook" não permite leitura direta — use a assinatura de link .ics.)' : msg.slice(0, 300) })
     }
-    try { resolve({ ok: true, items: JSON.parse(stdout.trim() || '[]') }) } catch { resolve({ ok: false, error: 'Resposta inesperada do Outlook.' }) }
+    try { resolve({ ok: true, items: JSON.parse(out || '[]') }) } catch { resolve({ ok: false, error: 'Resposta inesperada do Outlook.' }) }
   })
 }))
 

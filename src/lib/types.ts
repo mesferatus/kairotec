@@ -37,6 +37,8 @@ export interface Note {
   trashed?: boolean; wide?: boolean
   /** página travada: só leitura (evita editar sem querer) */
   locked?: boolean
+  /** estilo da página (como no Notion): fonte e texto pequeno */
+  fonte?: 'padrao' | 'serifa' | 'mono'; pequeno?: boolean
   /** posição na lista lateral (arrastar para reordenar) */
   ordem?: number
   comments?: { id: string; text: string; at: string; done?: boolean; quote?: string }[]

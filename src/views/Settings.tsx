@@ -1,11 +1,12 @@
 import { hashPin } from '../lib/pin'
 import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { listBackups, makeBackup, type Backup } from '../lib/backup'
 import { clearData } from '../lib/persist'
 import { TEMA_PADRAO, mix, contraste } from '../lib/tema'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
-import { Page, Btn, Icon, Seg } from '../components/ui'
+import { Page, Btn, Icon, Seg, useIsMobile } from '../components/ui'
 import { fsSupported, pickCloud, pickExcel, readCloud, forget, download, syncAll, regrant } from '../lib/sync'
 import { buildWorkbook } from '../lib/excel'
 import { Connections } from '../components/Connections'
@@ -38,8 +39,14 @@ export const THEMES = [
 ]
 
 /** Seção recolhível no estilo dos ajustes do celular: só abre o que você quer ver. */
-function Sec({ id, icon, title, sub, open, setOpen, children }: { id: string; icon: ReactNode; title: string; sub?: ReactNode; open: string | null; setOpen: (v: string | null) => void; children: ReactNode }) {
+function Sec({ id, icon, title, sub, open, setOpen, pane, children }: { id: string; icon: ReactNode; title: string; sub?: ReactNode; open: string | null; setOpen: (v: string | null) => void; pane?: HTMLElement | null; children: ReactNode }) {
   const on = open === id
+  // no PC: abas — a lista à esquerda e a seção aberta à direita
+  if (pane) return <div className={`sec aba ${on ? 'on' : ''}`}>
+    <button className="sec-h" onClick={() => setOpen(id)} aria-selected={on} role="tab">
+      <span className="sec-i">{icon}</span><span className="sec-t"><b>{title}</b>{sub && <small>{sub}</small>}</span></button>
+    {on && createPortal(<div className="sec-in" role="tabpanel"><h2 className="aj-tit">{icon} {title}</h2>{children}</div>, pane)}
+  </div>
   return <div className={`sec ${on ? 'on' : ''}`}>
     <button className="sec-h" onClick={() => setOpen(on ? null : id)} aria-expanded={on}>
       <span className="sec-i">{icon}</span><span className="sec-t"><b>{title}</b>{sub && <small>{sub}</small>}</span>
@@ -84,7 +91,10 @@ function Backups() {
 }
 
 export default function Settings() {
-  const [open, setOpen] = useState<string | null>(null)
+  const mobile = useIsMobile()
+  const [open, setOpen] = useState<string | null>(() => mobile ? null : 'voce')
+  const [pane, setPane] = useState<HTMLDivElement | null>(null)
+  useEffect(() => { if (!mobile && !open) setOpen('voce') }, [mobile, open])
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const { data, setSettings, sync, setSync, replaceAll, toast, upsertProject, removeProject, upsertEvent, startFresh } = useStore()
@@ -103,10 +113,11 @@ export default function Settings() {
 
   const meu = s.temaProprio ?? TEMA_PADRAO
   const cur = s.theme === 'meu' ? { id: 'meu', name: 'Meu tema', c: [meu.fundo, mix(meu.fundo, meu.destaque, .3), meu.destaque] } : THEMES.find(t => t.id === s.theme) ?? THEMES[0]
-  const p = { open, setOpen }
+  const p = { open, setOpen, pane: mobile ? null : pane }
   return <Page>
-    <div className="head"><div><h1>Ajustes</h1><p>Toque numa seção para abrir</p></div></div>
-    <div className="settings-list">
+    <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div></div>
+    <div className={mobile ? '' : 'aj'}>
+    <div className="settings-list" role={mobile ? undefined : 'tablist'} aria-orientation={mobile ? undefined : 'vertical'}>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.00 }}>
         <Sec id="voce" {...p} icon="👤" title="Você" sub={`${s.userName || 'Sem nome'} · semana começa ${s.weekStart ? 'segunda' : 'domingo'} · sons ${s.sounds === false ? 'desligados' : 'ligados'}`}>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
@@ -149,8 +160,8 @@ export default function Settings() {
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.06 }}>
         {!window.kairotecDesktop && <Sec id="instalar" {...p} icon="💻" title="Instalar como app" sub="sem instalador · bom para PC da empresa"><Instalar /></Sec>}
-        <Sec id="conexoes" {...p} icon="🔗" title="Conexões" sub="Outlook, celular, Notion e app de desktop"><Connections /></Sec>
-        <Sec id="sync" {...p} icon="🔄" title="Sincronizar aparelhos" sub={syncConnected() ? (sync.cloudSync === 'erro' ? '⚠ erro' : '● ligado') : 'desligado'}>
+        <Sec id="conexoes" {...p} icon="🔗" title="Conexões" sub={window.kairotecDesktop ? 'Outlook, Google Agenda e app de desktop' : 'Outlook e Google Agenda'}><Connections parte="resto" /></Sec>
+        <Sec id="sync" {...p} icon="🔄" title="Sincronizar aparelhos e celular" sub={syncConnected() ? (sync.cloudSync === 'erro' ? '⚠ erro' : '● ligado') : 'desligado'}>
           <SyncPass />
           {syncConnected() ? <div className="list-row"><span style={{ fontSize: 18 }}>🔄</span><div style={{ flex: 1 }}><b>Sincronização ligada</b><div className="muted" style={{ fontSize: 12 }}>PC, celular e o app instalado ficam iguais sozinhos (envia ao salvar, busca ao abrir).</div></div>
           <Btn variant="sm ghost" onClick={() => { disconnectSync(); setSync({ cloudSync: undefined }); toast('Sincronização desligada neste aparelho') }}>Desligar</Btn></div> : <>
@@ -164,6 +175,7 @@ export default function Settings() {
             }}>{busy ? 'Conectando…' : 'Conectar'}</Btn></div>
           <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>O Gist secreto não aparece no seu perfil nem em buscas, mas quem tiver o link consegue abrir — não guarde senhas nas notas.</div>
         </>}
+        <div style={{ marginTop: 14 }}><Connections parte="celular" /></div>
         </Sec>
         <Sec id="nuvem" {...p} icon={<Icon n="cloud" />} title="Nuvem & Excel" sub={sync.excelName ? `● ${sync.excelName}` : sync.lastSaved ? `salvo às ${sync.lastSaved}` : fs ? 'OneDrive e planilha' : 'disponível no PC'}>
           {!fs && <div className="out" style={{ marginTop: 0, marginBottom: 12, color: 'var(--warn)' }}>Seu navegador não permite gravar direto em arquivos. Use Microsoft Edge ou Google Chrome — ou use os botões de exportar abaixo.</div>}
@@ -227,6 +239,8 @@ export default function Settings() {
         </div>
         </Sec>
       </motion.div>
+    </div>
+    {!mobile && <div className="aj-pane" ref={setPane} />}
     </div>
   </Page>
 }

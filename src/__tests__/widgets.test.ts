@@ -21,3 +21,19 @@ describe('widgets da área de trabalho', () => {
     expect(fraseDoDia(new Date(2026, 0, 1))).not.toBe(fraseDoDia(new Date(2026, 0, 2)))
   })
 })
+
+import { makeRoutines } from '../lib/rotinas'
+import type { Data } from '../lib/types'
+describe('rotinas novas', () => {
+  const api = { upsertTask: () => undefined, upsertEvent: () => undefined, upsertNote: () => undefined, toast: () => undefined }
+  const base = { version: 1, projects: [], notes: [], events: [], tasks: [], settings: { theme: 'cafe', userName: '', weekStart: 1, autoExcel: false, autoCloud: false } } as unknown as Data
+  it('rodam com dados vazios sem quebrar', () => {
+    for (const r of makeRoutines(api)) expect(typeof r.run(base).text).toBe('string')
+  })
+  it('prioridades escolhe no máximo 5 e oferece marcar', () => {
+    const tasks = Array.from({ length: 8 }, (_, i) => ({ id: 't' + i, title: 'T' + i, status: 'todo', priority: 'media', tags: [], createdAt: '2026-01-01' }))
+    const r = makeRoutines(api).find(x => x.id === 'prioridades')!.run({ ...base, tasks } as unknown as Data)
+    expect(r.text.split('\n')).toHaveLength(5)
+    expect(r.action?.label).toContain('5')
+  })
+})
