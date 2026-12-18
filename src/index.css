@@ -2364,7 +2364,7 @@ html.densa .titem { min-height: 26px; }
 }
 [data-theme="praia"] {
   --bg: #fff8ec; --panel: #f8f4e9; --card: #ffffff; --card-2: #fffcf7; --hover: #f0f1e6; --line: #e2e9e1;
-  --text: #163338; --muted: #788684; --faint: #a6ada8;
+  --text: #163338; --muted: #576a6a; --faint: #a6ada8;
   --accent: #0a7f90; --accent-ink: #ffffff; --accent-soft: rgba(10, 127, 144, 0.1);
   --hero-a: #1aa3b5; --hero-b: #097282;
   --ok: #2f8a55; --warn: #9a6a12; --bad: #c03a4a; --info: #3e64c0;
@@ -2386,7 +2386,7 @@ html.densa .titem { min-height: 26px; }
 }
 [data-theme="escritorio"] {
   --bg: #f3f5f9; --panel: #edf0f6; --card: #ffffff; --card-2: #fafbfd; --hover: #e7ebf3; --line: #dbe1ee;
-  --text: #1e273a; --muted: #777e8a; --faint: #a2a7b0;
+  --text: #1e273a; --muted: #5a616f; --faint: #a2a7b0;
   --accent: #2a4f9a; --accent-ink: #ffffff; --accent-soft: rgba(42, 79, 154, 0.1);
   --hero-a: #3f66b8; --hero-b: #26478b;
   --ok: #2f8a55; --warn: #9a6a12; --bad: #c03a4a; --info: #3e64c0;
@@ -2419,7 +2419,7 @@ html.densa .titem { min-height: 26px; }
 }
 [data-theme="primavera"] {
   --bg: #fbfaee; --panel: #f8f6e7; --card: #ffffff; --card-2: #fdfdf8; --hover: #f4f1e0; --line: #ede9d1;
-  --text: #362e14; --muted: #898470; --faint: #b0ac9b;
+  --text: #362e14; --muted: #6d6751; --faint: #b0ac9b;
   --accent: #8a6a00; --accent-ink: #ffffff; --accent-soft: rgba(138, 106, 0, 0.1);
   --hero-a: #c9a227; --hero-b: #7c5f00;
   --ok: #2f8a55; --warn: #9a6a12; --bad: #c03a4a; --info: #3e64c0;
@@ -2430,7 +2430,7 @@ html.densa .titem { min-height: 26px; }
 }
 [data-theme="cozinha"] {
   --bg: #fff7f0; --panel: #fdf1ea; --card: #ffffff; --card-2: #fffcf9; --hover: #fbebe4; --line: #f6dfd8;
-  --text: #42201e; --muted: #917a76; --faint: #b7a5a0;
+  --text: #42201e; --muted: #775c59; --faint: #b7a5a0;
   --accent: #b8322a; --accent-ink: #ffffff; --accent-soft: rgba(184, 50, 42, 0.1);
   --hero-a: #d9553f; --hero-b: #a62d26;
   --ok: #2f8a55; --warn: #9a6a12; --bad: #c03a4a; --info: #3e64c0;
@@ -2452,7 +2452,7 @@ html.densa .titem { min-height: 26px; }
 }
 [data-theme="atelie"] {
   --bg: #fbf6f1; --panel: #f9f1eb; --card: #ffffff; --card-2: #fdfbf9; --hover: #f7ebe4; --line: #f3e0d8;
-  --text: #41241b; --muted: #8f7c75; --faint: #b4a6a0;
+  --text: #41241b; --muted: #755f57; --faint: #b4a6a0;
   --accent: #b5401f; --accent-ink: #ffffff; --accent-soft: rgba(181, 64, 31, 0.1);
   --hero-a: #d9653f; --hero-b: #a33a1c;
   --ok: #2f8a55; --warn: #9a6a12; --bad: #c03a4a; --info: #3e64c0;
@@ -2500,5 +2500,6 @@ html.densa .titem { min-height: 26px; }
 .col-abas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 8px; padding: 0 16px; }
 .col-abas::-webkit-scrollbar { display: none; }
 .col-abas .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
-.col-abas .chip b { font-size: 11.5px; opacity: .75; }
+.col-abas .chip b { font-size: 11.5px; }
+.col-abas .chip.on { background: var(--card); color: var(--text); border: 1.5px solid var(--accent); font-weight: 700; }
 .col-abas .dot { width: 8px; height: 8px; border-radius: 50%; }
