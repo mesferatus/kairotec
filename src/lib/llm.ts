@@ -20,7 +20,7 @@ import { estimateBias } from './projetos'
 import { retrieve, hitsContext } from './rag'
 import { lerSegredo, gravarSegredo } from './segredo'
 
-export type LlmMode = 'off' | 'local' | 'servidor'
+export type LlmMode = 'off' | 'local' | 'servidor' | 'pc'
 export const SERVER_URL = 'http://localhost:11434'
 export const SERVER_MODEL = 'gemma3:4b'
 export const LOCAL_MODELS = [
@@ -39,8 +39,13 @@ const set = (k: string, v: string) => { if (k === 'kairotec:llm-key') return gra
 export const llmMode = (): LlmMode => {
   const m = get(K.mode)
   if (m === 'nuvem') { set(K.mode, ''); set(K.key, '') } // modo antigo (nuvem paga) → desliga e apaga a chave velha
-  return m === 'local' ? 'local' : m === 'servidor' ? 'servidor' : 'off'
+  // no app do PC o cérebro "no aparelho" roda nativo (CPU), sem baixar nada do Hugging Face
+  if ((m === 'local' || m === 'pc') && pcBrain()) return 'pc'
+  return m === 'local' || m === 'pc' ? 'local' : m === 'servidor' ? 'servidor' : 'off'
 }
+/** Cérebro nativo do app de desktop (.exe), se existir. */
+export const pcBrain = () => typeof window !== 'undefined' ? window.kairotecDesktop?.cerebro : undefined
+export const PC_BRAIN = { nome: 'Qwen 3.5 2B (no próprio PC)', tamanho: '≈1,3 GB' }
 export const llmModel = () => { const m = get(K.model); return m && LOCAL_MODELS.some(x => x.id === m) ? m : LOCAL_MODELS[0].id }
 export const serverUrl = () => get(K.url) || SERVER_URL
 export const serverModel = () => get(K.srvModel) || SERVER_MODEL
@@ -187,6 +192,19 @@ export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt:
       response_format: { type: 'json_object', schema: JSON.stringify(REPLY_SCHEMA) } })
       .catch(() => e.chat.completions.create({ ...semPensar, messages: [{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], temperature: .4, max_tokens: 1200 }))
     return { ...parseReply(r.choices[0]?.message.content ?? '', d), fontes }
+  }
+  if (mode === 'pc') {
+    const c = pcBrain()!
+    let st = await c.estado()
+    if (!st.pronto) {
+      // primeira vez: baixa o cérebro do GitHub mostrando o progresso
+      const off = c.onEstado(e => { if (e.baixando?.total) onProg?.(e.baixando.feito / e.baixando.total, `Baixando o cérebro da Kai: ${Math.round(e.baixando.feito / 1048576)} de ${Math.round(e.baixando.total / 1048576)} MB (só desta vez)`) })
+      try { st = await c.baixar() } finally { off() }
+      if (!st.pronto) throw new Error(st.erro ? `Não consegui baixar o cérebro: ${st.erro}. Em Kai → Configurar dá para tentar de novo ou escolher o arquivo.` : 'O cérebro ainda não foi baixado')
+    }
+    if (!st.carregado) onProg?.(1, 'Acordando o cérebro da Kai…')
+    const raw = await c.conversar([{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], { maxTokens: 900 })
+    return { ...parseReply(raw, d), fontes }
   }
   throw new Error('Cérebro grande desligado')
 }

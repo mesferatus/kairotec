@@ -1,0 +1,58 @@
+name: Cérebro da Kai (modelo)
+# Publica o arquivo do cérebro da Kai (modelo GGUF) num Release fixo "cerebro-v1".
+# O app do PC baixa daqui uma vez, porque a rede da empresa bloqueia o Hugging Face mas libera o GitHub.
+# Em PR só baixa e testa (o modelo abre e responde com a versão do node-llama-cpp do app).
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cerebro.yml', '.github/scripts/testar-cerebro.mjs']
+  pull_request:
+    paths: ['.github/workflows/cerebro.yml', '.github/scripts/testar-cerebro.mjs', 'electron/cerebro.cjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  TAG: cerebro-v1
+  ARQUIVO: kai-cerebro.gguf
+jobs:
+  modelo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Já publicado?
+        id: ja
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG" --repo "${{ github.repository }}" --json assets -q '.assets[].name' | grep -qx "$ARQUIVO"; then echo "sim=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Baixar o modelo
+        if: steps.ja.outputs.sim != '1' || github.event_name == 'pull_request'
+        run: |
+          for u in \
+            https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf \
+            https://huggingface.co/lmstudio-community/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf \
+            https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf; do
+            echo "tentando $u"
+            if curl -fL --retry 3 -o "$ARQUIVO" "$u"; then echo "$u" > origem.txt; break; fi
+          done
+          test -f "$ARQUIVO"
+          ls -la "$ARQUIVO"; cat origem.txt
+      - uses: actions/setup-node@v7
+        if: steps.ja.outputs.sim != '1' || github.event_name == 'pull_request'
+        with:
+          node-version: 22
+      - name: Testar (abre e responde)
+        if: steps.ja.outputs.sim != '1' || github.event_name == 'pull_request'
+        run: |
+          V=$(node -p "require('./package.json').dependencies['node-llama-cpp'].replace(/^[^0-9]*/, '')")
+          mkdir -p /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i "node-llama-cpp@$V" >/dev/null
+          cp "$GITHUB_WORKSPACE/.github/scripts/testar-cerebro.mjs" /tmp/t/
+          node /tmp/t/testar-cerebro.mjs "$GITHUB_WORKSPACE/$ARQUIVO"
+      - name: Publicar no Release
+        if: steps.ja.outputs.sim != '1' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$TAG" --repo "${{ github.repository }}" --latest=false --title "Cérebro da Kai" \
+            --notes "Modelo de linguagem que o app do PC baixa uma vez para a Kai conversar sem internet. Origem: $(cat origem.txt)" \
+            "$ARQUIVO"

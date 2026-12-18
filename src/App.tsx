@@ -266,7 +266,7 @@ function Shell() {
   const prevDone = useRef(doneCount)
   useEffect(() => { if (doneCount > prevDone.current) kaiDo('cheer'); prevDone.current = doneCount }, [doneCount])
   // roupinha da estação (Natal, Ano-Novo, Halloween…) quando você não escolheu outra
-  useEffect(() => { const o = data.settings.kaiOutfit; document.documentElement.dataset.kaiOutfit = !o ? season() ?? '' : o; document.documentElement.dataset.season = season() ?? '' }, [data.settings.kaiOutfit])
+  useEffect(() => { const o = data.settings.kaiOutfit; document.documentElement.dataset.kaiOutfit = !o ? season() ?? '' : o; document.documentElement.dataset.kaiOutfitAuto = !o ? '1' : ''; document.documentElement.dataset.season = season() ?? '' }, [data.settings.kaiOutfit])
   // relatório mensal automático: primeiro acesso do mês → página do mês anterior
   useEffect(() => {
     const t = setTimeout(() => {

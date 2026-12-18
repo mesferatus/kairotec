@@ -1,7 +1,7 @@
 import { styleReply } from '../lib/texto'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { chunksOf, keywordSearch, semanticOn, setSemantic, indexNotes } from '../lib/rag'
-import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, type LlmMode } from '../lib/llm'
+import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, pcBrain, PC_BRAIN, type LlmMode } from '../lib/llm'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
@@ -109,6 +109,11 @@ export default function Assistant() {
     // memória de longo prazo: "lembre que…"
     const fato = factFrom(pedido)
     if (fato) { setSettings({ kaiFatos: [...(data.settings.kaiFatos ?? []).filter(f => f !== fato), fato].slice(-200) }); return answer({ texto: `Guardado na memória 🧠: “${fato}”. Vou usar isso nas próximas conversas.`, acoes: [] }, pedido) }
+    // "dança, Kai!" — ela dança de verdade, com música
+    if (/\b(dan[cç]a|dan[cç]ar|dan[cç]ando|dance|rebola|baila|requebra)\b/i.test(pedido)) {
+      setTimeout(() => kaiDo('dance'), 400); setMood('happy')
+      return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃🎶', 'Olha o passinho! 🕺✨', 'Bora dançar! 🎵 (dois cliques em mim também fazem eu dançar)'][Math.floor(Math.random() * 3)] }, pedido)
+    }
     const r = kai(data, pedido, memory)
     // cérebro grande (modelo de linguagem): quando as regras não entendem, a confiança é baixa ou é conversa/pergunta aberta
     // sem cérebro grande: se ela não entendeu, procura a resposta nas suas notas
@@ -147,10 +152,10 @@ export default function Assistant() {
   /** liga o modelo de linguagem (no aparelho, ou o servidor se já configurado) e refaz a pergunta */
   const ligarCerebro = (mi: number) => {
     const q = msgs[mi]?.cerebro; if (!q) return
-    if (!webgpuOk()) { setAba('config'); toast('🧠 Este navegador não roda o cérebro no aparelho. Use o app do PC (Edge/Chrome) ou ligue um servidor local em Configurar a Kai.'); return }
+    if (!pcBrain() && !webgpuOk()) { setAba('config'); toast('🧠 Este navegador não roda o cérebro no aparelho. Use o app do PC (Edge/Chrome) ou ligue um servidor local em Configurar a Kai.'); return }
     setLlm({ mode: 'local' })
     setMsgs(all => all.map((x, i) => i === mi ? { ...x, cerebro: undefined } : x))
-    toast('🧠 Cérebro ligado. Na primeira vez ele baixa uma vez (~1,5 GB) e depois funciona sem internet.')
+    toast(pcBrain() ? '🧠 Cérebro ligado. Na primeira vez ele baixa uma vez do GitHub (~1,3 GB) e depois funciona sem internet.' : '🧠 Cérebro ligado. Na primeira vez ele baixa uma vez (~1,5 GB) e depois funciona sem internet.')
     ask(q)
   }
   const teach = (mi: number, intent: string) => {
@@ -193,6 +198,7 @@ export default function Assistant() {
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
+      <button className="btn ghost sm" onClick={() => kaiDo('dance')} title="A Kai do canto dança com música (dois cliques nela também)">💃 Dançar</button>
       <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
     {aba === 'config' ? <div className="ai-conf">
         <Brain />
@@ -294,19 +300,39 @@ export default function Assistant() {
   </Page>
 }
 
+/** Cérebro rodando dentro do app do PC: baixa uma vez do GitHub (ou usa um arquivo já no PC). */
+function CerebroPc() {
+  const { toast } = useStore()
+  const c = pcBrain()!
+  const [st, setSt] = useState<CerebroEstado>()
+  useEffect(() => { c.estado().then(setSt).catch(() => {}); return c.onEstado(setSt) }, [c])
+  const mb = (b: number) => `${Math.round(b / 1048576)} MB`
+  const baixar = () => c.baixar().then(e => { setSt(e); toast(e.pronto ? '🧠 Cérebro da Kai pronto — funciona até sem internet' : `🧠 ${e.erro || 'Não deu para baixar'}`) })
+  const testar = () => { toast('🧠 Acordando o cérebro… (a primeira resposta demora uns segundos)'); c.conversar([{ role: 'user', content: 'Diga oi em uma frase curta.' }], { maxTokens: 40 }).then(r => toast(`🧠 ${r}`)).catch(e => toast(`🧠 ${erroAmigavel(e)}`)) }
+  return <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+    <div className="muted" style={{ fontSize: 12.5 }}>Roda dentro do app, no processador do PC: {PC_BRAIN.nome}, {PC_BRAIN.tamanho}. Não precisa de placa de vídeo nem do Hugging Face, e nada sai do computador.</div>
+    {!st ? null : st.baixando ? <><div className="bar"><i style={{ width: `${st.baixando.total ? st.baixando.feito / st.baixando.total * 100 : 3}%`, background: 'var(--accent)' }} /></div>
+      <span className="muted" style={{ fontSize: 12 }}>Baixando do GitHub: {mb(st.baixando.feito)}{st.baixando.total ? ` de ${mb(st.baixando.total)}` : ''}. Pode continuar usando o app.</span></>
+      : st.pronto ? <div className="row wrap" style={{ gap: 8, alignItems: 'center' }}><span style={{ fontSize: 13 }}>✅ Cérebro instalado ({mb(st.bytes)}){st.carregado ? ' e acordado' : ''}</span><button className="btn sm ghost" onClick={testar}>Testar</button></div>
+        : <div className="row wrap" style={{ gap: 8 }}><Btn variant="sm" onClick={baixar}>⬇ Baixar o cérebro (~1,3 GB, só uma vez)</Btn><button className="btn sm ghost" onClick={() => c.escolherArquivo().then(setSt)} title="Se a rede bloquear o download, copie o arquivo .gguf por pendrive ou pasta da rede">📂 Já tenho o arquivo</button></div>}
+    {st?.erro && <span style={{ fontSize: 12, color: 'var(--warn)' }}>⚠ {st.erro}</span>}
+  </div>
+}
+
 /** Liga o "cérebro grande" da Kai: modelo de linguagem no aparelho ou num servidor seu (URL). */
 function Brain() {
   const { toast, data, setSettings } = useStore()
   const fatos = data.settings.kaiFatos ?? []
   const [mode, setMode] = useState<LlmMode>(llmMode()), [model, setModel] = useState(llmModel()), [key, setKey] = useState(''), [url, setUrl] = useState(serverUrl()), [srvModel, setSrvModel] = useState(serverModel()), [pct, setPct] = useState<number>()
-  const pick = (m: LlmMode) => { setLlm({ mode: m }); setMode(m) }
+  const pick = (m: LlmMode) => { setLlm({ mode: m }); setMode(llmMode()) }
   const [sem, setSem] = useState(semanticOn()), [idx, setIdx] = useState('')
   const indexar = () => { setIdx('Preparando…'); indexNotes(data, (a, b) => setIdx(`Lendo notas… ${a}/${b}`)).then(n => { setIdx(''); toast(`🔎 ${n} trechos das suas notas prontos para a Kai`) }).catch(e => { setIdx(''); setSemantic(false); setSem(false); logErro('busca por significado', e); toast(`🔎 ${erroAmigavel(e)}`) }) }
   const baixar = () => { setPct(0); loadLocal(p => setPct(p)).then(() => { setPct(undefined); toast('🧠 Cérebro da Kai pronto — funciona até sem internet') }).catch(e => { setPct(undefined); logErro("baixar cérebro", e); toast(`🧠 ${erroAmigavel(e)}`) }) }
-  return <Card title="🧠 Cérebro grande" sub={mode === 'off' ? 'desligado' : mode === 'local' ? 'no aparelho' : 'servidor local'}>
+  return <Card title="🧠 Cérebro grande" sub={mode === 'off' ? 'desligado' : mode === 'local' || mode === 'pc' ? 'no aparelho' : 'servidor local'}>
     <div className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>Deixa a Kai conversar como um GPT: entende qualquer frase, lê suas notas para responder (e cita de onde tirou), escreve, resume e explica.</div>
     <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Desligado'], ['local', '📱 No aparelho (grátis)'], ['servidor', '🖥️ Servidor local (URL)']] as const).map(([k, l]) =>
-      <button key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => pick(k)}>{l}</button>)}</div>
+      <button key={k} className={`chip ${mode === k || (k === 'local' && mode === 'pc') ? 'on' : ''}`} onClick={() => pick(k)}>{l}</button>)}</div>
+    {mode === 'pc' && <CerebroPc />}
     {mode === 'local' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
       {!webgpuOk() && <div className="muted" style={{ fontSize: 12, color: 'var(--warn)' }}>⚠ Este aparelho/navegador não tem WebGPU — use no PC (Chrome/Edge) ou escolha Servidor local.</div>}
       <select className="input" value={model} onChange={e => { setModel(e.target.value); setLlm({ model: e.target.value }) }}>{LOCAL_MODELS.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
