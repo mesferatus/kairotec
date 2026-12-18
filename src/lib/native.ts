@@ -57,3 +57,18 @@ export async function takeShared(): Promise<string | null> {
     return value
   } catch { return null }
 }
+
+/** Foto ou PDF compartilhado de outro app (Android → Compartilhar → Kairotec). Lido uma vez e apagado. */
+export async function takeSharedFile(): Promise<File | null> {
+  if (!isNative()) return null
+  try {
+    const { Preferences } = await import('@capacitor/preferences')
+    const { value } = await Preferences.get({ key: 'sharedFile' })
+    if (!value) return null
+    await Preferences.remove({ key: 'sharedFile' })
+    const j = JSON.parse(value) as { name: string; mime: string; b64: string }
+    const bin = atob(j.b64), bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    return new File([bytes], j.name || 'arquivo', { type: j.mime || 'application/octet-stream' })
+  } catch { return null }
+}

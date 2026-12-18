@@ -83,6 +83,9 @@ export function shortcut(text: string): { type: BType; text: string; checked?: b
 
 export const TEMPLATES: { id: string; name: string; icon: string; cover?: string; body: string }[] = [
   { id: 'reuniao', name: 'Ata de reunião', icon: '🗓️', cover: 'nuvens', body: '> 📍 Data, participantes e objetivo\n## Pauta\n- \n## Decisões\n- \n## Próximos passos\n- [ ] ' },
+  { id: 'um-a-um', name: '1:1 com gestor', icon: '🤝', cover: 'cafe', body: '> 🤝 Data e com quem\n## Como estou\n- \n## Conquistas desde a última\n- \n## Onde preciso de ajuda\n- \n## Combinados\n- [ ] ' },
+  { id: 'relatorio', name: 'Relatório', icon: '📑', cover: 'nuvens', body: '> 📑 Período, área e para quem\n## Resumo\n\n## Números\n| Indicador | Meta | Real |\n|---|---|---|\n|  |  |  |\n## Destaques\n- \n## Riscos e pontos de atenção\n- \n## Próximos passos\n- [ ] ' },
+  { id: 'checklist', name: 'Checklist', icon: '☑️', cover: 'jardim', body: '> ☑️ Para que serve esta lista\n## Antes\n- [ ] \n## Durante\n- [ ] \n## Depois\n- [ ] ' },
   { id: 'projeto', name: 'Projeto', icon: '🎯', cover: 'jardim', body: '> 🎯 Objetivo do projeto em uma frase\n## Escopo\n- \n## Entregas\n- [ ] \n## Riscos\n- \n## Links\n- ' },
   { id: 'diario', name: 'Diário', icon: '🌸', cover: 'coracoes', body: '## Como estou hoje\n\n## 3 prioridades\n1. \n2. \n3. \n## Gratidão\n- ' },
   { id: 'bi', name: 'Especificação de BI', icon: '📊', cover: 'cafe', body: '> 📊 Pergunta de negócio que o painel responde\n## Fontes de dados\n- \n## Medidas (DAX)\n```\nMedida = \n```\n## Visuais\n- \n## Validação\n- [ ] Conferir números com a área' },

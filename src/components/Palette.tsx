@@ -30,6 +30,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Começar reunião (pauta, cronômetro, anotações)', h: 'ação', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:meeting')) },
       { l: 'Gerar relatório do mês (até agora)', h: 'ação', tipo: 'acao', run: () => { const r = monthlyReport(data, monthKey(new Date())); upsertNote({ title: r.title + ' (parcial)', icon: '📈', folder: 'Relatórios', body: r.body, tags: ['relatorio'] }); go('notas') } },
       { l: 'Importar planilha (Excel / CSV / Power BI)', h: 'ação', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:import')) },
+      { l: 'Modo apresentação (esconde dados ao compartilhar a tela)', h: 'Ctrl+Shift+H', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', ctrlKey: true, shiftKey: true })) },
       { l: 'Recolher / expandir o menu', h: 'Ctrl+B', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true })) },
       { l: 'Próxima aba', h: ']', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ']' })) },
       { l: 'Aba anterior', h: '[', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '[' })) },

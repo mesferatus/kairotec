@@ -22,7 +22,9 @@ import { PullRefresh } from './components/PullRefresh'
 import { Tour } from './components/Tour'
 import { Palette } from './components/Palette'
 import { Novidades } from './components/Novidades'
-import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeShortcut } from './lib/native'
+import { requestNote } from './lib/nav'
+import { mandarArquivoKai } from './lib/kaiConversa'
+import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, takeShortcut } from './lib/native'
 import { play, setSoundOn } from './lib/sound'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
@@ -69,7 +71,7 @@ function Shell() {
   useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
   const [pal, setPal] = useState(false)
   useReminders(data)
-  const { toast, replaceAll, setSettings } = useAcoes()
+  const { toast, replaceAll, setSettings, upsertNote } = useAcoes()
   const live = useRef(data); live.current = data
   // rotinas agendadas: confere a cada minuto (e ao abrir) se alguma passou do horário
   const storeApi = useStore()
@@ -107,7 +109,8 @@ function Shell() {
   useEffect(() => {
     const go = () => takeShared().then(t => { if (!t) return; try { localStorage.setItem('kairotec:kai-draft', t.slice(0, 600)) } catch { /* ignore */ } setView(v => v === 'assistente' ? 'inicio' : v); setTimeout(() => setView('assistente'), 30); toast('📥 Recebi o texto — confira e envie para a Kai') })
     const atalho = () => takeShortcut().then(a => { if (!a) return; if (a === 'nova') quick(); else setView(a === 'agenda' ? 'calendario' : 'assistente') })
-    go(); atalho(); const v = () => { if (!document.hidden) { go(); atalho() } }
+    const arq = () => takeSharedFile().then(f => { if (!f) return; mandarArquivoKai(f); toast(`📥 Recebi ${f.name} — a Kai já está lendo`) })
+    go(); atalho(); arq(); const v = () => { if (!document.hidden) { go(); atalho(); arq() } }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // resumo da manhã: uma vez por dia, mostra (e fala, se a voz estiver ligada)
@@ -131,7 +134,7 @@ function Shell() {
       for (const a of avisosKai(d, new Date(), vistos)) {
         vistos.add(a.id); try { localStorage.setItem(CH, JSON.stringify([...vistos])) } catch { /* ignore */ }
         toast(`🔔 Kai: ${a.texto}`, { label: 'Falar com ela', run: () => setKaiAberta(true) })
-        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : 'bounce'); play('chime')
+        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : a.tipo === 'pausa' ? 'stretch' : 'bounce'); play('chime')
         if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(a.texto, d.settings.kaiVoz, d.settings.kaiVozId)
         if (document.hidden && !(a.tipo === 'evento' && d.settings.reminders)) notify('Kai', a.texto, a.id)
       }
@@ -167,6 +170,11 @@ function Shell() {
     desk.onQuick(() => quick())
     desk.onGo?.(v => { if (v === 'kai-conversa') setKaiAberta(true); else setView(v) })
     desk.onMini?.(m => document.documentElement.classList.toggle('mini', m))
+    desk.onPrint?.(url => {
+      const quando = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      const n = upsertNote({ title: `Print ${quando}`, icon: '📸', folder: 'Prints', tags: ['print'], body: '', doc: [{ type: 'image', props: { url, caption: `Print de ${quando}`, previewWidth: 720 } }, { type: 'paragraph', content: [] }] })
+      play('pop'); requestNote(n.id); setView('notas'); toast('📸 Print salvo como nota · escreva embaixo o que precisa')
+    })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
@@ -227,6 +235,8 @@ function Shell() {
       if (!live.current.settings.onboarded) return // boas-vindas aberta: sem atalhos
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal(p => !p) }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setCompact(c => !c) }
+      // modo apresentação: borra títulos, textos e nomes para compartilhar a tela em reunião
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); const on = document.documentElement.classList.toggle('apresentacao'); toast(on ? '🙈 Modo apresentação: dados borrados (passe o mouse para ver). Ctrl+Shift+H desliga' : '👀 Modo apresentação desligado') }
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
       if ((e.ctrlKey || e.metaKey) && !typing && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
         e.preventDefault()
@@ -305,7 +315,7 @@ function Shell() {
       const r = monthlyReport(d, key), now = new Date().toISOString()
       const notes = r.empty ? d.notes : [...d.notes, { id: 'mr' + key, title: r.title, icon: '📈', folder: 'Relatórios', body: r.body, tags: ['relatorio'], updatedAt: now }]
       replaceAll({ ...d, notes, settings: { ...d.settings, ultimoRelatorioMes: key } })
-      if (!r.empty) { play('chime'); toast(`📈 ${r.title} pronto em Notas → Relatórios`) }
+      if (!r.empty) { play('chime'); toast(`📈 ${r.title} pronto em Notas → Relatórios`, { label: 'Baixar PDF', run: () => import('./lib/printreport').then(m => m.printMonthReport(live.current, key)) }) }
     }, 6000)
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps

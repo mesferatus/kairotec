@@ -65,3 +65,12 @@ export function pedirKai(texto: string) {
   if (!document.querySelector('.ai-chat')) window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' }))
 }
 export const pegarPendente = () => { const p = pendente; pendente = undefined; return p }
+
+/** Arquivo vindo de fora (Compartilhar → Kairotec no celular): abre a conversa já com ele anexado. */
+let arquivoPendente: File | undefined
+export function mandarArquivoKai(f: File) {
+  arquivoPendente = f
+  window.dispatchEvent(new CustomEvent('kairotec:kai-arquivo'))
+  if (!document.querySelector('.ai-chat')) window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' }))
+}
+export const pegarArquivo = () => { const f = arquivoPendente; arquivoPendente = undefined; return f }

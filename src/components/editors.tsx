@@ -1,7 +1,7 @@
 import { estimateBias } from '../lib/projetos'
 import { shareList } from '../lib/life'
-import { canShareLive, createShared, shareUrl, stopShared } from '../lib/sharelist'
-const WEB = (import.meta.env.VITE_WEB_URL as string | undefined) ?? `${location.origin}${import.meta.env.BASE_URL}`
+import { canShareLive, createShared, shareUrl, stopShared, WEB_URL } from '../lib/sharelist'
+const WEB = WEB_URL
 import { hoursOf, repeatText } from '../lib/recur'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useStore, useAcoes, uid } from '../lib/store'

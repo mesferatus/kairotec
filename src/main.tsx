@@ -8,6 +8,7 @@ import './index.css'
 import App from './App.tsx'
 import { ListViewer } from './components/ListViewer'
 import { ProjectViewer } from './components/ProjectViewer'
+import { NoteViewer } from './components/NoteViewer'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { DialogoHost } from './components/Dialogo'
 import { WidgetRecibo } from './components/WidgetRecibo'
@@ -19,13 +20,13 @@ import { iniciarSegredos } from './lib/segredo'
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
 capturarErros()
 
-const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), widget = window.kairotecDesktop ? qs.get('widget') : null
+const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), pagina = qs.get('pagina'), widget = window.kairotecDesktop ? qs.get('widget') : null
 
 // Decifra as chaves guardadas antes de abrir (no máximo 1,5 s de espera; se falhar, abre mesmo assim)
 const pronto = Promise.race([iniciarSegredos().catch(() => { /* segue sem cifra */ }), new Promise(r => setTimeout(r, 1500))])
 pronto.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : <App />}<DialogoHost /></ErrorBoundary>
+    <ErrorBoundary>{widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : pagina ? <NoteViewer id={pagina} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 ))
 

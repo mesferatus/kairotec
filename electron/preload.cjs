@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('kairotecDesktop', {
   onWidgetPatch: cb => ipcRenderer.on('kairotec:widget-patch', (_e, id, p) => cb(id, p)),
   foto: (id, i) => ipcRenderer.invoke('kairotec:foto', id, i),
   onQuick: cb => ipcRenderer.on('kairotec:quick', () => cb()),
+  onPrint: cb => ipcRenderer.on('kairotec:print', (_e, url) => cb(url)),
   prefs: p => ipcRenderer.invoke('kairotec:prefs', p),
   outlook: () => ipcRenderer.invoke('kairotec:outlook'),
   fetch: req => ipcRenderer.invoke('kairotec:fetch', req),

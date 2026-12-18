@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
 import { compartilharProjeto, linkProjeto, pararProjeto } from '../lib/shareprojeto'
-import { canShareLive } from '../lib/sharelist'
+import { canShareLive, WEB_URL } from '../lib/sharelist'
 import { confirmar } from './Dialogo'
 import { logErro } from '../lib/diag'
 import { applyTemplate, modeloDoProjeto, PROJ_TEMPLATES, type ProjTemplate } from '../lib/projetos'
@@ -131,7 +131,7 @@ function AddRow({ placeholder, withDate, onAdd }: { placeholder: string; withDat
 /** Compartilhar o andamento do projeto por link (só leitura). Precisa da sincronização ligada. */
 function CompartilharProjeto({ p }: { p: Project }) {
   const { data, upsertProject, toast } = useStore()
-  const link = (id: string) => linkProjeto(location.origin + location.pathname, id)
+  const link = (id: string) => linkProjeto(WEB_URL, id)
   const copiar = (id: string) => navigator.clipboard.writeText(link(id)).then(() => toast('🔗 Link copiado · quem abrir vê o andamento, sem poder mudar nada'), () => toast(link(id)))
   if (p.shareId) return <div className="row wrap" style={{ gap: 6, margin: '6px 0' }}>
     <span className="chip">🟢 Compartilhado (só leitura)</span>

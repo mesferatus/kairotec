@@ -9,7 +9,7 @@ import type { Data } from './types'
 import { addDays, iso, toMin } from './date'
 import { eventsOn } from './recur'
 
-export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' | 'maratona' }
+export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' | 'maratona' | 'pausa' }
 
 const lista = (xs: string[]) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`
 
@@ -52,6 +52,12 @@ export function avisosKai(d: Data, now: Date, vistos: Set<string>): AvisoKai[] {
       if (seq > melhor) { melhor = seq; iniMelhor = iniSeq }
     }
     if (melhor >= 3 && iniMelhor - m <= 60) out.push({ id: `maratona:${hoje}`, tipo: 'maratona', texto: `Vem aí uma maratona: ${melhor} reuniões seguidas. Pega uma água e vai ao banheiro antes 😅` })
+  }
+  // pausas: água e alongar às 10h, 14h e 16h (se ligado e se não estiver numa reunião)
+  if (d.settings.kaiLembraPausa) {
+    const h = now.getHours(), id = `pausa:${hoje}:${h}`
+    const FR: Record<number, string> = { 10: 'Hora da água 💧 Bebe um copo e estica as costas.', 14: 'Pausa rápida 🙆 Levanta, alonga o pescoço e os ombros por 1 minuto.', 16: 'Água e olhar longe 👀💧 20 segundos olhando pela janela descansa a vista.' }
+    if (FR[h] && now.getMinutes() < 30 && !agora && !vistos.has(id)) out.push({ id, tipo: 'pausa', texto: FR[h] })
   }
   // ritmo: comemora dia produtivo
   const feitasHoje = d.tasks.filter(t => t.doneAt?.slice(0, 10) === hoje).length

@@ -5,7 +5,7 @@
 // - Lê a agenda do Outlook instalado (sem senha, pelo próprio Windows)
 // - Busca APIs sem o bloqueio de navegador (links .ics, Microsoft) — só HTTPS
 // - Atualiza sozinho pelos Releases do GitHub
-const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage, dialog } = require('electron')
+const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage, dialog, desktopCapturer } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
@@ -94,6 +94,7 @@ app.whenReady().then(() => {
   globalShortcut.register('Control+Alt+K', () => { show(); win.webContents.send('kairotec:quick') })
   globalShortcut.register('Control+Alt+J', () => { show(); win.webContents.send('kairotec:go', 'kai-conversa') }) // conversa flutuante da Kai por cima de qualquer tela
   globalShortcut.register('Control+Alt+M', toggleMini)
+  globalShortcut.register('Control+Alt+S', capturarTela) // print da tela inteira vira uma nota
   setupUpdates()
   setTimeout(checarManha, 4000); setInterval(checarManha, 5 * 60 * 1000)
   setTimeout(sincWidgets, 2500)
@@ -259,6 +260,23 @@ ipcMain.handle('kairotec:foto', (_e, id, i) => {
   } catch { return null }
 })
 
+/** Print da tela onde está o mouse: esconde o Kairotec, fotografa e manda a imagem (JPEG) para virar nota. */
+async function capturarTela() {
+  if (!win) return
+  try {
+    const visivel = win.isVisible() && !win.isMinimized()
+    if (visivel) { win.hide(); await new Promise(r => setTimeout(r, 250)) }
+    const tela = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+    const { width, height } = tela.size, f = Math.min(1, 1600 / width)
+    const fontes = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(width * f * tela.scaleFactor), height: Math.round(height * f * tela.scaleFactor) } })
+    const fonte = fontes.find(x => x.display_id === String(tela.id)) ?? fontes[0]
+    show()
+    if (!fonte) return
+    const img = fonte.thumbnail.getSize().width > 1600 ? fonte.thumbnail.resize({ width: 1600 }) : fonte.thumbnail
+    win.webContents.send('kairotec:print', `data:image/jpeg;base64,${img.toJPEG(78).toString('base64')}`)
+  } catch (e) { show(); console.error('print', e) }
+}
+
 function setupTray() {
   if (!tray) { tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 })); tray.setToolTip('Kairotec'); tray.on('click', show) }
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -266,6 +284,7 @@ function setupTray() {
     { label: 'Nova tarefa… (Ctrl+Alt+K)', click: () => { show(); win.webContents.send('kairotec:quick') } },
     { label: 'Falar com a Kai (Ctrl+Alt+J)', click: () => { show(); win.webContents.send('kairotec:go', 'kai-conversa') } },
     { label: 'Janela flutuante (Ctrl+Alt+M)', click: toggleMini },
+    { label: 'Print da tela para nota (Ctrl+Alt+S)', click: capturarTela },
     { type: 'separator' },
     { label: widget ? 'Esconder o recibo do canto' : 'Recibo do dia no canto da tela', click: () => { if (widget) esconderWidget(); else mostrarWidget(true) } },
     { label: 'Recibo toda manhã', type: 'checkbox', checked: widgetManha(), click: i => { writePrefs({ widgetManha: i.checked }); if (!i.checked) esconderWidget() } },

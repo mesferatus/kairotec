@@ -68,6 +68,8 @@ export default function Assistant() {
         <Card title="🔔 A Kai avisa sozinha" sub={data.settings.kaiAvisaPrazos === false ? 'desligado' : 'ligado'}>
           <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={data.settings.kaiAvisaPrazos !== false} onChange={e => setSettings({ kaiAvisaPrazos: e.target.checked })} />
             <span style={{ fontSize: 13 }}>Com o app aberto, ela avisa 10 min antes de cada compromisso, sugere uma tarefa rápida quando sobra um tempinho entre reuniões, avisa às 11h se tiver coisa atrasada, às 16h se ainda faltar entrega de hoje, comemora dia produtivo e faz o resumo às 18h.{voz === 'off' ? ' Ligue a voz acima para ela falar.' : ' Ela fala em voz alta.'}</span></label>
+          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!data.settings.kaiLembraPausa} onChange={e => setSettings({ kaiLembraPausa: e.target.checked })} />
+            <span style={{ fontSize: 13 }}>💧 Lembrar de água e alongar às 10h, 14h e 16h</span></label>
           {window.kairotecDesktop && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>⌨️ No PC, <b>Ctrl+Alt+J</b> abre a conversa com a Kai por cima de qualquer tela, mesmo com o app minimizado.</div>}
         </Card>
         <Card title="📈 Evolução do acerto" sub={hist.length ? `${hist[hist.length - 1].a}% hoje` : ''}>

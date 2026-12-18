@@ -17,7 +17,7 @@ import { Markdown } from './Markdown'
 import { speak, stopSpeaking, whenSilent } from '../lib/speech'
 import { styleProfile } from '../lib/plano'
 import { INTENTS, kai, norm, runIntent, type KaiReply } from '../lib/kai'
-import { pegarPendente, resumoSimples, useConversa, type Msg } from '../lib/kaiConversa'
+import { pegarPendente, pegarArquivo, resumoSimples, useConversa, type Msg } from '../lib/kaiConversa'
 import { lerAnexo, type Anexo } from '../lib/anexo'
 import { requestNote } from '../lib/nav'
 import { duplicadas, frequentes, pautaDoProjeto, resumoLocal, tarefasDaAta } from '../lib/kaiextras'
@@ -257,6 +257,11 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     window.addEventListener('kairotec:kai-perguntar', h); return () => window.removeEventListener('kairotec:kai-perguntar', h)
   })
   useEffect(() => { const t = pegarPendente(); if (t) setTimeout(() => ask(t), 900) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // foto ou PDF compartilhado de outro app
+  useEffect(() => {
+    const h = () => { const f = pegarArquivo(); if (f) anexar(f) }
+    h(); window.addEventListener('kairotec:kai-arquivo', h); return () => window.removeEventListener('kairotec:kai-arquivo', h)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!onFechar) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onFechar() }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onFechar])
 
   return <div className={`ai-chat card ${compacto ? 'compacto' : ''} ${arrastando ? 'arrastando' : ''}`}

@@ -7,7 +7,7 @@ import { iso } from '../lib/date'
 /** desenho de um widget da área de trabalho — usado na janelinha do PC e na prévia da tela Widgets */
 export function WidgetVista({ cfg, data, foto, previa, onTexto }: { cfg: WidgetCfg; data: Data | null; foto?: string | null; previa?: boolean; onTexto?: (t: string) => void }) {
   const [agora, setAgora] = useState(() => new Date())
-  useEffect(() => { const t = setInterval(() => setAgora(new Date()), cfg.seg ? 1000 : 15000); return () => clearInterval(t) }, [cfg.seg])
+  useEffect(() => { const t = setInterval(() => setAgora(new Date()), cfg.seg || (cfg.tipo === 'foco' && data?.timer) ? 1000 : 15000); return () => clearInterval(t) }, [cfg.seg, cfg.tipo, data?.timer])
   const k = (cfg.tamanho ?? 100) / 100
   const estilo: CSSProperties = {
     fontFamily: fonteCss(cfg.fonte), color: cfg.cor ?? '#fff',
@@ -42,6 +42,28 @@ function conteudo(cfg: WidgetCfg, data: Data | null, agora: Date, foto?: string 
       <div key={l} className="wv-pl"><span>{l}</span><i><b style={{ width: `${v}%` }} /></i><em>{v}%</em></div>)}</div>
   }
   const t = iso(agora)
+  if (cfg.tipo === 'foco') {
+    const tm = data?.timer, task = tm && data?.tasks.find(x => x.id === tm.taskId)
+    if (!tm || !task) {
+      const prox = data?.tasks.filter(x => x.status !== 'done' && x.status !== 'backlog').sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))[0]
+      return <><div className="wv-cab"><span className="wv-tit">Foco</span></div><div className="wv-livre">Nenhum foco agora</div>{prox && <div className="wv-sub">Próxima: {prox.title}</div>}</>
+    }
+    const el = Math.max(0, Math.floor((agora.getTime() - new Date(tm.start).getTime()) / 1000)), pomo = tm.mode === 'pomodoro', s = pomo ? 25 * 60 - el : el
+    const mm = (x: number) => `${x < 0 ? '+' : ''}${String(Math.floor(Math.abs(x) / 60)).padStart(2, '0')}:${String(Math.abs(x) % 60).padStart(2, '0')}`
+    return <><div className="wv-num">{mm(s)}</div><div className="wv-sub">{pomo ? '🍅 ' : '⏱️ '}{task.title}</div>
+      {pomo && <div className="wv-prog"><div className="wv-pl"><span /> <i><b style={{ width: `${Math.min(100, el / 15)}%` }} /></i><em /></div></div>}</>
+  }
+  if (cfg.tipo === 'reunioes') {
+    const hm = agora.toTimeString().slice(0, 5), am = iso(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1))
+    const prox = data ? [...eventsOn(data.events, t).filter(e => e.end > hm).map(e => ({ e, dia: 'hoje' })), ...eventsOn(data.events, am).map(e => ({ e, dia: 'amanhã' }))]
+      .sort((a, b) => a.dia === b.dia ? a.e.start.localeCompare(b.e.start) : a.dia === 'hoje' ? -1 : 1).slice(0, 6) : []
+    const falta = (st: string) => { const m = (+st.slice(0, 2) * 60 + +st.slice(3, 5)) - (agora.getHours() * 60 + agora.getMinutes()); return m <= 0 ? 'agora' : m < 60 ? `em ${m} min` : `em ${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` }
+    return <>
+      <div className="wv-cab"><span className="wv-tit">Próximas reuniões</span><span className="wv-badge">{prox.length}</span></div>
+      {!prox.length && <div className="wv-livre">Sem reuniões até amanhã ✿</div>}
+      <div className="wv-lista">{prox.map(({ e, dia }) => <div key={e.id + dia} className={`wv-ev ${dia === 'hoje' && e.start <= hm ? 'agora' : ''}`}><span className="wv-h">{e.start}</span><span className="wv-bar" /><span className="wv-tt">{e.title}<small style={{ display: 'block', opacity: .7 }}>{dia === 'hoje' ? falta(e.start) : 'amanhã'}{e.location ? ` · ${e.location}` : ''}</small></span></div>)}</div>
+    </>
+  }
   if (cfg.tipo === 'tarefas') {
     const abertas = data ? data.tasks.filter(x => x.status !== 'done' && x.due && x.due <= t).sort((a, b) => a.due!.localeCompare(b.due!)) : []
     return <>

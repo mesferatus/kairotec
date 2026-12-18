@@ -19,6 +19,8 @@ interface Window {
     onUpdateError?: (cb: (msg: string) => void) => void
     restart: () => void
     onQuick: (cb: () => void) => void
+    /** print da tela (Ctrl+Alt+S): imagem JPEG em data URL */
+    onPrint?: (cb: (url: string) => void) => void
     onGo?: (cb: (v: string) => void) => void
     onMini?: (cb: (m: boolean) => void) => void
     toggleMini?: () => void

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
-import { insights } from '../lib/insights'
+import { FAIXAS, insights, mapaCalor, metaDoMes } from '../lib/insights'
+import { perguntar } from '../components/Dialogo'
 import { pctDelta } from '../lib/kpi'
 import { printMonthReport } from '../lib/printreport'
 import { KpiPanel } from '../components/Extras'
@@ -9,8 +10,13 @@ import { Card, Page, Seg, CountUp, Empty, plural } from '../components/ui'
 
 /** Painel de BI pessoal: horas, prazos, lead time e ritmo, por período. */
 export default function Insights() {
-  const { data } = useStore()
-  const [days, setDays] = useState<'30' | '90' | '365'>('30')
+  const { data, setSettings } = useStore()
+  const [days, setDays] = useState<'7' | '30' | '90' | '365'>('30')
+  const [calor, setCalor] = useState(false)
+  const heat = useMemo(() => mapaCalor(data, Number(days) < 30 ? 30 : Number(days)), [data, days])
+  const maxHeat = Math.max(1, ...heat.flat())
+  const meta = data.settings.metaPrazo, mm = useMemo(() => meta ? metaDoMes(data, meta) : null, [data, meta])
+  const definirMeta = async () => { const v = await perguntar('Meta do mês: quantos % das entregas no prazo? (deixe vazio para tirar)', { valor: String(meta ?? 90), inputMode: 'numeric', ok: 'Salvar' }); if (v === null) return; const n = Math.round(Number(v)); setSettings({ metaPrazo: v.trim() && n > 0 && n <= 100 ? n : undefined }) }
   const r = useMemo(() => insights(data, Number(days)), [data, days])
   const prev = useMemo(() => { const n = new Date(); n.setDate(n.getDate() - Number(days)); return insights(data, Number(days), n) }, [data, days])
   const dl = (a: number | null, b: number | null, menorMelhor = false) => { const p = pctDelta(a, b); if (p === null || p === 0) return null
@@ -22,7 +28,7 @@ export default function Insights() {
 
   return <Page>
     <div className="head"><div><h1>Insights</h1><p>Seu BI pessoal — como você entrega, onde vai seu tempo.</p></div><div className="sp" />
-      <Seg value={days} onChange={setDays} options={[{ v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
+      <Seg value={days} onChange={setDays} options={[{ v: '7', l: '7 dias' }, { v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
       <button className="btn sm ghost" style={{ marginLeft: 8 }} title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button></div>
     <div className="ins">
       <div className="kpis ins-k" tabIndex={0} aria-label="Indicadores">
@@ -33,7 +39,10 @@ export default function Insights() {
           { l: 'Foco', v: r.hours, suf: 'h', s: 'registradas no cronômetro', d: dl(r.hours, prev.hours) },
           { l: 'Reuniões', v: r.meetingH, suf: 'h', s: 'na agenda', d: dl(r.meetingH, prev.meetingH, true) },
         ].map((k, i) => <Card key={k.l} className="kpi" delay={i * .04}><div className="l">{k.l}</div>
-          <div className="v" style={{ color: k.c }}>{k.v === null ? '—' : <CountUp value={k.v} suffix={k.suf ?? ''} />}</div><div className="s">{k.s}{k.d && <> · {k.d} <span className="muted">vs período anterior</span></>}</div></Card>)}
+          <div className="v" style={{ color: k.c }}>{k.v === null ? '—' : <CountUp value={k.v} suffix={k.suf ?? ''} />}</div><div className="s">{k.s}{k.d && <> · {k.d} <span className="muted">{days === '7' ? 'vs semana anterior' : 'vs período anterior'}</span></>}</div>
+          {k.l === 'No prazo' && <button className="meta-mes" onClick={definirMeta} title="Definir a meta do mês">
+            {mm ? <><span className="bar"><i style={{ width: `${Math.min(100, (mm.pct ?? 0) / meta! * 100)}%`, background: mm.bateu ? 'var(--ok)' : 'var(--accent)' }} /></span><small>{mm.pct === null ? `meta ${meta}% · sem entregas com prazo no mês` : `mês: ${mm.pct}% de ${meta}%${mm.bateu ? ' 🎯' : ''}`}</small></> : <small>🎯 definir meta do mês</small>}
+          </button>}</Card>)}
       </div>
 
       <Card title="Ritmo semanal" sub="entregas · horas de foco · atrasos" delay={.1}>
@@ -60,10 +69,13 @@ export default function Insights() {
         </div>
       </Card>
 
-      <Card title="Seus dias mais produtivos" sub={best.n ? `pico: ${best.day}` : ''} delay={.18}>
-        <div className="ins-wd">{r.weekday.map((w, i) => <div key={w.day}>
+      <Card title="Seus dias mais produtivos" sub={<>{!calor && best.n ? `pico: ${best.day} · ` : ''}<button className="link-btn" onClick={() => setCalor(c => !c)}>{calor ? '◂ por dia' : 'dia × hora ▸'}</button></>} delay={.18}>
+        {calor ? <div className="heat" role="table" aria-label="Entregas por dia e hora">
+          <span />{FAIXAS.map(f => <small key={f}>{f}</small>)}
+          {[1, 2, 3, 4, 5, 6, 0].map(di => <Fragment key={di}><small>{r.weekday[di].day}</small>{heat[di].map((n, hi) => <i key={di + '-' + hi} title={`${r.weekday[di].day} ${FAIXAS[hi]}: ${n}`} style={{ background: n ? `color-mix(in srgb, var(--accent) ${20 + n / maxHeat * 80}%, var(--hover))` : 'var(--hover)' }} />)}</Fragment>)}
+        </div> : <div className="ins-wd">{r.weekday.map((w, i) => <div key={w.day}>
           <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: .2 + i * .04 }} style={{ background: `color-mix(in srgb, var(--accent) ${15 + (w.n / maxD) * 85}%, var(--hover))`, color: w.n / maxD > .5 ? 'var(--accent-ink)' : 'var(--text)' }}>{w.n}</motion.span>
-          <small>{w.day}</small></div>)}</div>
+          <small>{w.day}</small></div>)}</div>}
       </Card>
 
       <KpiPanel />
