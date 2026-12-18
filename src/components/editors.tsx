@@ -35,7 +35,7 @@ export function EditorsProvider({ children }: { children: ReactNode }) {
 function ProjectSelect({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
   const { data } = useStore()
   return <select className="select input" value={value ?? ''} onChange={e => onChange(e.target.value || undefined)}>
-    <option value="">Sem projeto</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    <option value="">Sem projeto</option>{data.projects.filter(p => !p.arquivado || p.id === value).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
   </select>
 }
 
@@ -64,7 +64,12 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       <div className="field"><label>Horas est.{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h feitas` : ''}</label><input type="number" min={0} step={.5} className="input" value={f.estimate ?? ''} onChange={e => s({ estimate: e.target.value ? Number(e.target.value) : undefined })} />
         {f.estimate && bias && bias >= 1.2 ? <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>🔮 Você costuma levar {bias}× o estimado → reserve ~{Math.round(f.estimate * bias * 2) / 2}h</div> : null}</div>
     </div>
-    <div className="field"><label>Tags (separe por vírgula)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
+    <div className="grid" style={{ gridTemplateColumns: '2fr 1fr auto', gap: 10, alignItems: 'end' }}>
+      <div className="field"><label>Tags (separe por vírgula)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
+      <div className="field"><label>Responsável</label><input className="input" placeholder="eu" value={f.resp ?? ''} onChange={e => s({ resp: e.target.value || undefined })} list="kt-resps" />
+        <datalist id="kt-resps">{[...new Set(data.tasks.map(x => x.resp).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
+      <button type="button" className={`chip ${f.estrela ? 'on' : ''}`} style={{ height: 40, marginBottom: 2 }} onClick={() => s({ estrela: !f.estrela })} title="Prioridade do dia: aparece primeiro nas listas">⭐ {f.estrela ? 'Prioridade do dia' : 'Marcar'}</button>
+    </div>
     <div className="field"><label>Repetir</label>
       <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
         <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'mensal_semana' && f.due ? repeatText(r, parse(f.due)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}</div></div>

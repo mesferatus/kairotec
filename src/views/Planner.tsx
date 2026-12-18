@@ -1,5 +1,6 @@
 import { eventsOn } from '../lib/recur'
 import type { ReactNode } from 'react'
+import { feriado } from '../lib/feriados'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../lib/store'
@@ -43,13 +44,13 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
           {grid.map(day => {
             const ds = iso(day), n = eventsOn(data.events, ds).length, k = data.tasks.filter(x => x.due === ds && x.status !== 'done').length
             return <motion.button whileTap={{ scale: .9 }} key={ds} className={`mday ${day.getMonth() !== cur.m ? 'out' : ''} ${ds === t ? 'today' : ''} ${ds === sel ? 'sel' : ''}`} onClick={() => setSel(ds)}>
-              <span>{day.getDate()}</span><i>{n > 0 && <b style={{ background: 'var(--c4)' }} />}{k > 0 && <b style={{ background: ds < t ? 'var(--bad)' : 'var(--accent)' }} />}</i>
+              <span title={feriado(ds)}>{day.getDate()}</span>{feriado(ds) && <em className="feriado-dot" aria-label={feriado(ds)} />}<i>{n > 0 && <b style={{ background: 'var(--c4)' }} />}{k > 0 && <b style={{ background: ds < t ? 'var(--bad)' : 'var(--accent)' }} />}</i>
             </motion.button>
           })}
         </motion.div>
       </div>
       <div className="mday-list">
-        <div className="qa-sec" style={{ margin: '18px 4px 8px' }}>{WD[parse(sel).getDay()]}, {parse(sel).getDate()} de {MONTHS[parse(sel).getMonth()].toLowerCase()}</div>
+        <div className="qa-sec" style={{ margin: '18px 4px 8px' }}>{WD[parse(sel).getDay()]}, {parse(sel).getDate()} de {MONTHS[parse(sel).getMonth()].toLowerCase()}{feriado(sel) ? ` · 🎉 ${feriado(sel)}` : ''}</div>
         {evs.length + tks.length === 0 ? <Empty icon="cal" text="Nada neste dia" action="Adicionar" onAction={() => quick({ kind: 'event', date: sel })} /> : <div className="card"><div className="card-b" style={{ paddingTop: 6, paddingBottom: 6 }}>
           {evs.map(e => <div key={e.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editEvent(e))}><span className="mono muted">{e.start}</span><span className="dot" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)' }} /><span style={{ flex: 1 }}>{e.title}</span></div>)}
           {tks.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}><span className="mono muted">◆</span><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--muted)' }} /><span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span></div>)}
@@ -83,7 +84,7 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
             return <td key={ds} className={`${out ? 'out' : ''} ${we ? 'we' : ''} ${drop === ds ? 'drop' : ''}`}
               onDragOver={e => { e.preventDefault(); setDrop(ds) }} onDragLeave={() => setDrop(undefined)} onDrop={e => onDrop(ds, e)}
               onDoubleClick={() => quick({ kind: 'event', date: ds })}><div className="cellwrap">
-              <div className="n"><span className={ds === t ? 'today' : ''}>{day.getDate()}</span>
+              <div className="n"><span className={ds === t ? 'today' : ''}>{day.getDate()}</span>{feriado(ds) && <small className="feriado" title={feriado(ds)}>🎉 {feriado(ds)}</small>}
                 <span className="row" style={{ gap: 2 }}><button className="cellbtn" title="Nova entrega" onClick={() => quick({ kind: 'task', date: ds })}>◆</button><button className="cellbtn" title="Novo evento" onClick={() => quick({ kind: 'event', date: ds })}>+</button></span></div>
               {evs.slice(0, 2).map(e => <div key={e.id} className="it" draggable onDragStart={ev => ev.dataTransfer.setData('text', `e:${e.id}`)}
                 style={{ borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.start}</span> {e.title}</div>)}

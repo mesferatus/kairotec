@@ -9,7 +9,7 @@ import type { Data } from './types'
 import { addDays, iso, toMin } from './date'
 import { eventsOn } from './recur'
 
-export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' }
+export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' | 'maratona' }
 
 const lista = (xs: string[]) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`
 
@@ -41,6 +41,17 @@ export function avisosKai(d: Data, now: Date, vistos: Set<string>): AvisoKai[] {
     const PR = { alta: 0, media: 1, baixa: 2 } as const
     const rapida = abertas.filter(t => (t.estimate ?? 1) <= 1 && t.status !== 'backlog').sort((a, b) => PR[a.priority] - PR[b.priority] || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]
     if (rapida) out.push({ id: `brecha:${prox.e.id}:${hoje}`, tipo: 'brecha', texto: `Você tem ${prox.ini - m} minutos livres antes de ${prox.e.title}. Dá para adiantar “${rapida.title}” 💪` })
+  }
+  // maratona: 3+ compromissos colados (intervalo < 15 min) logo à frente
+  if (!vistos.has(`maratona:${hoje}`)) {
+    const fut = evs.filter(x => x.fim > m)
+    let seq = fut.length ? 1 : 0, melhor = seq, iniSeq = fut[0]?.ini ?? 0, iniMelhor = iniSeq
+    for (let i = 1; i < fut.length; i++) {
+      if (fut[i].ini - fut[i - 1].fim < 15) seq++
+      else { seq = 1; iniSeq = fut[i].ini }
+      if (seq > melhor) { melhor = seq; iniMelhor = iniSeq }
+    }
+    if (melhor >= 3 && iniMelhor - m <= 60) out.push({ id: `maratona:${hoje}`, tipo: 'maratona', texto: `Vem aí uma maratona: ${melhor} reuniões seguidas. Pega uma água e vai ao banheiro antes 😅` })
   }
   // ritmo: comemora dia produtivo
   const feitasHoje = d.tasks.filter(t => t.doneAt?.slice(0, 10) === hoje).length

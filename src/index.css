@@ -2249,3 +2249,11 @@ input[type=checkbox]:checked { animation: ck-pop .32s cubic-bezier(.2,1.6,.4,1);
 .sel-kai button { border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; padding: 6px 9px; border-radius: 10px; cursor: pointer; }
 .sel-kai button:hover { background: var(--accent-soft); }
 @media (max-width: 600px) { .sel-kai { font-size: 13px; } .sel-kai-oi { display: none; } .sel-kai button { padding: 8px 9px; } }
+
+/* ---------- feriados, limite em andamento ---------- */
+.mday { position: relative; }
+.feriado-dot { position: absolute; top: 4px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+.feriado { display: block; font-size: 10px; color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.wip-cheio { color: var(--bad); font-weight: 800 !important; animation: ck-pop .4s; }
+.wip-n { background: none; border: 0; padding: 0 2px; font: inherit; font-weight: 500; cursor: pointer; color: inherit; border-bottom: 1px dashed currentColor; }
+.wip-n.muted { color: var(--muted); }

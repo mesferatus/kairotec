@@ -35,7 +35,9 @@ export function Projects({ filter }: { filter?: string }) {
     {t.meu && <button className="btn ghost sm icon" aria-label={`Apagar o modelo ${t.name}`} onClick={() => setSettings({ modelosProjeto: meus.filter(x => x.id !== t.id) })}>✕</button>}</div>)}</div>
   const { editTask } = useEditors()
   const [open, setOpen] = useState<string | null>(data.projects[0]?.id ?? null)
-  const list = data.projects.filter(p => !filter || filter === 'all' || p.id === filter)
+  const [verArq, setVerArq] = useState(false)
+  const arquivados = data.projects.filter(p => p.arquivado).length
+  const list = data.projects.filter(p => (!filter || filter === 'all' || p.id === filter) && (verArq || !p.arquivado || p.id === filter))
   if (!data.projects.length) return <div><Empty icon="board" text="Crie um projeto para organizar entregas, marcos e pastas" action="Projeto" onAction={() => upsertProject({ name: 'Novo projeto', color: '#5b8def' })} />
     <div style={{ textAlign: 'center' }}><Btn variant="sm ghost" onClick={() => setTpl(v => !v)}>✨ Começar de um modelo</Btn></div>{tplMenu}</div>
 
@@ -50,11 +52,12 @@ export function Projects({ filter }: { filter?: string }) {
       return <motion.div key={p.id} className={`card prj-c ${on ? 'on' : ''}`} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: i * .04 }} style={{ '--pc': p.color } as React.CSSProperties}>
         <button className="prj-h" onClick={() => setOpen(on ? null : p.id)}>
           <span className="prj-dot" />
-          <span className="prj-t"><b>{p.name}</b><small>{tasks.length - done} abertas · {done} concluídas{next ? ` · próximo marco: ${next.title}${next.date ? ` (${fmt(next.date)})` : ''}` : ''}</small></span>
+          <span className="prj-t"><b>{p.arquivado && '🗄️ '}{p.name}</b><small>{tasks.length - done} abertas · {done} concluídas{next ? ` · próximo marco: ${next.title}${next.date ? ` (${fmt(next.date)})` : ''}` : ''}</small></span>
           <span className="prj-pct"><i style={{ width: `${pct}%` }} /></span><b className="mono" style={{ fontSize: 12, width: 38, textAlign: 'right' }}>{pct}%</b>
           <motion.span animate={{ rotate: on ? 90 : 0 }} className="muted">›</motion.span>
         </button>
         <AnimatePresence initial={false}>{on && <motion.div className="prj-b" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+          <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 6 }}><button className="btn ghost sm" onClick={() => { set({ arquivado: !p.arquivado }); toast(p.arquivado ? `📂 “${p.name}” voltou para a lista` : `🗄️ “${p.name}” arquivado (some do menu; as tarefas continuam)`) }}>{p.arquivado ? '📂 Desarquivar' : '🗄️ Arquivar projeto'}</button></div>
           <textarea className="input prj-desc" rows={2} placeholder="Do que se trata esse projeto? Objetivo, cliente, contexto…" value={p.desc ?? ''} onChange={e => set({ desc: e.target.value })} />
           <div className="prj-grid">
             <section>
@@ -99,6 +102,7 @@ export function Projects({ filter }: { filter?: string }) {
         </motion.div>}</AnimatePresence>
       </motion.div>
     })}
+    {arquivados > 0 && <Btn variant="sm ghost" onClick={() => setVerArq(v => !v)}>{verArq ? 'Esconder arquivados' : `🗄️ Ver arquivados (${arquivados})`}</Btn>}
     <Btn variant="sm ghost" onClick={() => { const n = upsertProject({ name: 'Novo projeto', color: ['#5b8def', '#e0a458', '#6fbf8e', '#c97b9b', '#9b7fd1'][data.projects.length % 5] }); setOpen(n.id) }}><Icon n="plus" s={14} /> Novo projeto</Btn>
     <Btn variant="sm ghost" onClick={() => setTpl(v => !v)}>✨ Modelo</Btn>{tplMenu}
   </div>

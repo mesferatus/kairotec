@@ -9,6 +9,7 @@ import { KaiBuddy, kaiDo } from './components/Kai'
 import { KaiChat } from './components/KaiChat'
 import { SelecaoKai } from './components/SelecaoKai'
 import { avisosKai } from './lib/avisoKai'
+import { feriado } from './lib/feriados'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
 import { updateWidget } from './lib/widget'
@@ -130,7 +131,7 @@ function Shell() {
       for (const a of avisosKai(d, new Date(), vistos)) {
         vistos.add(a.id); try { localStorage.setItem(CH, JSON.stringify([...vistos])) } catch { /* ignore */ }
         toast(`🔔 Kai: ${a.texto}`, { label: 'Falar com ela', run: () => setKaiAberta(true) })
-        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : 'bounce'); play('chime')
+        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : 'bounce'); play('chime')
         if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(a.texto, d.settings.kaiVoz, d.settings.kaiVozId)
         if (document.hidden && !(a.tipo === 'evento' && d.settings.reminders)) notify('Kai', a.texto, a.id)
       }
@@ -323,7 +324,13 @@ function Shell() {
     const hoje = data.tasks.filter(x => x.due === t), feitas = hoje.filter(x => x.status === 'done')
     if (h >= 22 || h < 6) return { mood: 'sleep' as const, tip: 'zzz… hora de descansar 🌙' }
     if (hoje.length && feitas.length === hoje.length) return { mood: 'happy' as const, tip: 'Tudo de hoje feito! 🎉' }
+    if (overdue >= 3) return { mood: 'sad' as const, tip: `${overdue} entregas atrasadas… bora resolver juntas? 🥺` }
+    const fer = feriado(t)
+    if (fer) return { mood: 'happy' as const, tip: `Hoje é ${fer} 🎉` }
     if (overdue) return { mood: 'wow' as const, tip: `${overdue} ${overdue === 1 ? 'entrega atrasada' : 'entregas atrasadas'} 👀` }
+    if (new Date().getDay() === 5) return { mood: 'happy' as const, tip: 'Sextou! 🎉 toque para conversar' }
+    const amanha = new Date(); amanha.setDate(amanha.getDate() + 1)
+    if (amanha.getDate() === 1) return { mood: 'idle' as const, tip: 'Último dia do mês: hora do fechamento 📅' }
     return { mood: 'idle' as const, tip: 'toque ou arraste 💬' }
   })()
   // um só botão de criar, que entende a tela: página em Notas, evento no Calendário, tarefa no resto
@@ -410,8 +417,8 @@ function Shell() {
         {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
       </motion.button></Fragment>)}
       {data.projects.length > 0 && <button className="side-sec side-sec-btn" onClick={() => setProjAberto(a => !a)} aria-expanded={projAberto} title={projAberto ? 'Recolher projetos' : 'Mostrar projetos'}>
-        <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.length}</span></button>}
-      {projAberto && <div className="side-projs">{data.projects.map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
+        <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.filter(p => !p.arquivado).length}</span></button>}
+      {projAberto && <div className="side-projs">{data.projects.filter(p => !p.arquivado).map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
       <button className="nav side-recolher" onClick={() => setCompact(c => !c)} title={compact ? 'Abrir o menu (Ctrl B)' : 'Recolher o menu (Ctrl B)'} aria-label={compact ? 'Abrir o menu' : 'Recolher menu'}>
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
