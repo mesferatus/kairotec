@@ -108,7 +108,7 @@ async function carregar() {
 }
 
 /** Conversa: msgs = [{ role: 'system' | 'user' | 'assistant', content }]. Uma pergunta por vez. */
-function conversar(msgs, opts = {}) {
+function conversar(msgs, opts = {}, aoPedaco) {
   const vez = fila.then(async () => {
     const { LlamaChatSession } = await import('node-llama-cpp')
     const m = await carregar()
@@ -126,6 +126,8 @@ function conversar(msgs, opts = {}) {
         maxTokens: Math.min(Number(opts.maxTokens) || 900, 1500),
         temperature: opts.temperature ?? 0.6,
         budgets: { thoughtTokens: 0 },
+        // resposta aparecendo palavra por palavra na conversa
+        ...(aoPedaco ? { onTextChunk: t => { try { aoPedaco(t) } catch { /* janela fechou */ } } } : {}),
       })
       return texto.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
     } finally { sessao.dispose(); if (!seq.disposed) seq.dispose() }

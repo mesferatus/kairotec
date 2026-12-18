@@ -1,72 +1,31 @@
-import { styleReply } from '../lib/texto'
 import { erroAmigavel, logErro } from '../lib/diag'
-import { chunksOf, keywordSearch, semanticOn, setSemantic, indexNotes } from '../lib/rag'
-import { askLlm, factFrom, hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, pcBrain, PC_BRAIN, type LlmMode } from '../lib/llm'
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { semanticOn, setSemantic, indexNotes } from '../lib/rag'
+import { hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, pcBrain, PC_BRAIN, type LlmMode } from '../lib/llm'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
-import { Btn, Card, Icon, Page, Seg, spring } from '../components/ui'
-import { applyActions, describe, type Action } from '../lib/ai'
+import { Btn, Card, Icon, Page, Seg } from '../components/ui'
 import { Receipt } from '../components/Receipt'
-import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview, type Mood } from '../components/Kai'
+import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
+import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { season } from '../lib/life'
-import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, whenSilent } from '../lib/speech'
+import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking } from '../lib/speech'
 import { styleProfile } from '../lib/plano'
 import { pushAccuracy } from '../lib/kaiplus'
-import { brainAccuracy, routineHints, INTENTS, kai, norm, runIntent, type KaiReply } from '../lib/kai'
-
-type Msg = { role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string; ml?: boolean; voto?: 'bom' | 'ruim'; cerebro?: string }
-const CHIPS = ['Me lembra de beber água em 1 hora', 'O que tenho hoje?', 'Por onde eu começo?', 'O que está atrasado?', 'Planeja minha semana', 'Resumo pro gestor', 'Como estou indo?']
+import { brainAccuracy, routineHints } from '../lib/kai'
 
 /** Kai: assistente por regras que aprende com você e evolui com o uso. */
 export default function Assistant() {
-  const { data, replaceAll, setSettings, toast, upsertTask, startTimer } = useStore()
+  const { data, replaceAll, setSettings, toast, upsertTask } = useStore()
   const hints = routineHints(data, data.settings.kaiDismissed ?? [])
   const WDN = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
   const nextWd = (wd: number) => { const x = new Date(); x.setDate(x.getDate() + (((wd - x.getDay()) + 7) % 7 || 7)); return x.toISOString().slice(0, 10) }
-  const [msgs, setMsgs] = useState<Msg[]>([])
-  const [input, setInput] = useState(() => { try { const d = localStorage.getItem('kairotec:kai-draft'); if (d) { localStorage.removeItem('kairotec:kai-draft'); return d } } catch { /* ignore */ } return '' })
-  const [typing, setTyping] = useState(false)
-  const [prog, setProg] = useState('')
-  const [mood, setMood] = useState<Mood>('happy')
   const [rc, setRc] = useState(false)
   const [aba, setAba] = useState<'conversa' | 'config'>('conversa')
-  const [checked, setChecked] = useState<Record<string, boolean>>({})
-  const end = useRef<HTMLDivElement>(null)
-  // conversa contínua por voz: ouve → responde falando → volta a ouvir, sem tocar em nada
-  const [conv, setConv] = useState(false), [ouvindo, setOuvindo] = useState('')
-  const entrada = useRef<HTMLInputElement>(null)
-  const convRef = useRef(false), stopEar = useRef<(() => void) | undefined>()
-  const escutar = async () => {
-    if (!convRef.current) return
-    const { listen, voiceError } = await import('../lib/voice')
-    let txt = '', timer: ReturnType<typeof setTimeout> | undefined
-    setOuvindo('…')
-    stopEar.current = listen((fin, inter) => {
-      if (fin) txt += fin + ' '
-      setOuvindo((txt + inter).trim() || '…')
-      clearTimeout(timer)
-      // 1,4 s de silêncio = terminou de falar
-      timer = setTimeout(() => { const f = txt.trim(); if (!f) return; stopEar.current?.(); stopEar.current = undefined; setOuvindo('')
-        if (/^(tchau|parar?|para de ouvir|encerrar|chega)\b/i.test(f)) { pararConversa(); speak('Até já! 💛', voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId); return }
-        ask(f) }, 1400)
-    }, err => { if (err && convRef.current) { const m = voiceError(err); if (m) toast(m); pararConversa() } })
-  }
-  const pararConversa = () => { convRef.current = false; setConv(false); setOuvindo(''); stopEar.current?.(); stopEar.current = undefined; stopSpeaking() }
-  const comecarConversa = () => { convRef.current = true; setConv(true); play('pop'); speak('Tô ouvindo! Pode falar.', voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId).then(() => whenSilent()).then(escutar) }
-  useEffect(() => () => { convRef.current = false; stopEar.current?.() }, [])
-  useEffect(() => {
-    const last = msgs[msgs.length - 1]
-    if (!conv || typing || last?.role !== 'assistant' || stopEar.current) return
-    whenSilent().then(() => { if (convRef.current && !stopEar.current) escutar() })
-  }, [msgs, typing, conv]) // eslint-disable-line react-hooks/exhaustive-deps
-  const lastMiss = useRef<string | null>(null) // última frase que ela não entendeu
   const taught = data.settings.kai ?? []
-  /** frases que ela aprendeu sozinha (você aprovou a resposta) — pesam menos que as ensinadas */
   const auto = data.settings.kaiAuto ?? []
-  const stats = data.settings.kaiStats ?? { ok: 0, erro: 0 }
   const memory = [...taught, ...auto.map(a => ({ ...a, peso: 1 }))]
   const xp = data.settings.kaiXp ?? 0
   const [acc, setAcc] = useState<number | string>('…')
@@ -79,126 +38,12 @@ export default function Assistant() {
   useEffect(() => { if (typeof acc === 'number' && hist[hist.length - 1]?.a !== acc) setSettings({ kaiHist: pushAccuracy(hist, acc) }) }, [acc]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopSpeaking(), [])
   const achs = achievements(data)
-
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, typing])
-
-  // XP: cada ajuda deixa a Kai mais esperta (e com acessórios novos)
-  const gain = (n: number, extra: Partial<typeof data.settings> = {}) => {
-    const before = kaiLevel(xp).n, after = kaiLevel(xp + n)
-    setSettings({ ...extra, kaiXp: xp + n })
-    if (after.n > before) { play('chime'); toast(`🎉 A Kai subiu para o nível ${after.n}: ${after.name}! Ganhou ${after.item}.`); setMood('wow'); navigator.vibrate?.([20, 40, 20]) }
-  }
-
-  const push = (m: Msg) => setMsgs(all => { if (m.acoes?.length) setChecked(c => ({ ...c, ...Object.fromEntries(m.acoes!.map((_, i) => [`${all.length}:${i}`, true])) })); return [...all, m] })
-  const answer = (r: KaiReply, pergunta: string) => {
-    if (r.tema) setSettings({ theme: r.tema })
-    if (r.recibo) setTimeout(() => setRc(true), 600)
-    if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
-    if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
-    setTyping(true); setMood('think')
-    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
-  }
-
   const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
-  const estilo = data.settings.kaiEstilo ?? (perfil?.curto ? 'curto' : undefined)
-  const ask = (pedido: string) => {
-    if (!pedido.trim()) return
-    setInput('')
-    push({ role: 'user', content: pedido }); play('send')
-    if (data.settings.kaiImitar !== false) setSettings({ kaiFrases: [...(data.settings.kaiFrases ?? []), pedido.slice(0, 200)].slice(-60) })
-    // memória de longo prazo: "lembre que…"
-    const fato = factFrom(pedido)
-    if (fato) { setSettings({ kaiFatos: [...(data.settings.kaiFatos ?? []).filter(f => f !== fato), fato].slice(-200) }); return answer({ texto: `Guardado na memória 🧠: “${fato}”. Vou usar isso nas próximas conversas.`, acoes: [] }, pedido) }
-    // "dança, Kai!" — ela dança de verdade, com música
-    if (/\b(dan[cç]a|dan[cç]ar|dan[cç]ando|dance|rebola|baila|requebra)\b/i.test(pedido)) {
-      setTimeout(() => kaiDo('dance'), 400); setMood('happy')
-      return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃🎶', 'Olha o passinho! 🕺✨', 'Bora dançar! 🎵 (dois cliques em mim também fazem eu dançar)'][Math.floor(Math.random() * 3)] }, pedido)
-    }
-    const r = kai(data, pedido, memory)
-    // cérebro grande (modelo de linguagem): quando as regras não entendem, a confiança é baixa ou é conversa/pergunta aberta
-    // sem cérebro grande: se ela não entendeu, procura a resposta nas suas notas
-    if (llmMode() === 'off' && r.naoEntendi) {
-      const hs = keywordSearch(chunksOf(data.notes), pedido, 3).filter(h => h.score > 1.2)
-      if (hs.length) return answer({ acoes: [], intent: 'notas', texto: `Achei isso nas suas notas 📚\n\n${hs.map(h => `• 📄 ${h.title}: ${h.text.slice(0, 220)}${h.text.length > 220 ? '…' : ''}`).join('\n')}` }, pedido)
-    }
-    // com o cérebro ligado ela responde como um GPT: qualquer pergunta aberta, conversa ou pedido que as regras não têm certeza vai para o modelo
-    const palavras = pedido.trim().split(/\s+/).length
-    const aberta = /^(por ?que|porque|como|o que|qual|quais|quem|quando|onde|quanto|explica|escreve|escreva|resume|resuma|traduz|traduza|me ajuda|me fala|me conta|d[aá] ideias?|sugere|sugira|cria um texto|faz um|fa[çc]a um|compare|analise|me ensina|voc[eê] (acha|sabe|pode))/i.test(pedido.trim())
-    const big = llmMode() !== 'off' && (r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
-    if (big) {
-      setTyping(true); setMood('think')
-      const hist = [...msgs.filter(m => m.content).map(m => ({ role: m.role, content: m.content })), { role: 'user' as const, content: pedido }]
-      askLlm(data, hist, (p, t) => setProg(p < 1 ? `Baixando o cérebro da Kai… ${Math.round(p * 100)}%` : t ? '' : ''))
-        .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1); kaiDo('nod')
-          push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm' })
-          if (voz !== 'off' || convRef.current) speak(x.texto, voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) })
-        .catch(e => { setProg(''); setTyping(false); logErro('cérebro grande', e); toast(`🧠 ${erroAmigavel(e)} Respondi do jeito simples.`); continuar(r, pedido) })
-      return
-    }
-    continuar(r, pedido)
-  }
-  const continuar = (r: KaiReply, pedido: string) => {
-    if (r.naoEntendi) { lastMiss.current = pedido; return answer(r, pedido) }
-    // aprendizado sozinha: você reformulou e agora ela entendeu → liga a frase antiga a esta intenção
-    if (lastMiss.current && r.intent && !['oi', 'valeu', 'ajuda'].includes(r.intent)) {
-      const old = lastMiss.current; lastMiss.current = null
-      gain(4, { kai: [...taught.filter(t => t.frase !== norm(old)), { frase: norm(old), intent: r.intent }] })
-      return answer({ ...r, texto: `${r.texto}\n\n💡 Aprendi: quando você disser “${old}”, é isso.` }, pedido)
-    }
-    lastMiss.current = null
-    gain(1)
-    answer(r, pedido)
-  }
-  /** liga o modelo de linguagem (no aparelho, ou o servidor se já configurado) e refaz a pergunta */
-  const ligarCerebro = (mi: number) => {
-    const q = msgs[mi]?.cerebro; if (!q) return
-    if (!pcBrain() && !webgpuOk()) { setAba('config'); toast('🧠 Este navegador não roda o cérebro no aparelho. Use o app do PC (Edge/Chrome) ou ligue um servidor local em Configurar a Kai.'); return }
-    setLlm({ mode: 'local' })
-    setMsgs(all => all.map((x, i) => i === mi ? { ...x, cerebro: undefined } : x))
-    toast(pcBrain() ? '🧠 Cérebro ligado. Na primeira vez ele baixa uma vez do GitHub (~1,3 GB) e depois funciona sem internet.' : '🧠 Cérebro ligado. Na primeira vez ele baixa uma vez (~1,5 GB) e depois funciona sem internet.')
-    ask(q)
-  }
-  const teach = (mi: number, intent: string) => {
-    const m = msgs[mi]; if (!m.pergunta) return
-    lastMiss.current = null
-    gain(5, { kai: [...taught.filter(t => t.frase !== norm(m.pergunta!)), { frase: norm(m.pergunta), intent }] })
-    setMsgs(all => all.map((x, i) => i === mi ? { ...x, sugestoes: undefined, content: 'Anotado! 📝 Da próxima vez eu entendo.' } : x))
-    answer(runIntent(intent, data, m.pergunta), m.pergunta)
-  }
-  /** 👍 / 👎 numa resposta: reforça ou corrige o que ela aprendeu */
-  const vote = (mi: number, bom: boolean) => {
-    const m = msgs[mi]; if (!m.pergunta || !m.intent) return
-    const f = norm(m.pergunta)
-    if (bom) setSettings({ kaiAuto: [{ frase: f, intent: m.intent }, ...auto.filter(a => a.frase !== f)].slice(0, 5000), kaiStats: { ...stats, ok: stats.ok + 1 } })
-    else {
-      setSettings({ kaiAuto: auto.filter(a => a.frase !== f), kai: taught.filter(t => t.frase !== f), kaiStats: { ...stats, erro: stats.erro + 1 } })
-      const ranked = INTENTS.filter(i => i.id !== m.intent && !['oi', 'valeu'].includes(i.id)).slice(0, 40)
-      const r = kai({ ...data }, m.pergunta, [])
-      const sug = (r.sugestoes ?? ranked.map(i => ({ id: i.id, label: i.label }))).filter(x => x.id !== m.intent).slice(0, 6)
-      push({ role: 'assistant', content: 'Poxa, desculpa! 🙈 O que você quis dizer? Eu aprendo na hora.', sugestoes: sug, pergunta: m.pergunta })
-      play('boing')
-    }
-    setMsgs(all => all.map((x, i) => i === mi ? { ...x, voto: bom ? 'bom' : 'ruim' } : x))
-  }
-  const apply = (mi: number) => {
-    const m = msgs[mi]; if (!m.acoes) return
-    const chosen = m.acoes.filter((_, i) => checked[`${mi}:${i}`] !== false)
-    if (!chosen.length) return
-    // aprendizado sozinha: você aprovou → essa frase vira exemplo de treino dessa intenção
-    const learned = m.pergunta && m.intent && !taught.some(t => t.frase === norm(m.pergunta!)) ? [{ frase: norm(m.pergunta), intent: m.intent }, ...auto.filter(a => a.frase !== norm(m.pergunta!))]
-      .map(a => ({ ...a, frase: a.frase.slice(0, 140) })).slice(0, 5000) : auto
-    replaceAll({ ...applyActions(data, chosen), settings: { ...data.settings, kaiXp: xp + 3, kaiAuto: learned, kaiStats: { ...stats, ok: stats.ok + 1 } } })
-    if (chosen.some(a => a.tipo === 'lembrete') && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
-    if (kaiLevel(xp + 3).n > lv.n) toast(`🎉 A Kai subiu para o nível ${lv.n + 1}!`)
-    setMsgs(all => all.map((x, i) => i === mi ? { ...x, applied: true } : x))
-    setMood('happy'); navigator.vibrate?.(15)
-    toast(`${chosen.length} ${chosen.length === 1 ? 'ação feita' : 'ações feitas'} ✨ · Ctrl+Z desfaz`)
-  }
 
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
-      <button className="btn ghost sm" onClick={() => kaiDo('dance')} title="A Kai do canto dança com música (dois cliques nela também)">💃 Dançar</button>
+      <button className="btn ghost sm" onClick={() => kaiDo('dance')} title="A Kai dança com música (dois cliques nela também)">💃 Dançar</button>
       <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
     {aba === 'config' ? <div className="ai-conf">
         <Brain />
@@ -218,6 +63,11 @@ export default function Assistant() {
           </div>}
           {voz !== 'off' && <Btn variant="sm" onClick={async () => { const r = await speak(`Oi${data.settings.userName ? ', ' + data.settings.userName.split(' ')[0] : ''}! Eu sou a Kai. Bora organizar o dia?`, voz, data.settings.kaiVozId); if (r === 'fallback') toast('A ElevenLabs não respondeu — usei a voz do aparelho') }} style={{ marginTop: 10 }}>▶ Testar voz</Btn>}
         </Card>
+        <Card title="🔔 A Kai avisa sozinha" sub={data.settings.kaiAvisaPrazos === false ? 'desligado' : 'ligado'}>
+          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={data.settings.kaiAvisaPrazos !== false} onChange={e => setSettings({ kaiAvisaPrazos: e.target.checked })} />
+            <span style={{ fontSize: 13 }}>Com o app aberto, ela avisa 10 min antes de cada compromisso, às 11h se tiver coisa atrasada e às 16h se ainda faltar entrega de hoje.{voz === 'off' ? ' Ligue a voz acima para ela falar.' : ' Ela fala em voz alta.'}</span></label>
+          {window.kairotecDesktop && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>⌨️ No PC, <b>Ctrl+Alt+J</b> abre a conversa com a Kai por cima de qualquer tela, mesmo com o app minimizado.</div>}
+        </Card>
         <Card title="📈 Evolução do acerto" sub={hist.length ? `${hist[hist.length - 1].a}% hoje` : ''}>
           {hist.length < 2 ? <div className="muted" style={{ fontSize: 13 }}>Volte amanhã para ver a curva — a Kai mede o próprio acerto todo dia.</div> :
             <svg viewBox="0 0 300 80" className="kai-spark" role="img" aria-label={`Acerto de ${hist[0].a}% para ${hist[hist.length - 1].a}%`}>
@@ -227,39 +77,7 @@ export default function Assistant() {
             </svg>}
         </Card>
     </div> : <div className="ai">
-      <div className="ai-chat card">
-        <div className="ai-topo"><KaiFace size={38} mood={typing ? 'think' : 'happy'} level={xp} /><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>
-          <button className="btn ghost icon sm" onClick={() => setAba('config')} aria-label="Configurar a Kai" title="Configurar a Kai">⚙️</button></div>
-        <div className="ai-msgs scroll">
-          {!msgs.length && <div className="ai-hello">
-            <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2.8 }}><KaiFace size={96} mood={mood} level={xp} /></motion.div>
-            <b>Oi{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}! Eu sou a Kai.</b>
-            <span className="muted">Toque num atalho ou escreva do seu jeito.</span>
-            <div className="ai-presets">{CHIPS.map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
-          </div>}
-          <AnimatePresence initial={false}>{msgs.map((m, mi) => <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
-            {m.role === 'assistant' && <span className="ai-av"><KaiFace size={28} mood={m.sugestoes ? 'wow' : 'idle'} level={xp} /></span>}
-            <div className="ai-col">
-              <div className="ai-bubble">{m.content}</div>
-              {m.role === 'assistant' && m.intent && m.pergunta && !m.voto && <div className="ai-vote"><button onClick={() => vote(mi, true)} title="Acertou">👍</button><button onClick={() => vote(mi, false)} title="Não era isso">👎</button>{m.ml && <small>palpite do modelo 🧠</small>}</div>}
-              {m.cerebro && llmMode() === 'off' && <div className="ai-teach"><motion.button className="chip on" whileTap={{ scale: .95 }} onClick={() => ligarCerebro(mi)}>🧠 Ligar o cérebro e responder isso</motion.button></div>}
-              {!!m.sugestoes?.length && <div className="ai-teach">{m.sugestoes.map(s => <motion.button key={s.id} className="chip" whileTap={{ scale: .95 }} onClick={() => teach(mi, s.id)}>{s.label}</motion.button>)}</div>}
-              {!!m.acoes?.length && <div className={`ai-acts ${m.applied ? 'done' : ''}`}>
-                {m.acoes.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" disabled={m.applied} checked={checked[`${mi}:${i}`] !== false} onChange={e => setChecked(c => ({ ...c, [`${mi}:${i}`]: e.target.checked }))} /><span>{describe(data, a)}</span></label>)}
-                {m.applied ? <div className="muted" style={{ fontSize: 12 }}>✓ Feito · Ctrl+Z para desfazer</div> : <Btn variant="sm primary" onClick={() => apply(mi)}><Icon n="check" s={14} /> {m.acoes.length === 1 ? 'Sim, pode fazer' : 'Fazer as selecionadas'}</Btn>}
-              </div>}
-            </div>
-          </motion.div>)}</AnimatePresence>
-          {typing && <div className="ai-msg assistant"><span className="ai-av"><KaiFace size={28} mood="think" level={xp} /></span><div className="ai-bubble ai-typing">{prog ? <span style={{ fontSize: 12 }}>{prog}</span> : <><i /><i /><i /></>}</div></div>}
-          <div ref={end} />
-        </div>
-        {conv && <div className="conv-bar"><span className="conv-dot" />{ouvindo ? <span>{ouvindo === '…' ? 'Ouvindo… fale com a Kai' : ouvindo}</span> : <span className="muted">Kai falando…</span>}<button className="btn sm ghost" onClick={pararConversa}>Parar</button></div>}
-        <form className="ai-input" onSubmit={e => { e.preventDefault(); ask(input) }}>
-          <input ref={entrada} className="input" placeholder="Ex.: cria tarefa revisar OTIF sexta" value={input} onChange={e => setInput(e.target.value)} />
-          <Btn variant="primary" disabled={!input.trim()}>Enviar</Btn>
-          <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={async () => { if (conv) return pararConversa(); const { ditadoDoWindows } = await import('../lib/voice'); if (ditadoDoWindows(entrada.current)) { toast('🎤 Pode falar: o Windows escreve a mensagem. Depois aperte Enter.'); return } comecarConversa() }}>{conv ? '⏹' : '🎙️'}</button>
-        </form>
-      </div>
+      <KaiChat onConfig={() => setAba('config')} onRecibo={() => setRc(true)} />
 
       <div className="ai-side">
         {(data.lembretes ?? []).some(l => !l.done) && <Card title="🔔 Próximos lembretes" sub={`${(data.lembretes ?? []).filter(l => !l.done).length}`}>
@@ -323,6 +141,7 @@ function CerebroPc() {
 function Brain() {
   const { toast, data, setSettings } = useStore()
   const fatos = data.settings.kaiFatos ?? []
+  const memorias = data.settings.kaiMemorias ?? []
   const [mode, setMode] = useState<LlmMode>(llmMode()), [model, setModel] = useState(llmModel()), [key, setKey] = useState(''), [url, setUrl] = useState(serverUrl()), [srvModel, setSrvModel] = useState(serverModel()), [pct, setPct] = useState<number>()
   const pick = (m: LlmMode) => { setLlm({ mode: m }); setMode(llmMode()) }
   const [sem, setSem] = useState(semanticOn()), [idx, setIdx] = useState('')
@@ -350,6 +169,11 @@ function Brain() {
       <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={sem} onChange={e => { setSemantic(e.target.checked); setSem(e.target.checked); if (e.target.checked) indexar() }} /> 🔎 Busca por significado nas notas (~30 MB)</label>
       {sem && (idx ? <span className="muted" style={{ fontSize: 12 }}>{idx}</span> : <button className="btn sm ghost" onClick={indexar}>Reindexar</button>)}
     </div>
+    <details className="adv" style={{ marginTop: 10 }}><summary>🗂️ Conversas que a Kai lembra ({memorias.length})</summary>
+      <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Quando você começa uma conversa nova (🧹) ou fica um tempo sem falar, ela guarda um resumo e usa nas próximas respostas.</div>
+      {memorias.map((f, i) => <div key={i} className="row" style={{ justifyContent: 'space-between', gap: 8, padding: '3px 0', fontSize: 13 }}><span>{f}</span>
+        <button className="btn sm ghost" onClick={() => setSettings({ kaiMemorias: memorias.filter((_, j) => j !== i) })} aria-label="Esquecer">✕</button></div>)}
+    </details>
     <details className="adv" style={{ marginTop: 10 }}><summary>📌 O que a Kai lembra sobre você ({fatos.length})</summary>
       <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Diga “lembre que …” no chat para ela guardar.</div>
       {fatos.map(f => <div key={f} className="row" style={{ justifyContent: 'space-between', gap: 8, padding: '3px 0', fontSize: 13 }}><span>{f}</span>
