@@ -15,7 +15,7 @@ import { applyActions, describe, type Action } from '../lib/ai'
 import { bnToMd, inlineMd, mdInline, type BnBlock } from '../lib/bn'
 import type { KaiTool } from '../components/NotionEditor'
 import { KaiFace } from '../components/Kai'
-import { confirmar } from '../components/Dialogo'
+import { confirmar, perguntar } from '../components/Dialogo'
 import { clicavel } from '../lib/clicavel'
 
 const NotionEditor = lazy(() => import('../components/NotionEditor').then(m => ({ default: m.NotionEditor })))
@@ -180,26 +180,28 @@ export default function Notes() {
   }
 
   // arrastar páginas na lista: segure (toque longo ou clique) e arraste; solte em cima/embaixo de outra página, ou no meio para virar subpágina
-  const [drag, setDrag] = useState<{ id: string; over?: string; pos?: 'antes' | 'depois' | 'dentro'; y: number } | null>(null)
+  const [drag, setDrag] = useState<{ id: string; over?: string; pos?: 'antes' | 'depois' | 'dentro'; pasta?: string; y: number } | null>(null)
   const dragged = useRef(false)
   const pressStart = (e: React.PointerEvent, id: string) => {
     if ((e.target as HTMLElement).closest('button') || e.button > 0) return
     const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse'
-    let on = false, cur: { over?: string; pos?: 'antes' | 'depois' | 'dentro' } = {}
+    let on = false, cur: { over?: string; pos?: 'antes' | 'depois' | 'dentro'; pasta?: string } = {}
     const timer = touch ? setTimeout(() => { on = true; navigator.vibrate?.(15); setDrag({ id, y: y0 }) }, 380) : undefined
     const move = (ev: PointerEvent) => {
       if (!on) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { if (touch) return stop(); on = true; setDrag({ id, y: ev.clientY }) } else return }
       ev.preventDefault()
-      const el = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>('[data-nid]')
+      const alvo = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null
+      const el = alvo?.closest<HTMLElement>('[data-nid]'), pastaEl = alvo?.closest<HTMLElement>('[data-pasta]')
       const tid = el?.dataset.nid
-      if (!el || !tid || tid === id || descendants(id).includes(tid)) cur = {}
+      if (!el && pastaEl) cur = { pasta: pastaEl.dataset.pasta }
+      else if (!el || !tid || tid === id || descendants(id).includes(tid)) cur = {}
       else { const r = el.getBoundingClientRect(), f = (ev.clientY - r.top) / r.height; const t = data.notes.find(x => x.id === tid); cur = { over: tid, pos: f < .3 ? 'antes' : f > .7 ? 'depois' : t?.db ? 'depois' : 'dentro' } }
       setDrag({ id, y: ev.clientY, ...cur })
     }
     const block = (ev: TouchEvent) => { if (on) ev.preventDefault() }
     const stop = () => { clearTimeout(timer); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); document.removeEventListener('touchmove', block) }
     const cancel = () => { stop(); setDrag(null) }
-    const up = () => { stop(); if (!on) return; dragged.current = true; setTimeout(() => { dragged.current = false }, 50); setDrag(null); if (cur.over && cur.pos) movePage(id, cur.over, cur.pos) }
+    const up = () => { stop(); if (!on) return; dragged.current = true; setTimeout(() => { dragged.current = false }, 50); setDrag(null); if (cur.pasta) moverParaPasta(id, cur.pasta === '_raiz' ? undefined : cur.pasta); else if (cur.over && cur.pos) movePage(id, cur.over, cur.pos) }
     window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel)
     document.addEventListener('touchmove', block, { passive: false })
   }
@@ -209,12 +211,35 @@ export default function Notes() {
     const sibs = kids(t.parentId).filter(x => x.id !== id)
     const i = sibs.findIndex(x => x.id === target) + (pos === 'depois' ? 1 : 0)
     const order = [...sibs.slice(0, i).map(x => x.id), id, ...sibs.slice(i).map(x => x.id)]
-    const notes = data.notes.map(n => { const k = order.indexOf(n.id); return k < 0 ? n : { ...n, ordem: k, ...(n.id === id ? { parentId: t.parentId, updatedAt: new Date().toISOString() } : {}) } })
+    const notes = data.notes.map(n => { const k = order.indexOf(n.id); return k < 0 ? n : { ...n, ordem: k, ...(n.id === id ? { parentId: t.parentId, pasta: t.parentId ? undefined : t.pasta, updatedAt: new Date().toISOString() } : {}) } })
     replaceAll({ ...data, notes })
   }
 
-  const Tree = ({ parent, depth }: { parent?: string; depth: number }) => <>
-    {kids(parent).map(n => {
+  // pastas do caderno: agrupam as páginas da raiz
+  const pastas = data.settings.pastasNotas ?? []
+  const pastaDe = (n: Note) => n.pasta && pastas.some(p => p.id === n.pasta) ? n.pasta : undefined
+  const moverParaPasta = (id: string, pasta?: string) => {
+    upsertNote({ id, pasta, parentId: undefined })
+    toast(pasta ? `Movida para a pasta ${pastas.find(p => p.id === pasta)?.nome ?? ''}` : 'Movida para fora das pastas')
+  }
+  const novaPasta = async () => {
+    const nome = (await perguntar('Nome da nova pasta', { ok: 'Criar', placeholder: 'Ex.: Trabalho, Pessoal, Estudos' }))?.trim(); if (!nome) return
+    const p = { id: uid(), nome: nome.slice(0, 60) }
+    setSettings({ pastasNotas: [...pastas, p] }); toast(`📁 Pasta ${p.nome} criada · arraste páginas para dentro dela`)
+  }
+  const renomearPasta = async (id: string) => {
+    const atual = pastas.find(p => p.id === id); if (!atual) return
+    const nome = (await perguntar('Novo nome da pasta', { ok: 'Salvar', valor: atual.nome }))?.trim(); if (!nome) return
+    setSettings({ pastasNotas: pastas.map(p => p.id === id ? { ...p, nome: nome.slice(0, 60) } : p) })
+  }
+  const apagarPasta = async (id: string) => {
+    const p = pastas.find(x => x.id === id); if (!p) return
+    const dentro = data.notes.filter(n => n.pasta === id && !n.parentId && !n.trashed).length
+    if (!await confirmar(`Apagar a pasta ${p.nome}?${dentro ? ` As ${dentro} páginas dela continuam no caderno, fora das pastas.` : ''}`, { ok: 'Apagar pasta' })) return
+    replaceAll({ ...data, notes: data.notes.map(n => n.pasta === id ? { ...n, pasta: undefined } : n), settings: { ...data.settings, pastasNotas: pastas.filter(x => x.id !== id) } })
+  }
+  const Tree = ({ parent, depth, pasta }: { parent?: string; depth: number; pasta?: string }) => <>
+    {kids(parent).filter(n => parent || pastaDe(n) === pasta).map(n => {
       const ch = n.db ? [] : kids(n.id)
       return <div key={n.id}>
         <div data-nid={n.id} className={`titem ${n.id === sel ? 'on' : ''} ${drag?.id === n.id ? 'dragging' : ''} ${drag?.over === n.id ? 'drop-' + drag.pos : ''}`} style={{ paddingLeft: 6 + depth * 14 }}
@@ -253,8 +278,22 @@ export default function Notes() {
       {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
         {favs.length > 0 && <><Sec k="fav" t="Favoritos" />{aberta('fav') && favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
         {recent.length > 0 && <><Sec k="rec" t="Recentes" />{aberta('rec') && recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
-        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}>⇅</button><button className="tadd" title="Importar arquivos .md ou .txt" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}>📥</button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
-        {aberta('pag') && <Tree depth={0} />}
+        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}>⇅</button><button className="tadd" title="Importar arquivos .md ou .txt" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}>📥</button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Nova pasta" aria-label="Nova pasta" onClick={() => void novaPasta()}>📁</button><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
+        {aberta('pag') && <>
+          {pastas.map(p => { const n = data.notes.filter(x => !x.trashed && !x.parentId && x.pasta === p.id).length, ab = aberta('pasta:' + p.id)
+            return <div key={p.id}>
+              <div data-pasta={p.id} className={`titem tpasta ${drag?.pasta === p.id ? 'drop-dentro' : ''}`} {...clicavel(() => toggleSec('pasta:' + p.id))}>
+                <span className="tcaret"><motion.span animate={{ rotate: ab ? 90 : 0 }} style={{ display: 'inline-block' }}>▸</motion.span></span>
+                <span className="ticon">{ab ? '📂' : '📁'}</span><span className="tt">{p.nome}</span><small className="tpasta-n">{n}</small>
+                <button className="tadd" title="Renomear pasta" aria-label={`Renomear a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void renomearPasta(p.id) }}>✎</button>
+                <button className="tadd" title="Apagar pasta (as páginas ficam)" aria-label={`Apagar a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void apagarPasta(p.id) }}>✕</button>
+                <button className="tadd" title="Nova página nesta pasta" aria-label={`Nova página na pasta ${p.nome}`} onClick={e => { e.stopPropagation(); if (!ab) toggleSec('pasta:' + p.id); create({ pasta: p.id }) }}>+</button>
+              </div>
+              {ab && (n ? <Tree depth={1} pasta={p.id} /> : <div className="muted tpasta-vazia">Arraste páginas para cá</div>)}
+            </div> })}
+          {pastas.length > 0 && drag && <div data-pasta="_raiz" className={`titem tpasta-raiz ${drag.pasta === '_raiz' ? 'drop-dentro' : ''}`}><span className="tcaret" /><span className="ticon">⌂</span><span className="tt">Solte aqui para tirar da pasta</span></div>}
+          <Tree depth={0} />
+        </>}
         <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon">✨</span><span className="tt">Começar de um modelo</span></button>
         <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon">▦</span><span className="tt">Novo banco de dados</span></button>
         <button className="titem ghost" onClick={() => setTrashOpen(o => !o)}><span className="tcaret" /><span className="ticon">🗑</span><span className="tt">Lixeira {trash.length ? `(${trash.length})` : ''}</span></button>
@@ -323,7 +362,8 @@ export default function Notes() {
                   <button className="danger" onClick={() => { const parent = note.parentId; removeNote(note.id); setPicker(null); setSel(parent ?? data.notes.find(n => n.id !== note.id && !n.parentId && !n.trashed)?.id) }}>🗑 Mover para a lixeira</button>
                 </> : <>
                   <div className="slash-t">Mover para</div>
-                  <button onClick={() => { save({ parentId: undefined }); setPicker(null); toast('Movida para a raiz') }}>⌂ Raiz do caderno</button>
+                  <button onClick={() => { save({ parentId: undefined, pasta: undefined }); setPicker(null); toast('Movida para a raiz') }}>⌂ Raiz do caderno</button>
+                  {pastas.filter(p => p.id !== note.pasta || note.parentId).map(p => <button key={p.id} onClick={() => { moverParaPasta(note.id, p.id); setPicker(null) }}>📁 Pasta {p.nome}</button>)}
                   {data.notes.filter(n => !n.trashed && !n.db && n.id !== note.id && n.id !== note.parentId && !descendants(note.id).includes(n.id) && !isDb(n.parentId)).map(n => <button key={n.id} onClick={() => { save({ parentId: n.id }); upsertNote({ id: n.id, expanded: true }); setPicker(null); toast(`Movida para ${n.title}`) }}>{n.icon ?? '📄'} {n.title || 'Sem título'}</button>)}
                 </>}
               </motion.div>}</AnimatePresence></div>

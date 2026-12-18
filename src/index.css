@@ -300,7 +300,7 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
   .kpis > .card:last-child:nth-child(odd) { grid-column: auto; }
   .dash { flex: 1; min-height: 0; grid-template-columns: 1.2fr 1fr 1.2fr; grid-template-rows: 1fr 1fr; gap: 16px; margin-top: 16px; }
 
-  .board { grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; }
+  .board { grid-template-columns: repeat(5, minmax(0, 1fr)); height: 100%; }
   .col .scroll { flex: 1; }
   .notes { grid-template-columns: 270px 1fr; height: 100%; }
   .nlist { display: block; }
@@ -756,6 +756,7 @@ mark { background: color-mix(in srgb, var(--warn) 35%, transparent); color: inhe
 /* notebooks menores (largura < 1280 ou altura < 720): a página rola em vez de espremer */
 @media (min-width: 900px) and (max-width: 1279px), (min-width: 900px) and (max-height: 719px) {
   .main { overflow-y: auto; }
+  .main:not(:has(.page > .dash, .page > .ins, .page > .wd-grade, .aj, .notes)) > div { height: auto !important; min-height: 100%; }
   .page { height: auto; min-height: 100%; }
   .fill, .dash, .routines, .settings, .ins { flex: none; }
   .dash { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: minmax(250px, auto); }
@@ -2117,3 +2118,30 @@ body { background-attachment: scroll; }
 [data-theme="pessego"] .hero, [data-theme="limao"] .hero, [data-theme="ceu"] .hero, [data-theme="areia"] .hero, [data-theme="algodao"] .hero, [data-theme="coral"] .hero, [data-theme="papel"] .hero, [data-theme="matcha"] .hero { color: #fff; }
 [data-theme="pessego"] .hero .split b, [data-theme="limao"] .hero .split b, [data-theme="ceu"] .hero .split b, [data-theme="areia"] .hero .split b, [data-theme="algodao"] .hero .split b, [data-theme="coral"] .hero .split b, [data-theme="papel"] .hero .split b, [data-theme="matcha"] .hero .split b { color: #fff !important; }
 .kai-p.note { color: var(--accent); font-size: 15px; font-weight: 700; text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* menu lateral: projetos recolhíveis e botão de recolher o menu (só ícones) */
+.side-recolher { display: none; }
+@media (min-width: 900px) {
+  .side .side-sec-btn { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; font-size: 11px; font-weight: 700; color: var(--muted); border-radius: 8px; }
+  .side .side-sec-btn:hover { color: var(--text); background: var(--hover); }
+  .side-sec-btn .seta { display: inline-block; transition: transform .2s; font-size: 10px; }
+  .side-sec-btn .seta.aberta { transform: rotate(90deg); }
+  .side-sec-btn .qtd { margin-left: auto; font-weight: 600; letter-spacing: 0; opacity: .7; }
+  .side-projs { min-height: 0; max-height: 34vh; overflow-y: auto; scrollbar-width: thin; }
+  .side .side-recolher { display: flex; flex-direction: row; flex: none; justify-content: flex-start; margin-top: auto; color: var(--muted); }
+  .side .side-recolher .ico { font-size: 18px; font-weight: 700; }
+  .app.compact .side .side-recolher { justify-content: center; margin-top: auto; }
+  .app.compact .side-projs { display: none; }
+  .app.compact .side .nav { margin-left: auto; margin-right: auto; }
+}
+.side-recolher + .side-foot { margin-top: 0 !important; }
+/* pastas do caderno */
+.tpasta { font-weight: 600; }
+.tpasta .tpasta-n { margin-left: auto; font-size: 11px; color: var(--faint); font-weight: 500; padding: 0 4px; }
+.tpasta-vazia { padding: 4px 0 6px 50px; font-size: 12px; }
+.tpasta-raiz { border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+/* Entregas → Lista: a tabela rola por dentro do cartão até o fim */
+@media (min-width: 900px) {
+  .fill > .card { display: flex; flex-direction: column; min-height: 0; }
+  .fill > .card > .card-b { flex: 1; min-height: 0; overflow: auto; }
+}

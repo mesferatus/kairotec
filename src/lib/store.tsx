@@ -319,7 +319,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     startTimer: (taskId, mode = 'pomodoro') => {
       const cur = ref.current.timer
       if (cur) stopTimer()
-      mut(d => ({ ...d, timer: { taskId, start: new Date().toISOString(), mode }, tasks: d.tasks.map(t => t.id === taskId && t.status === 'todo' ? { ...t, status: 'doing' } : t) }))
+      mut(d => ({ ...d, timer: { taskId, start: new Date().toISOString(), mode }, tasks: d.tasks.map(t => t.id === taskId && (t.status === 'todo' || t.status === 'backlog') ? { ...t, status: 'doing' } : t) }))
     },
     stopTimer,
     setSettings: (s) => mut(d => ({ ...d, settings: { ...d.settings, ...s } })),

@@ -13,7 +13,7 @@ export const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').to
 export interface Filtros { texto: string; tipo?: 'tarefa' | 'evento' | 'pagina' | 'acao'; projeto?: string; tag?: string; status?: Task['status'] | 'aberta'; prio?: Task['priority']; prazo?: 'hoje' | 'semana' | 'atrasada' | 'sem' }
 
 const TIPOS: Record<string, Filtros['tipo']> = { tarefa: 'tarefa', tarefas: 'tarefa', evento: 'evento', eventos: 'evento', pagina: 'pagina', paginas: 'pagina', nota: 'pagina', notas: 'pagina', acao: 'acao', acoes: 'acao' }
-const STATUS: Record<string, Filtros['status']> = { aberta: 'aberta', abertas: 'aberta', fazer: 'todo', afazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done', feitas: 'done', concluida: 'done', concluidas: 'done' }
+const STATUS: Record<string, Filtros['status']> = { aberta: 'aberta', abertas: 'aberta', fazer: 'todo', backlog: 'backlog', afazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done', feitas: 'done', concluida: 'done', concluidas: 'done' }
 
 /** Separa os filtros do texto livre. */
 export function lerFiltros(q: string): Filtros {
