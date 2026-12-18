@@ -1,7 +1,7 @@
 import { eventsOn } from '../lib/recur'
 import type { ReactNode } from 'react'
 import { feriado } from '../lib/feriados'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Btn, Icon, Seg, Empty, useIsMobile } from '../components/ui'
@@ -11,9 +11,9 @@ import { buildWorkbook } from '../lib/excel'
 import { download } from '../lib/sync'
 import { clicavel } from '../lib/clicavel'
 
-export default function Planner({ switcher }: { switcher?: ReactNode }) {
+export default function Planner({ switcher, inicio }: { switcher?: ReactNode; inicio?: { y: number; m: number } }) {
   const { data, upsertTask, upsertEvent, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
-  const [cur, setCur] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
+  const [cur, setCur] = useState(() => { if (inicio) return inicio; const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [show, setShow] = useState<'tudo' | 'tarefas' | 'eventos'>('tudo')
   const [drop, setDrop] = useState<string>()
   const [dir, setDir] = useState(0)
@@ -36,7 +36,7 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
     const evs = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
     const tks = data.tasks.filter(x => x.due === sel)
     return <Page>
-      <div className="head"><div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1></div>
+      <div className="head"><div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1>{data.settings.feriadosDE && <HoraAlemanha />}</div>
         {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn></div></div>
       <div className="card mcal">
         <div className="mcal-h">{order.map(i => <span key={i}>{WD[i][0]}</span>)}</div>
@@ -60,7 +60,7 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
   }
   return <Page wide>
     <div className="head">
-      <div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1><p>Arraste itens entre os dias · duplo clique cria evento</p></div>
+      <div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1><p>{data.settings.feriadosDE && <><HoraAlemanha /> · </>}Arraste itens entre os dias · duplo clique cria evento</p></div>
       <div className="sp" />
       {switcher}
       <Seg value={show} onChange={setShow} options={[{ v: 'tudo', l: 'Tudo' }, { v: 'tarefas', l: 'Entregas' }, { v: 'eventos', l: 'Eventos' }]} />
@@ -98,4 +98,13 @@ export default function Planner({ switcher }: { switcher?: ReactNode }) {
       </AnimatePresence>
     </div>
   </Page>
+}
+
+/** Hora agora na Alemanha (fuso de Berlim, com horário de verão de lá). */
+function HoraAlemanha() {
+  const [agora, setAgora] = useState(() => new Date())
+  useEffect(() => { const i = setInterval(() => setAgora(new Date()), 30000); return () => clearInterval(i) }, [])
+  const h = agora.toLocaleTimeString('pt-BR', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' })
+  const hh = +h.slice(0, 2)
+  return <small className="hora-de" title="Hora em Berlim">🇩🇪 {h}{hh < 8 || hh >= 18 ? ' (fora do expediente lá)' : ''}</small>
 }

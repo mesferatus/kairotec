@@ -1,5 +1,6 @@
 import { AnimatePresence, animate, motion, type HTMLMotionProps } from 'framer-motion'
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { play } from '../lib/sound'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 32, mass: .7 } as const
@@ -40,14 +41,15 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
 
 export function Modal({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   useEffect(() => { if (!open) return; const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [open, onClose])
-  return <AnimatePresence>{open && (
+  // portal: a página tem transform/filtro na animação, e isso prenderia a janela dentro dela (no celular aparecia lá embaixo)
+  return createPortal(<AnimatePresence>{open && (
     <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
       <motion.div className="modal" initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
         <div className="modal-h">{title}<button className="btn ghost icon" onClick={onClose}><Icon n="x" /></button></div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
       </motion.div>
-    </motion.div>)}</AnimatePresence>
+    </motion.div>)}</AnimatePresence>, document.body)
 }
 
 export const Card = ({ title, sub, children, delay = 0, className = '', style }: { title?: ReactNode; sub?: ReactNode; children: ReactNode; delay?: number; className?: string; style?: React.CSSProperties }) =>

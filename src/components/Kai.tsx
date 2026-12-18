@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { createPortal } from 'react-dom'
 import { play } from '../lib/sound'
 import { ExtraTemaNovo } from './KaiTemas'
+import { roupaDoTema } from '../lib/temasRoupa'
 
 /*
  * Kai — o mascote do Kairotec: uma bolinha-lua com antena de estrelinha.
@@ -162,7 +163,7 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
           : mood === 'sad' ? <path d="M28.5 47.5q3.5 -3 7 0" stroke="var(--kai-ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           : <path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />}
     <Extra form={form} />
-    {outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') && <Outfit o={outfit} />}
+    {roupaDoTema(form) ? <Outfit o={roupaDoTema(form)!} /> : outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') && <Outfit o={outfit} />}
     {lv >= 6 && <path d="M12 30 Q4 46 10 58 L20 50 Z M52 30 Q60 46 54 58 L44 50 Z" fill="var(--kai-star)" opacity=".55" />}
     {lv >= 2 && lv < 5 && <g transform="translate(46 17) rotate(20)"><path d="M0 0 l-6 -4 v8z M0 0 l6 -4 v8z" fill="var(--kai-cheek)" /><circle r="1.8" fill="#fff" opacity=".8" /></g>}
     {lv >= 3 && <path d="M15 49 Q32 58 49 49 L49 53 Q32 62 15 53 Z" fill="var(--kai-cheek)" opacity=".9" />}

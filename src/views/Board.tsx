@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Icon, Seg, spring, Empty, DoneToggle, useIsMobile } from '../components/ui'
@@ -8,6 +8,8 @@ import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
 import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
 import { clicavel } from '../lib/clicavel'
+import { passaFiltro, pesoTopo } from '../lib/tarefasExtra'
+import { perguntar } from '../components/Dialogo'
 
 const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
 const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
@@ -21,7 +23,14 @@ export default function Board() {
   const [q, setQ] = useState('')
   const t = today()
   const mobile = useIsMobile()
-  const tasks = data.tasks.filter(x => (pf === 'all' || x.projectId === pf) && x.title.toLowerCase().includes(q.toLowerCase()))
+  // celular: abas das colunas em cima; abre direto em "A fazer"
+  const boardRef = useRef<HTMLDivElement>(null)
+  const [colVista, setColVista] = useState<Status>('todo')
+  const irCol = (c: Status) => { setColVista(c); boardRef.current?.querySelector<HTMLElement>(`[data-status="${c}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }) }
+  useEffect(() => { if (mobile && view === 'quadro') { const el = boardRef.current?.querySelector<HTMLElement>('[data-status="todo"]'); if (el && boardRef.current) boardRef.current.scrollLeft = el.offsetLeft - 16 } }, [mobile, view])
+  const tasks = data.tasks.filter(x => (pf === 'all' || x.projectId === pf) && passaFiltro(x, q))
+  const filtros = data.settings.filtrosSalvos ?? []
+  const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
   const proj = (id?: string) => data.projects.find(p => p.id === id)
   // o cartão muda de coluna (e é recriado na animação): tenta focar algumas vezes até ele existir
   const focusTask = (id: string, st?: Status) => [30, 120, 300, 600].forEach(ms => setTimeout(() => {
@@ -50,14 +59,26 @@ export default function Board() {
 
   return <Page wide>
     <div className="head"><div><h1>Entregas</h1><p>Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui</p></div><div className="sp" />
-      <input className="input" placeholder="Filtrar…" value={q} onChange={e => setQ(e.target.value)} style={{ width: 180 }} />
+      <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 200 }} />
+      <select className="input" aria-label="Filtros salvos" value="" style={{ width: 'auto', maxWidth: 160 }} onChange={async e => {
+        const v = e.target.value
+        if (v === '+') { const nome = await perguntar('Nome deste filtro (ex.: Doca 2 atrasadas)', { ok: 'Salvar' }); if (nome?.trim()) { setSettings({ filtrosSalvos: [...filtros.filter(f => f.nome !== nome.trim()), { nome: nome.trim(), q, proj: pf }] }); toast('🔖 Filtro salvo') } }
+        else if (v.startsWith('x:')) { setSettings({ filtrosSalvos: filtros.filter(f => f.nome !== v.slice(2)) }); toast('Filtro apagado') }
+        else { const f = filtros.find(f => f.nome === v); if (f) { setQ(f.q); setPf(f.proj) } } }}>
+        <option value="">🔖 Filtros</option>
+        {filtros.map(f => <option key={f.nome} value={f.nome}>{f.nome}</option>)}
+        {(q || pf !== 'all') && <option value="+">＋ Salvar o filtro atual…</option>}
+        {filtros.map(f => <option key={'x' + f.nome} value={'x:' + f.nome}>🗑 Apagar “{f.nome}”</option>)}
+      </select>
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
       <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Lista' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 
-    <div className="fill">{view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board">{COLS.map(s => {
-      const items = tasks.filter(x => x.status === s).sort((a, b) => +!!b.estrela - +!!a.estrela || (a.due ?? '9').localeCompare(b.due ?? '9'))
+    {view === 'quadro' && mobile && <div className="col-abas" role="tablist" aria-label="Colunas">{COLS.map(c => <button key={c} role="tab" aria-selected={colVista === c} className={`chip ${colVista === c ? 'on' : ''}`} onClick={() => irCol(c)}>
+      <span className="dot" style={{ background: CC[c] }} />{STATUS_LABEL[c]} <b>{tasks.filter(x => x.status === c).length}</b></button>)}</div>}
+    <div className="fill">{view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
+      const items = tasks.filter(x => x.status === s).sort((a, b) => pesoTopo(b, t) - pesoTopo(a, t) || (a.due ?? '9').localeCompare(b.due ?? '9'))
       const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
       return <div key={s} data-status={s} className={`col ${over === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
         onDrop={e => { setOver(undefined); const id = e.dataTransfer.getData('text'); if (cheio && !items.some(i => i.id === id)) toast(`🚦 Limite de ${lim} em andamento: termine uma antes de puxar outra (toque no número da coluna para mudar o limite)`); upsertTask({ id, status: s }) }}>
@@ -74,11 +95,13 @@ export default function Board() {
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={() => editTask(x)} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />
             <div className="body">
-            <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Prioridade do dia">⭐ </span>}{x.title}</div>
+            <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo">📌 </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje">⭐ </span>}{x.title}</div>
             <div className="meta">
               {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} />{proj(x.projectId)!.name}</span>}
               <Due due={x.due} done={s === 'done'} />
               {x.resp && <span className="chip" title="Responsável">👤 {x.resp}</span>}
+              {x.area && <span className="chip" title="Área">🏷 {x.area}</span>}
+              {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
               {x.repeat && <span title="Repete">↻</span>}
               {x.checklist?.length ? <span className="chip">☑ {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
               <span title={`Prioridade ${x.priority}`} style={{ color: PR[x.priority], fontWeight: 800 }}>{'▮'.repeat(x.priority === 'alta' ? 3 : x.priority === 'media' ? 2 : 1)}</span>

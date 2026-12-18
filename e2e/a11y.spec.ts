@@ -30,7 +30,7 @@ test('telas principais sem problemas graves de acessibilidade', async ({ page })
   expect(achados).toEqual([])
 })
 
-const TEMAS = ['kai', 'cafe', 'vinho', 'oliva', 'noite', 'creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'bruxinha', 'gotico', 'abobora', 'menta', 'oceano', 'sakura', 'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha', 'contraste']
+const TEMAS = ['kai', 'cafe', 'vinho', 'oliva', 'noite', 'creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'bruxinha', 'gotico', 'abobora', 'menta', 'oceano', 'sakura', 'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha', 'contraste', 'show', 'praia', 'festa', 'escritorio', 'realeza', 'espaco', 'primavera', 'cozinha', 'magia', 'atelie']
 for (const tema of TEMAS) {
   test(`contraste no tema ${tema}`, async ({ page }) => {
     await abrir(page, tema)

@@ -9,12 +9,14 @@ import { KaiBuddy, kaiDo } from './components/Kai'
 import { KaiChat } from './components/KaiChat'
 import { SelecaoKai } from './components/SelecaoKai'
 import { avisosKai } from './lib/avisoKai'
-import { feriado } from './lib/feriados'
+import { feriadoBrasil, mostrarFeriadosAlemanha } from './lib/feriados'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
 import { updateWidget } from './lib/widget'
 import { monthlyReport, prevMonthKey } from './lib/monthly'
 import { achievements, OUTFITS } from './lib/wellbeing'
+import { temaDaRoupa } from './lib/temasRoupa'
+import { itemEmUso } from './lib/loja'
 import { season } from './lib/life'
 import { logErro } from './lib/diag'
 import { useTarefasDeFundo } from './lib/fundo'
@@ -140,7 +142,7 @@ function Shell() {
       for (const a of avisosKai(d, new Date(), vistos)) {
         vistos.add(a.id); try { localStorage.setItem(CH, JSON.stringify([...vistos])) } catch { /* ignore */ }
         toast(`🔔 Kai: ${a.texto}`, { label: 'Falar com ela', run: () => setKaiAberta(true) })
-        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : a.tipo === 'pausa' ? 'stretch' : 'bounce'); play('chime')
+        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : a.tipo === 'pausa' ? 'stretch' : a.tipo === 'saida' ? 'fly' : 'bounce'); play('chime')
         if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(a.texto, d.settings.kaiVoz, d.settings.kaiVozId)
         if (document.hidden && !(a.tipo === 'evento' && d.settings.reminders)) notify('Kai', a.texto, a.id)
       }
@@ -279,7 +281,7 @@ function Shell() {
   useEffect(() => {
     if (prevGot.current !== null && gotIds.length > prevGot.current.length) {
       const novo = achievements(live.current).filter(a => a.got && !prevGot.current!.split(',').includes(a.id))[0]
-      if (novo) { play('fanfare'); setPartyIcon(novo.icon); setParty(p => p + 1); kaiDo('loop'); toast(`🏆 Conquista: ${novo.title}! A Kai ganhou ${OUTFITS[novo.outfit]} — vista ela na tela da Kai`) }
+      if (novo) { play('fanfare'); setPartyIcon(novo.icon); setParty(p => p + 1); kaiDo('loop'); { const tm = temaDaRoupa(novo.outfit); toast(`🏆 Conquista: ${novo.title}! ${OUTFITS[novo.outfit]}${tm ? ` + tema ${tm.name}` : ''}`, tm ? { label: 'Usar o tema', run: () => setSettings({ theme: tm.id, kaiOutfit: novo.outfit, temaAuto: undefined }) } : undefined) } }
     }
     prevGot.current = gotIds
   }, [gotIds]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -312,6 +314,7 @@ function Shell() {
   const prevDone = useRef(doneCount)
   useEffect(() => { if (doneCount > prevDone.current) kaiDo('cheer'); prevDone.current = doneCount }, [doneCount])
   useEffect(() => { const t = setTimeout(() => Object.values(carregar).forEach(f => f().catch(() => {})), 4000); return () => clearTimeout(t) }, [])
+  mostrarFeriadosAlemanha(!!data.settings.feriadosDE)
   // densidade e tamanho do texto (Ajustes → Tema)
   useEffect(() => { document.documentElement.classList.toggle('densa', data.settings.densidade === 'compacta') }, [data.settings.densidade])
   useEffect(() => { window.kairotecDesktop?.zoom?.((data.settings.zoomPc ?? 100) / 100) }, [data.settings.zoomPc])
@@ -334,6 +337,9 @@ function Shell() {
   const [party, setParty] = useState(0)
   const isMob = useIsMobile()
   const [partyIcon, setPartyIcon] = useState<string>()
+  useEffect(() => { const t = new Date().toISOString().slice(0, 10), a = data.settings.aniversario
+    if (a && t.slice(5) === a && data.settings.aniversarioFesta !== t) { setSettings({ aniversarioFesta: t }); setTimeout(() => { setPartyIcon('🎂'); setParty(p => p + 1); play('fanfare'); toast(`🎂 Feliz aniversário${data.settings.userName ? ', ' + data.settings.userName : ''}! A Kai preparou uma festa 🎉`) }, 1500) }
+  }, [data.settings.aniversario]) // eslint-disable-line react-hooks/exhaustive-deps
   const todayKey = new Date().toISOString().slice(0, 10)
   const dueToday = data.tasks.filter(x => x.due === todayKey), allDone = dueToday.length > 0 && dueToday.every(x => x.status === 'done')
   const wasDone = useRef(allDone)
@@ -343,9 +349,10 @@ function Shell() {
     const h = new Date().getHours(), t = new Date().toISOString().slice(0, 10)
     const hoje = data.tasks.filter(x => x.due === t), feitas = hoje.filter(x => x.status === 'done')
     if (h >= 22 || h < 6) return { mood: 'sleep' as const, tip: 'zzz… hora de descansar 🌙' }
+    if (data.settings.aniversario && t.slice(5) === data.settings.aniversario) return { mood: 'love' as const, tip: `Feliz aniversário${data.settings.userName ? ', ' + data.settings.userName : ''}! 🎂🎉` }
     if (hoje.length && feitas.length === hoje.length) return { mood: 'happy' as const, tip: 'Tudo de hoje feito! 🎉' }
     if (overdue >= 3) return { mood: 'sad' as const, tip: `${overdue} entregas atrasadas… bora resolver juntas? 🥺` }
-    const fer = feriado(t)
+    const fer = feriadoBrasil(t)
     if (fer) return { mood: 'happy' as const, tip: `Hoje é ${fer} 🎉` }
     if (overdue) return { mood: 'wow' as const, tip: `${overdue} ${overdue === 1 ? 'entrega atrasada' : 'entregas atrasadas'} 👀` }
     if (new Date().getDay() === 5) return { mood: 'happy' as const, tip: 'Sextou! 🎉 toque para conversar' }
@@ -397,7 +404,7 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && !kaiAberta && <div className="kai-float"><KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
+    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
     <AnimatePresence>{view !== 'assistente' && kaiAberta && <motion.div key="kai-janela" className="kai-janela" role="dialog" aria-label="Conversa com a Kai"
       initial={{ opacity: 0, scale: .6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .6, y: 40 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}>
       <KaiChat compacto onFechar={() => setKaiAberta(false)} onExpandir={() => { setKaiAberta(false); setView('assistente') }} />
@@ -405,7 +412,7 @@ function Shell() {
     <ImportSheet />
     <SelecaoKai />
     <Meeting />
-    <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
+    <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
       <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}
         drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: .5 }} onDragEnd={(_, i) => i.offset.y > 80 && setMore(false)} onClick={e => e.stopPropagation()}>

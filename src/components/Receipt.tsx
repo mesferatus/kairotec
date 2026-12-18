@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
@@ -102,7 +103,7 @@ export function Receipt({ open, close }: { open: boolean; close: () => void }) {
   const papel = useRef<HTMLDivElement>(null)
   useEffect(() => { const o = papel.current; if (o && printing) o.scrollTo({ top: o.scrollHeight, behavior: 'smooth' }) }, [shown, printing])
 
-  return <AnimatePresence>{open && <motion.div className="overlay rc-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
+  return createPortal(<AnimatePresence>{open && <motion.div className="overlay rc-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
     <motion.div className="rc" onMouseDown={e => e.stopPropagation()} initial={{ y: 40, scale: .96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
       <button className="btn ghost icon rc-x" onClick={close} aria-label="Fechar"><Icon n="x" /></button>
       <div className="rc-printer">
@@ -124,5 +125,5 @@ export function Receipt({ open, close }: { open: boolean; close: () => void }) {
         <Btn variant="sm" onClick={() => window.print()}><Icon n="download" s={14} /> Imprimir de verdade</Btn>
       </motion.div>}
     </motion.div>
-  </motion.div>}</AnimatePresence>
+  </motion.div>}</AnimatePresence>, document.body)
 }

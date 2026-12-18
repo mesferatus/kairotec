@@ -1,4 +1,5 @@
 import { estimateBias } from '../lib/projetos'
+import { msConnected, msCreateEvent } from '../lib/msgraph'
 import { shareList } from '../lib/life'
 import { canShareLive, createShared, shareUrl, stopShared, WEB_URL } from '../lib/sharelist'
 const WEB = WEB_URL
@@ -11,6 +12,7 @@ import { Btn, Icon, Modal } from './ui'
 import { today, parse } from '../lib/date'
 import { QuickAdd } from './QuickAdd'
 import { Anexos, arrumarAnexos } from './Anexos'
+import { cabeMaisUma, LIMITE_DIA, type CampoTarefa } from '../lib/tarefasExtra'
 import type { Kind } from '../lib/parse'
 
 type Ed = { editTask: (t?: Partial<Task>) => void; editEvent: (e?: Partial<CalEvent>) => void; quick: (p?: { kind?: Kind; date?: string }) => void }
@@ -32,6 +34,20 @@ export function EditorsProvider({ children }: { children: ReactNode }) {
   </C.Provider>
 }
 
+/** Campos personalizados das tarefas (OTIF, fornecedor, nº do pedido…): valem para todas as tarefas. */
+function CamposExtras({ campos, valores, onValor, onNovo }: { campos: CampoTarefa[]; valores: Record<string, string>; onValor: (id: string, v: string) => void; onNovo: (c: CampoTarefa) => void }) {
+  const [novo, setNovo] = useState<string>()
+  const [tipo, setTipo] = useState<CampoTarefa['tipo']>('texto')
+  return <div className="field"><label>Campos extras</label>
+    {!!campos.length && <div className="grid campos-g">{campos.map(c => <div key={c.id} className="field"><label style={{ fontWeight: 500 }}>{c.nome}</label>
+      <input className="input" type={c.tipo === 'numero' ? 'number' : c.tipo === 'data' ? 'date' : 'text'} value={valores[c.id] ?? ''} onChange={e => onValor(c.id, e.target.value)} /></div>)}</div>}
+    {novo === undefined ? <button type="button" className="chip" style={{ justifySelf: 'start' }} onClick={() => setNovo('')}>＋ Novo campo (ex.: Fornecedor, Nº do pedido, OTIF)</button>
+      : <div className="row wrap" style={{ gap: 6 }}><input className="input" autoFocus placeholder="Nome do campo" value={novo} onChange={e => setNovo(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
+        <select className="input" value={tipo} onChange={e => setTipo(e.target.value as CampoTarefa['tipo'])} style={{ width: 'auto' }}><option value="texto">Texto</option><option value="numero">Número</option><option value="data">Data</option></select>
+        <Btn variant="sm" onClick={() => { if (novo.trim()) onNovo({ id: uid(), nome: novo.trim(), tipo }); setNovo(undefined) }}>Criar</Btn></div>}
+  </div>
+}
+
 function ProjectSelect({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
   const { data } = useStore()
   return <select className="select input" value={value ?? ''} onChange={e => onChange(e.target.value || undefined)}>
@@ -40,7 +56,8 @@ function ProjectSelect({ value, onChange }: { value?: string; onChange: (v?: str
 }
 
 function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void }) {
-  const { upsertTask, removeTask, toast, startTimer, data } = useStore()
+  const { upsertTask, removeTask, toast, startTimer, data, setSettings } = useStore()
+  const hoje = today()
   const bias = estimateBias(data)
   const [f, setF] = useState<Partial<Task>>({})
   const [last, setLast] = useState<Partial<Task> | null>(null)
@@ -64,12 +81,22 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       <div className="field"><label>Horas est.{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h feitas` : ''}</label><input type="number" min={0} step={.5} className="input" value={f.estimate ?? ''} onChange={e => s({ estimate: e.target.value ? Number(e.target.value) : undefined })} />
         {f.estimate && bias && bias >= 1.2 ? <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>🔮 Você costuma levar {bias}× o estimado → reserve ~{Math.round(f.estimate * bias * 2) / 2}h</div> : null}</div>
     </div>
-    <div className="grid tk-tags" style={{ gridTemplateColumns: '2fr 1fr auto', gap: 10, alignItems: 'end' }}>
+    <div className="grid tk-tags" style={{ gridTemplateColumns: '2fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
       <div className="field"><label>Tags (separe por vírgula)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
       <div className="field"><label>Responsável</label><input className="input" placeholder="eu" value={f.resp ?? ''} onChange={e => s({ resp: e.target.value || undefined })} list="kt-resps" />
         <datalist id="kt-resps">{[...new Set(data.tasks.map(x => x.resp).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
-      <button type="button" className={`chip ${f.estrela ? 'on' : ''}`} style={{ height: 40, marginBottom: 2 }} onClick={() => s({ estrela: !f.estrela })} title="Prioridade do dia: aparece primeiro nas listas">⭐ {f.estrela ? 'Prioridade do dia' : 'Marcar'}</button>
+      <div className="field"><label>Área</label><input className="input" placeholder="ex.: Expedição" value={f.area ?? ''} onChange={e => s({ area: e.target.value || undefined })} list="kt-areas" />
+        <datalist id="kt-areas">{[...new Set(data.tasks.map(x => x.area).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
     </div>
+    <div className="row wrap" style={{ gap: 6 }}>
+      <button type="button" className={`chip ${f.estrelaDia === hoje ? 'on' : ''}`} title="Uma das 3 coisas mais importantes de hoje (aparece no Início)" onClick={() => {
+        if (f.estrelaDia === hoje) { s({ estrelaDia: undefined }); return }
+        if (!cabeMaisUma(data.tasks, hoje, f.id)) { toast(`⭐ Já tem ${LIMITE_DIA} prioridades hoje: tire uma antes (a ideia é escolher só ${LIMITE_DIA})`); return }
+        s({ estrelaDia: hoje }) }}>⭐ {f.estrelaDia === hoje ? 'Uma das minhas 3 de hoje' : 'Minhas 3 de hoje'}</button>
+      <button type="button" className={`chip ${f.estrela ? 'on' : ''}`} title="Fica sempre no topo das listas" onClick={() => s({ estrela: !f.estrela })}>📌 {f.estrela ? 'Fixada no topo' : 'Fixar no topo'}</button>
+    </div>
+    <CamposExtras valores={f.campos ?? {}} campos={data.settings.camposTarefa ?? []} onValor={(id, v) => s({ campos: { ...(f.campos ?? {}), [id]: v } })}
+      onNovo={c => setSettings({ camposTarefa: [...(data.settings.camposTarefa ?? []), c] })} />
     <div className="field"><label>Repetir</label>
       <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
         <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'mensal_semana' && f.due ? repeatText(r, parse(f.due)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}</div></div>
@@ -112,7 +139,13 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
   const [last, setLast] = useState<Partial<CalEvent> | null>(null)
   if (e !== last) { setLast(e); setF(e ?? {}) }
   const s = (p: Partial<CalEvent>) => setF(x => ({ ...x, ...p }))
-  const save = () => { if (!f.title?.trim()) return; if ((f.end ?? '') <= (f.start ?? '')) { toast('O fim precisa ser depois do início'); return } upsertEvent({ ...f, title: f.title.trim() }); toast(f.id ? 'Evento atualizado' : 'Evento criado'); close() }
+  const [noOutlook, setNoOutlook] = useState(false)
+  const save = () => { if (!f.title?.trim()) return; if ((f.end ?? '') <= (f.start ?? '')) { toast('O fim precisa ser depois do início'); return }
+    const ev = { ...f, title: f.title.trim() }
+    if (noOutlook && !f.id && ev.date && ev.start && ev.end) {
+      msCreateEvent({ title: ev.title, date: ev.date, start: ev.start, end: ev.end, location: ev.location }).then(() => toast('Também criado no Outlook 📤')).catch(er => toast(`Não deu para criar no Outlook: ${(er as Error).message}`))
+    }
+    upsertEvent(ev); toast(f.id ? 'Evento atualizado' : 'Evento criado'); setNoOutlook(false); close() }
   return <Modal open={!!e} onClose={close} title={f.id ? 'Editar evento' : 'Novo evento'} footer={<>
     {f.id && <Btn variant="ghost" onClick={() => { removeEvent(f.id!); toast('Evento removido'); close() }} style={{ marginRight: 'auto', color: 'var(--bad)' }}><Icon n="trash" /> Excluir</Btn>}
     <Btn onClick={close}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
@@ -126,6 +159,10 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
       <div className="field"><label>Local / link</label><input className="input" value={f.location ?? ''} onChange={x => s({ location: x.target.value })} /></div>
     </div>
+    {!f.id && msConnected() && <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={noOutlook} onChange={x => setNoOutlook(x.target.checked)} /> 📤 Criar também no Outlook</label>}
+    <div className="field"><label>🚗 Deslocamento até lá</label><div className="row wrap" style={{ gap: 6 }}>{[0, 10, 20, 30, 45, 60].map(n =>
+      <button key={n} type="button" className={`chip ${(f.deslocamento ?? 0) === n ? 'on' : ''}`} onClick={() => s({ deslocamento: n || undefined })}>{n ? `${n} min` : 'Nenhum'}</button>)}</div>
+      {!!f.deslocamento && <small className="muted">A Kai avisa a hora de sair (às {(() => { const [h, mm] = (f.start ?? '09:00').split(':').map(Number), t = h * 60 + mm - f.deslocamento!; return `${String(Math.floor((t + 1440) % 1440 / 60)).padStart(2, '0')}:${String((t + 1440) % 60).padStart(2, '0')}` })()}).</small>}</div>
     <div className="field"><label>Repetir</label>
       <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
         <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'diaria' ? 'Dias úteis' : r === 'mensal_semana' && f.date ? repeatText(r, parse(f.date)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}

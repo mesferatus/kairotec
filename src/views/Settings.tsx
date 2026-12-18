@@ -17,8 +17,9 @@ import { connectSync, disconnectSync, mergeData, syncConnected, hasSyncPass, set
 import type { Data } from '../lib/types'
 import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
+import { TEMAS_ROUPA } from '../lib/temasRoupa'
 
-const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha']
+const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha', ...TEMAS_ROUPA.filter(t => !t.dark).map(t => t.id)]
 export const THEMES = [
   { id: 'kai', name: 'Kai 🌙', c: ['#0d0f22', '#3b3f8f', '#ffd98a'] },
   { id: 'contraste', name: 'Alto contraste', c: ['#000000', '#ffffff', '#ffe600'] },
@@ -57,6 +58,16 @@ export const THEMES = [
   { id: 'coral', name: 'Coral 🪸', c: ['#fff4f2', '#f07a6a', '#c23c32'] },
   { id: 'papel', name: 'Papel 📄', c: ['#f7f7f5', '#4a4a4a', '#2b2b2b'] },
   { id: 'matcha', name: 'Matcha 🍵', c: ['#f3f7ee', '#8fbf6a', '#4a7a2a'] },
+  ...TEMAS_ROUPA.map(t => ({ id: t.id, name: t.name, c: t.c as string[] })),
+]
+/** Pastas do seletor de temas. */
+const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
+  { id: 'roupas', nome: '👗 Roupas da Kai', temas: TEMAS_ROUPA.map(t => t.id) },
+  { id: 'classicos', nome: '🌙 Clássicos', temas: ['kai', 'cafe', 'vinho', 'oliva', 'noite', 'grafite', 'creme', 'papel'] },
+  { id: 'escuros', nome: '🌌 Escuros', temas: ['meianoite', 'aurora', 'galaxia', 'neon', 'oceano', 'floresta', 'petroleo', 'cereja', 'ambar', 'vulcao', 'uva', 'chocolate'] },
+  { id: 'claros', nome: '🌸 Claros', temas: ['morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'matcha'] },
+  { id: 'misticos', nome: '🔮 Místicos', temas: ['bruxinha', 'gotico', 'abobora'] },
+  { id: 'acess', nome: '♿ Acessibilidade', temas: ['contraste'] },
 ]
 
 /** Seção recolhível no estilo dos ajustes do celular: só abre o que você quer ver. */
@@ -177,6 +188,7 @@ export default function Settings() {
         <Sec id="voce" {...p} icon="👤" title="Você" sub={`${s.userName || 'Sem nome'} · semana começa ${s.weekStart ? 'segunda' : 'domingo'} · sons ${s.sounds === false ? 'desligados' : 'ligados'}`}>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <div className="field"><label>Seu nome</label><input className="input" value={s.userName} onChange={e => setSettings({ userName: e.target.value })} placeholder="Como quer ser chamada?" /></div>
+          <div className="field"><label>🎂 Seu aniversário</label><input type="date" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
           <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /></div>
           <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /></div>
           <div className="field"><label>🔒 PIN para abrir</label>{s.pinHash
@@ -187,12 +199,16 @@ export default function Settings() {
         </div>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
-          <div className="themes">{THEMES.map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
+          <div className="pastas-tema">{PASTAS_TEMA.map(pa => <details key={pa.id} className="pasta-tema" open={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))}>
+            <summary><b>{pa.nome}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></summary>
+            <div className="themes">{pa.temas.map(id => THEMES.find(x => x.id === id)!).map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
           <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div></div>
-          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}
+          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}</div></details>)}
+            <details className="pasta-tema" open={s.theme === 'meu'}><summary><b>🎨 Feito por você</b><small className="muted">1 tema</small></summary>
+            <div className="themes">
             <button className={`tsw ${s.theme === 'meu' ? 'on' : ''}`} onClick={() => setSettings({ theme: 'meu', temaAuto: undefined, temaProprio: s.temaProprio ?? TEMA_PADRAO })}>
               <div className="pv" style={{ background: meu.fundo }}><div style={{ background: mix(meu.fundo, meu.destaque, .3) }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: meu.destaque }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: meu.texto, opacity: .5 }} /></div></div>
-              <span className="tsw-n"><span style={{ fontSize: 20 }}>🎨</span><b style={{ fontSize: 13 }}>Meu tema</b></span></button></div>
+              <span className="tsw-n"><span style={{ fontSize: 20 }}>🎨</span><b style={{ fontSize: 13 }}>Meu tema</b></span></button></div></details></div>
           {s.theme === 'meu' && <div className="auto-theme">
             <b>🎨 Monte seu tema</b>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
@@ -206,10 +222,10 @@ export default function Settings() {
           <div className="auto-theme">
             <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b>🌗 Trocar sozinho pelo horário</b></label>
             {s.temaAuto && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <span className="muted">☀️ Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{THEMES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+              <span className="muted">☀️ Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
               <span className="muted">das</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.de ?? 7} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, de: Number(e.target.value) } })} />
               <span className="muted">às</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.ate ?? 19} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, ate: Number(e.target.value) } })} />
-              <span className="muted">· 🌙 Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{THEMES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+              <span className="muted">· 🌙 Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
             </div>}
           </div>
           <div className="row wrap" style={{ gap: 8, marginTop: 12, alignItems: 'center' }}>
@@ -270,6 +286,8 @@ export default function Settings() {
         <Btn variant="sm" style={{ marginTop: 10 }} onClick={() => upsertProject({ name: 'Novo projeto', color: ['#5b8def', '#e0a458', '#6fbf8e', '#c97b9b', '#9b7fd1', '#4fb3b3', '#d0705a'][data.projects.length % 7] })}><Icon n="plus" /> Projeto</Btn>
         </Sec>
         <Sec id="avisos" {...p} icon="🔔" title="Lembretes e calendário" sub={s.reminders ? 'lembretes ligados' : 'importar .ics, lembretes'}>
+          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.feriadosDE} onChange={e => setSettings({ feriadosDE: e.target.checked || undefined })} />
+            <div style={{ flex: 1 }}><b>🇩🇪 Feriados e horário da Alemanha</b><div className="muted" style={{ fontSize: 12 }}>Mostra os feriados nacionais alemães no calendário e a hora de lá no topo do Calendário (bom para falar com a matriz).</div></div></label>
           <div className="list-row"><Icon n="cal" /><div style={{ flex: 1 }}><b>Calendário do Outlook (.ics)</b><div className="muted" style={{ fontSize: 12 }}>No Outlook: Arquivo → Salvar calendário (.ics). Eventos repetidos não são duplicados.</div></div>
           <label className="btn sm">Importar<input type="file" accept=".ics,text/calendar" hidden onChange={async e => {
             const f = e.target.files?.[0]; if (!f) return

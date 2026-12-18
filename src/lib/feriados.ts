@@ -20,4 +20,26 @@ export function feriadosDoAno(y: number): Record<string, string> {
   }
   cache.set(y, f); return f
 }
-export const feriado = (ds: string): string | undefined => feriadosDoAno(+ds.slice(0, 4))[ds]
+/** Feriados nacionais da Alemanha (para quem trabalha com a matriz). */
+const cacheDE = new Map<number, Record<string, string>>()
+export function feriadosAlemanha(y: number): Record<string, string> {
+  if (cacheDE.has(y)) return cacheDE.get(y)!
+  const p = pascoa(y)
+  const f: Record<string, string> = {
+    [`${y}-01-01`]: 'Neujahr', [iso(mais(p, -2))]: 'Karfreitag', [iso(mais(p, 1))]: 'Ostermontag', [`${y}-05-01`]: 'Tag der Arbeit',
+    [iso(mais(p, 39))]: 'Christi Himmelfahrt', [iso(mais(p, 50))]: 'Pfingstmontag', [`${y}-10-03`]: 'Tag der Deutschen Einheit',
+    [`${y}-12-25`]: '1. Weihnachtstag', [`${y}-12-26`]: '2. Weihnachtstag',
+  }
+  cacheDE.set(y, f); return f
+}
+let comAlemanha = false
+/** Liga os feriados da Alemanha no calendário (Ajustes → Lembretes e calendário). */
+export const mostrarFeriadosAlemanha = (on: boolean) => { comAlemanha = on }
+
+/** Nome do feriado do dia (Brasil e, se ligado, Alemanha com 🇩🇪). */
+export function feriado(ds: string): string | undefined {
+  const y = +ds.slice(0, 4), br = feriadosDoAno(y)[ds], de = comAlemanha ? feriadosAlemanha(y)[ds] : undefined
+  return [br, de && `🇩🇪 ${de}`].filter(Boolean).join(' · ') || undefined
+}
+/** Só o feriado do Brasil (para a Kai falar do dia). */
+export const feriadoBrasil = (ds: string): string | undefined => feriadosDoAno(+ds.slice(0, 4))[ds]
