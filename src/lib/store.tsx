@@ -152,13 +152,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<{ id: string; msg: string; action?: ToastAction }[]>([])
   const timer = useRef<number>()
   const skipPush = useRef(false)
-  // busca a versão da nuvem ao abrir, ao voltar para o app e a cada 2 min
+  // busca a versão da nuvem ao abrir, ao voltar para o app e de tempos em tempos
   useEffect(() => {
     if (!ready) return
     const pull = () => { if (!syncConnected()) return; pullSync(ref.current).then(d => { if (d) { skipPush.current = d.updatedAt === ref.current.updatedAt; ref.current = d; setData(d) } setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined }) }).catch(e => cloudFail(e)) }
     pull()
     const v = () => { if (document.visibilityState === 'visible') pull() }
-    document.addEventListener('visibilitychange', v); window.addEventListener('focus', pull); window.addEventListener('kairotec:pull', pull); window.addEventListener('online', pull); const i = setInterval(pull, 120000)
+    document.addEventListener('visibilitychange', v); window.addEventListener('focus', pull); window.addEventListener('kairotec:pull', pull); window.addEventListener('online', pull)
+    // quase ao vivo: com o app na tela, busca a cada 20 s; em segundo plano, a cada 2 min
+    let ult = Date.now(); const i = setInterval(() => { const vis = document.visibilityState === 'visible'; if (vis || Date.now() - ult > 120000) { ult = Date.now(); pull() } }, 20000)
     return () => { document.removeEventListener('visibilitychange', v); window.removeEventListener('focus', pull); window.removeEventListener('kairotec:pull', pull); window.removeEventListener('online', pull); clearInterval(i) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])

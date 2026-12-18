@@ -30,6 +30,9 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Começar reunião (pauta, cronômetro, anotações)', h: 'ação', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:meeting')) },
       { l: 'Gerar relatório do mês (até agora)', h: 'ação', tipo: 'acao', run: () => { const r = monthlyReport(data, monthKey(new Date())); upsertNote({ title: r.title + ' (parcial)', icon: '📈', folder: 'Relatórios', body: r.body, tags: ['relatorio'] }); go('notas') } },
       { l: 'Importar planilha (Excel / CSV / Power BI)', h: 'ação', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:import')) },
+      { l: 'Falar com a Kai', h: 'Ctrl+Alt+J', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' })) },
+      { l: 'Exportar tudo em Markdown', h: 'ação', tipo: 'acao', run: () => import('../lib/exportmd').then(m => import('../lib/sync').then(sy => sy.download(new Blob([m.tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`))) },
+      { l: 'Lixeira e backups', h: 'Ajustes', tipo: 'acao', run: () => go('ajustes') },
       { l: 'Modo apresentação (esconde dados ao compartilhar a tela)', h: 'Ctrl+Shift+H', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', ctrlKey: true, shiftKey: true })) },
       { l: 'Recolher / expandir o menu', h: 'Ctrl+B', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true })) },
       { l: 'Próxima aba', h: ']', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ']' })) },
@@ -38,7 +41,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       ...THEMES.map(t => ({ l: `Tema: ${t.name}`, h: 'tema', tipo: 'tema' as const, run: () => setSettings({ theme: t.id }) })),
       ...data.tasks.map(t => ({ l: t.title, h: ['tarefa', proj(t.projectId), t.due?.slice(5).split('-').reverse().join('/')].filter(Boolean).join(' · '), tipo: 'tarefa' as const, task: t, tags: t.tags, proj: proj(t.projectId), run: () => editTask(t) })),
       ...data.events.map(e => ({ l: e.title, h: `evento ${e.date.slice(5).split('-').reverse().join('/')}`, tipo: 'evento' as const, proj: proj(e.projectId), run: () => editEvent(e) })),
-      ...data.notes.filter(n => !n.trashed).map(n => ({ l: `${n.icon ?? '📄'} ${n.title}`, h: 'página', tipo: 'pagina' as const, tags: n.tags, body: fold(n.body.slice(0, 4000)), run: () => { requestNote(n.id); go('notas') } })),
+      ...data.notes.filter(n => !n.trashed && !n.privada).map(n => ({ l: `${n.icon ?? '📄'} ${n.title}`, h: 'página', tipo: 'pagina' as const, tags: n.tags, body: fold(n.body.slice(0, 4000)), run: () => { requestNote(n.id); go('notas') } })),
     ]
     return base.map(o => ({ ...o, k: fold(o.l) }))
   }, [data, editTask, editEvent, quick, go, setSettings, upsertNote, nav])

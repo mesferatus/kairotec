@@ -47,6 +47,17 @@
   --c1: #b8c2ff; --c2: #f0a6ca; --c3: #8fe0bd; --c4: #f0c27a;
   color-scheme: dark;
 }
+[data-theme="contraste"] {
+  --bg: #000; --panel: #000; --card: #0a0a0a; --card-2: #141414; --hover: #222; --line: #8a8a8a;
+  --text: #fff; --muted: #e6e6e6; --faint: #bdbdbd;
+  --accent: #ffe600; --accent-ink: #000; --accent-soft: rgba(255, 230, 0, .16);
+  --hero-a: #1a1a1a; --hero-b: #000;
+  --ok: #5dff9a; --warn: #ffd23f; --bad: #ff7b7b; --info: #8fd3ff;
+  --c1: #ffe600; --c2: #ff9ad5; --c3: #5dff9a; --c4: #8fd3ff;
+  color-scheme: dark;
+}
+[data-theme="contraste"] :focus-visible { outline: 3px solid #ffe600 !important; outline-offset: 2px; }
+[data-theme="contraste"] .card, [data-theme="contraste"] .tcard, [data-theme="contraste"] .btn { border-width: 2px; }
 [data-theme="creme"] {
   --bg: #f6efe6; --panel: #efe6da; --card: #fffbff; --card-2: #f8f0e6; --hover: #f1e6d8; --line: #e6d9c8;
   --text: #2a1d14; --muted: #6b5a50; --faint: #9c8b7f;
@@ -2283,3 +2294,16 @@ html.apresentacao :is(main :is(.t, .it, .wd-it, .list-row, .tl-c, li, td, .bn-ed
 html.apresentacao :is(main :is(.t, .it, .wd-it, .list-row, .tl-c, li, td, .bn-editor, .ai-msg, .ins-p b, .kpi .v, .chip, .rc, .hero b), .side-projs .proj span:not(.dot), .kai-bubble, .kai-janela .ai-msg):hover { filter: none; }
 html.apresentacao body::after { content: '🙈 modo apresentação'; position: fixed; right: 12px; top: 10px; z-index: 200; font-size: 11px; padding: 3px 8px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); pointer-events: none; }
 .md-check { list-style: none; margin-left: -1.1em; }
+.selo-offline { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; z-index: 190; padding: 6px 14px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: var(--card); color: var(--text); border: 1px solid var(--warn); box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+.selo-offline.ok { border-color: var(--ok); }
+/* densidade compacta (Ajustes → Tema) */
+html.densa .list-row { padding: 7px 0; font-size: 13px; gap: 8px; }
+html.densa .tcard { padding: 8px 10px; margin-bottom: 5px; border-radius: 12px; }
+html.densa .tcard .t { margin-bottom: 4px; font-size: 13.5px; }
+html.densa .card-h { padding-top: 12px; padding-bottom: 6px; }
+html.densa .btn { height: 36px; } html.densa .btn.sm { height: 30px; }
+html.densa .titem { min-height: 26px; }
+.tela-carregando { min-height: 50vh; }
+.ai-usou { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.ai-usou summary { cursor: pointer; list-style: none; opacity: .8; }
+.ai-usou summary::-webkit-details-marker { display: none; }

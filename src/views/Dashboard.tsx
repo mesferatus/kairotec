@@ -49,7 +49,7 @@ export default function Dashboard() {
     return { pts, total }
   }, [data])
 
-  const recentes = useMemo(() => data.notes.filter(n => !n.trashed && !n.db).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6), [data.notes])
+  const recentes = useMemo(() => data.notes.filter(n => !n.trashed && !n.db && !n.privada).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6), [data.notes])
   const habitos = (data.habitos ?? []).filter(h => !h.archived)
   const ir = (v: string) => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: v }))
   const abrirNota = (id: string) => { ir('notas'); setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:open-note', { detail: id })), 350) }

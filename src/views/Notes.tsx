@@ -376,6 +376,7 @@ export default function Notes() {
                   <button onClick={() => setPicker('move')}>↪ Mover para…</button>
                   <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
                   <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>
+                  <button onClick={() => { save({ privada: !note.privada }); setPicker(null); toast(note.privada ? 'Página visível de novo na busca e para a Kai' : '🙈 Página privada: fora da busca, das recentes e da Kai') }}>{note.privada ? '👁 Deixar de ser privada' : '🙈 Página privada'}</button>
                   <button onClick={() => { save({ locked: !note.locked }); setPicker(null); toast(note.locked ? 'Página destravada' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔓 Destravar página' : '🔒 Travar página'}</button>
                   <button onClick={() => { setOutline(o => !o); setPicker(null) }}>☰ {outline ? 'Esconder sumário' : 'Mostrar sumário'}</button>
                   <button onClick={() => { exportMd(note); setPicker(null) }}>⬇ Exportar .md</button>

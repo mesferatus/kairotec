@@ -9,6 +9,8 @@ import type { KaiReply } from './kai'
 export type Msg = {
   role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string
   ml?: boolean; voto?: 'bom' | 'ruim'; cerebro?: string
+  /** o que foi mandado para o cérebro nesta resposta */
+  usou?: string
   /** resposta do cérebro ainda chegando (palavra por palavra) */
   escrevendo?: boolean
   /** arquivo que veio junto (Excel, PDF, texto): nome + texto lido */

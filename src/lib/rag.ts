@@ -22,7 +22,7 @@ const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(w => w.length > 
 export function chunksOf(notes: Note[]): Chunk[] {
   const out: Chunk[] = []
   for (const n of notes) {
-    if (n.trashed || n.locked) continue
+    if (n.trashed || n.locked || n.privada) continue
     const t = strip(n.body ?? ''); if (!t && !n.title) continue
     const parts = t.match(/[\s\S]{1,600}(?=\s|$)/g) ?? ['']
     parts.slice(0, 40).forEach((p, i) => out.push({ id: `${n.id}#${i}`, noteId: n.id, title: n.title || 'Sem título', text: p.trim() }))

@@ -179,7 +179,7 @@ export const INTENTS: Intent[] = [
   { id: 'buscar', label: 'Procurar nas notas', exemplo: 'procura notas sobre estoque', regras: [/\b(procura|procure|busca|busque|acha|ache|encontra|onde (esta|fica|anotei))\b/],
     run: ({ d, text }) => {
       const q = words(text).filter(w => !/^(procura|procure|busca|busque|acha|ache|encontra|notas?|sobre|onde|esta|anotei)$/.test(w))
-      const hits = d.notes.filter(n => !n.trashed && q.some(w => norm(n.title + ' ' + n.body).includes(w))).slice(0, 6)
+      const hits = d.notes.filter(n => !n.trashed && !n.privada && q.some(w => norm(n.title + ' ' + n.body).includes(w))).slice(0, 6)
       return { acoes: [], texto: hits.length ? `Achei nas notas:\n${list(hits.map(n => `${n.icon ?? '📄'} ${n.title}`), '')}` : `Não achei nada sobre “${q.join(' ')}” nas notas.` }
     } },
   { id: 'lembrete', label: 'Criar um lembrete', exemplo: 'me lembra de ligar pro fornecedor às 15h', peso: 3, regras: [/\b(me lembr\w*|lembre-me|me avis\w*|lembrete|me notific\w*)\b/],
@@ -231,7 +231,7 @@ export const INTENTS: Intent[] = [
     } },
   { id: 'tema', label: 'Trocar o tema', exemplo: 'muda o tema para morango', regras: [/\b(tema|cor do app|visual)\b/],
     run: ({ n }) => {
-      const T: Record<string, string> = { cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura', meianoite: 'meianoite', aurora: 'aurora', grafite: 'grafite', floresta: 'floresta', cereja: 'cereja', ambar: 'ambar', galaxia: 'galaxia', neon: 'neon', chocolate: 'chocolate', petroleo: 'petroleo', vulcao: 'vulcao', uva: 'uva', pessego: 'pessego', limao: 'limao', ceu: 'ceu', areia: 'areia', algodao: 'algodao', coral: 'coral', papel: 'papel', matcha: 'matcha', 'meia-noite': 'meianoite', 'âmbar': 'ambar', 'galáxia': 'galaxia', 'petróleo': 'petroleo', 'vulcão': 'vulcao', 'pêssego': 'pessego', 'limão': 'limao', 'céu': 'ceu', 'algodão': 'algodao' }
+      const T: Record<string, string> = { cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura', meianoite: 'meianoite', aurora: 'aurora', grafite: 'grafite', floresta: 'floresta', cereja: 'cereja', ambar: 'ambar', galaxia: 'galaxia', neon: 'neon', chocolate: 'chocolate', petroleo: 'petroleo', vulcao: 'vulcao', uva: 'uva', pessego: 'pessego', limao: 'limao', ceu: 'ceu', areia: 'areia', algodao: 'algodao', coral: 'coral', papel: 'papel', matcha: 'matcha', contraste: 'contraste', 'alto contraste': 'contraste', 'meia-noite': 'meianoite', 'âmbar': 'ambar', 'galáxia': 'galaxia', 'petróleo': 'petroleo', 'vulcão': 'vulcao', 'pêssego': 'pessego', 'limão': 'limao', 'céu': 'ceu', 'algodão': 'algodao' }
       const t = Object.keys(T).find(k => n.includes(k))
       return t ? { acoes: [], tema: T[t], texto: `Prontinho, tema ${t} ✨` } : { acoes: [], texto: `Qual tema? ${Object.keys(T).join(', ')}.` }
     } },

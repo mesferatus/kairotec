@@ -1,7 +1,7 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { StoreProvider, useStore, useAcoes } from './lib/store'
-import { Toasts, SyncRodape, SyncDica } from './components/Barra'
+import { Toasts, SyncRodape, SyncDica, SeloOffline } from './components/Barra'
 import { EditorsProvider, useEditors } from './components/editors'
 import { Icon, Modal, spring, useIsMobile } from './components/ui'
 import { Logo } from './components/Logo'
@@ -40,13 +40,10 @@ import Dashboard from './views/Dashboard'
 import Calendar from './views/Calendar'
 import Board from './views/Board'
 import Notes from './views/Notes'
-import Routines from './views/Routines'
-import Insights from './views/Insights'
-import Assistant from './views/Assistant'
-import Ideas from './views/Ideas'
-import Wellbeing from './views/Wellbeing'
 import Settings from './views/Settings'
-import Widgets from './views/Widgets'
+// telas menos usadas carregam sob demanda (abre mais rápido); depois que o app abre, já busca em segundo plano
+const carregar = { Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets') }
+const Routines = lazy(carregar.Routines), Insights = lazy(carregar.Insights), Assistant = lazy(carregar.Assistant), Ideas = lazy(carregar.Ideas), Wellbeing = lazy(carregar.Wellbeing), Widgets = lazy(carregar.Widgets)
 
 const NAV = [
   { id: 'inicio', l: 'Início', i: 'home', k: '1', C: Dashboard, mob: true },
@@ -105,6 +102,15 @@ function Shell() {
   // trava de novo depois de 5 min em segundo plano
   useEffect(() => { let hid = 0; const v = () => { if (document.hidden) hid = Date.now(); else if (live.current.settings.pinHash && hid && Date.now() - hid > 5 * 60000) setLocked(true) }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
+  // trava sozinho depois de X min sem mexer (Ajustes → Você)
+  useEffect(() => {
+    const min = data.settings.bloqueioMin; if (!min || !data.settings.pinHash) return
+    let ult = Date.now(); const mexeu = () => { ult = Date.now() }
+    const ev = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
+    ev.forEach(e => window.addEventListener(e, mexeu, { passive: true }))
+    const i = setInterval(() => { if (Date.now() - ult > min * 60000) setLocked(true) }, 15000)
+    return () => { ev.forEach(e => window.removeEventListener(e, mexeu)); clearInterval(i) }
+  }, [data.settings.bloqueioMin, data.settings.pinHash])
   // texto compartilhado de outro app vai direto para a Kai
   useEffect(() => {
     const go = () => takeShared().then(t => { if (!t) return; try { localStorage.setItem('kairotec:kai-draft', t.slice(0, 600)) } catch { /* ignore */ } setView(v => v === 'assistente' ? 'inicio' : v); setTimeout(() => setView('assistente'), 30); toast('📥 Recebi o texto — confira e envie para a Kai') })
@@ -305,6 +311,10 @@ function Shell() {
   const doneCount = data.tasks.filter(t => t.status === 'done').length
   const prevDone = useRef(doneCount)
   useEffect(() => { if (doneCount > prevDone.current) kaiDo('cheer'); prevDone.current = doneCount }, [doneCount])
+  useEffect(() => { const t = setTimeout(() => Object.values(carregar).forEach(f => f().catch(() => {})), 4000); return () => clearTimeout(t) }, [])
+  // densidade e tamanho do texto (Ajustes → Tema)
+  useEffect(() => { document.documentElement.classList.toggle('densa', data.settings.densidade === 'compacta') }, [data.settings.densidade])
+  useEffect(() => { window.kairotecDesktop?.zoom?.((data.settings.zoomPc ?? 100) / 100) }, [data.settings.zoomPc])
   // roupinha da estação (Natal, Ano-Novo, Halloween…) quando você não escolheu outra
   useEffect(() => { const o = data.settings.kaiOutfit; document.documentElement.dataset.kaiOutfit = !o ? season() ?? '' : o; document.documentElement.dataset.kaiOutfitAuto = !o ? '1' : ''; document.documentElement.dataset.season = season() ?? '' }, [data.settings.kaiOutfit])
   // relatório mensal automático: primeiro acesso do mês → página do mês anterior
@@ -433,11 +443,12 @@ function Shell() {
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
-    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Cur /></motion.div></AnimatePresence></main>
+    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
     <Toasts isMob={isMob} />
+    <SeloOffline />
   </div>
 }
 

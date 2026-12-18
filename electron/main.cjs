@@ -304,11 +304,12 @@ ipcMain.handle('kairotec:open', async (_e, target) => {
   return err ? { ok: false, error: err } : { ok: true }
 })
 
-// Backup automático: Documentos\Kairotec\Backups (guarda os 12 mais recentes)
+// Backup automático: Documentos\Kairotec\Backups ou a pasta escolhida (ex.: OneDrive); guarda os 12 mais recentes
+const pastaBackup = () => { const p = readPrefs().backupPasta; return p && fs.existsSync(p) ? p : path.join(app.getPath('documents'), 'Kairotec', 'Backups') }
 ipcMain.handle('kairotec:backup', async (_e, json) => {
   try {
     if (typeof json !== 'string' || json.length > 50e6) return { ok: false }
-    const dir = path.join(app.getPath('documents'), 'Kairotec', 'Backups'); fs.mkdirSync(dir, { recursive: true })
+    const dir = pastaBackup(); fs.mkdirSync(dir, { recursive: true })
     const name = `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`
     fs.writeFileSync(path.join(dir, name), json)
     const old = fs.readdirSync(dir).filter(f => /^kairotec-backup-.*\.json$/.test(f)).sort().reverse().slice(12)
@@ -319,7 +320,15 @@ ipcMain.handle('kairotec:backup', async (_e, json) => {
 // Cofre do Windows (DPAPI) para tokens e chaves: só este usuário, neste PC, consegue decifrar.
 ipcMain.on('kairotec:cifrar', (e, t) => { try { e.returnValue = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(String(t)).toString('base64') : null } catch { e.returnValue = null } })
 ipcMain.on('kairotec:decifrar', (e, b) => { try { e.returnValue = safeStorage.decryptString(Buffer.from(String(b), 'base64')) } catch { e.returnValue = null } })
-ipcMain.handle('kairotec:backup-dir', () => shell.openPath(path.join(app.getPath('documents'), 'Kairotec', 'Backups')))
+ipcMain.handle('kairotec:backup-dir', () => shell.openPath(pastaBackup()))
+ipcMain.handle('kairotec:backup-escolher', async (_e, limpar) => {
+  if (limpar) { writePrefs({ backupPasta: undefined }); return pastaBackup() }
+  const r = await dialog.showOpenDialog(win, { title: 'Pasta para os backups (ex.: OneDrive)', properties: ['openDirectory', 'createDirectory'], defaultPath: pastaBackup() })
+  if (r.canceled || !r.filePaths[0]) return null
+  writePrefs({ backupPasta: r.filePaths[0] }); return r.filePaths[0]
+})
+ipcMain.handle('kairotec:backup-pasta', () => pastaBackup())
+ipcMain.on('kairotec:zoom', (_e, z) => { const f = Number(z); if (win && f >= .7 && f <= 1.6) win.webContents.setZoomFactor(f) })
 
 ipcMain.handle('kairotec:prefs', (_e, p) => {
   if (p) {
@@ -388,6 +397,7 @@ ipcMain.handle('kairotec:cerebro-arquivo', () => cerebro.escolherArquivo())
 ipcMain.handle('kairotec:cerebro-conversar', (e, msgs, opts) => cerebro.conversar(Array.isArray(msgs) ? msgs : [], opts || {},
   opts?.aosPoucos ? t => { if (!e.sender.isDestroyed()) e.sender.send('kairotec:cerebro-pedaco', t) } : undefined))
 ipcMain.handle('kairotec:cerebro-desligar', () => cerebro.descarregar())
+ipcMain.handle('kairotec:cerebro-aquecer', () => cerebro.aquecer())
 ipcMain.handle('kairotec:procurar-update', async () => {
   const atual = app.getVersion()
   if (!atualizador) return { estado: 'dev', atual }

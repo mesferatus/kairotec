@@ -43,6 +43,8 @@ export const llmMode = (): LlmMode => {
   if ((m === 'local' || m === 'pc') && pcBrain()) return 'pc'
   return m === 'local' || m === 'pc' ? 'local' : m === 'servidor' ? 'servidor' : 'off'
 }
+/** Com o cérebro do PC ligado, carrega o modelo já (a 1ª resposta sai bem mais rápido). */
+export const aquecerCerebro = () => { if (llmMode() === 'pc') pcBrain()?.aquecer?.().catch(() => {}) }
 /** Cérebro nativo do app de desktop (.exe), se existir. */
 export const pcBrain = () => typeof window !== 'undefined' ? window.kairotecDesktop?.cerebro : undefined
 export const PC_BRAIN = { nome: 'Qwen 3.5 2B (no próprio PC)', tamanho: '≈1,3 GB' }
@@ -102,8 +104,20 @@ export function contextOf(d: Data, now = new Date()): string {
     `Agenda dos próximos 7 dias:\n${evs.join('\n') || '(vazia)'}`,
     `Concluídas nos últimos 7 dias: ${done7}.${bias ? ` Ela costuma levar ${bias.toFixed(1)}x o tempo estimado.` : ''}`,
     `Projetos: ${d.projects.map(p => p.name).join(', ') || '(nenhum)'}.`,
-    `Páginas de notas: ${d.notes.filter(n => !n.trashed).slice(0, 30).map(n => n.title).join(', ') || '(nenhuma)'}.`,
+    `Páginas de notas: ${d.notes.filter(n => !n.trashed && !n.privada).slice(0, 30).map(n => n.title).join(', ') || '(nenhuma)'}.`,
   ].filter(Boolean).join('\n\n')
+}
+
+/** O que foi mandado para o cérebro (para mostrar "o que a Kai usou" embaixo da resposta). */
+export function oQueUsou(d: Data, fontes: string[] = [], now = new Date()): string {
+  const abertas = Math.min(40, d.tasks.filter(x => x.status !== 'done').length)
+  const evs = Array.from({ length: 7 }, (_, i) => iso(addDays(now, i))).reduce((n, ds) => n + eventsOn(d.events, ds).length, 0)
+  const partes = [`${abertas} tarefas abertas`, `${Math.min(30, evs)} compromissos dos próximos 7 dias`, `${d.projects.length} nomes de projeto`,
+    `títulos de ${Math.min(30, d.notes.filter(n => !n.trashed && !n.privada).length)} páginas`]
+  if (fontes.length) partes.push(`trechos de ${fontes.join(', ')}`)
+  if ((d.settings.kaiFatos ?? []).length) partes.push(`${d.settings.kaiFatos!.length} coisas que você pediu para lembrar`)
+  if ((d.settings.kaiMemorias ?? []).length) partes.push(`resumo de ${Math.min(8, d.settings.kaiMemorias!.length)} conversas anteriores`)
+  return partes.join(' · ') + '. Páginas privadas e travadas ficam de fora.'
 }
 
 /** Jeito da Kai: no automático, profissional em dia útil das 8h às 18h e mais brincalhona fora disso. */

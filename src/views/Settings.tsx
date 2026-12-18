@@ -13,7 +13,7 @@ import { Connections } from '../components/Connections'
 import { KaiFace } from '../components/Kai'
 import { play, setSoundOn } from '../lib/sound'
 import { parseIcs, icsKey } from '../lib/ics'
-import { connectSync, disconnectSync, mergeData, syncConnected, hasSyncPass, setSyncPass } from '../lib/cloudsync'
+import { connectSync, disconnectSync, mergeData, syncConnected, hasSyncPass, setSyncPass, senhaSync, decryptText } from '../lib/cloudsync'
 import type { Data } from '../lib/types'
 import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
@@ -21,6 +21,7 @@ import { lerErros, limparErros, relatorio } from '../lib/diag'
 const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha']
 export const THEMES = [
   { id: 'kai', name: 'Kai 🌙', c: ['#0d0f22', '#3b3f8f', '#ffd98a'] },
+  { id: 'contraste', name: 'Alto contraste', c: ['#000000', '#ffffff', '#ffe600'] },
   { id: 'cafe', name: 'Café', c: ['#0b0806', '#3d2a1c', '#f1dabf'] },
   { id: 'vinho', name: 'Vinho', c: ['#0a0708', '#5a1525', '#e2b46a'] },
   { id: 'oliva', name: 'Oliva', c: ['#080a07', '#2d3a1f', '#d8e3a5'] },
@@ -109,14 +110,21 @@ function Backups() {
   const [list, setList] = useState<Backup[] | null>(null)
   const [prev, setPrev] = useState<{ data: Data; quando: string } | null>(null)
   const count = (d: Data) => [['Tarefas', d.tasks.length], ['Notas', d.notes.filter(n => !n.trashed).length], ['Eventos', d.events.length], ['Projetos', d.projects.length], ['Hábitos', d.habitos?.length ?? 0], ['Gastos', d.gastos?.length ?? 0]] as const
-  const fromFile = (f?: File) => { if (!f) return; f.text().then(t => { try { const d = JSON.parse(t) as Data; if (!Array.isArray(d.tasks) || !Array.isArray(d.notes)) throw 0; setPrev({ data: d, quando: f.name }) } catch { toast('Esse arquivo não é um backup do Kairotec') } }) }
+  const fromFile = (f?: File) => { if (!f) return; f.text().then(async t => {
+    try {
+      if (t.startsWith('KTENC1.')) { const pass = senhaSync() ?? await perguntar('Este backup está cifrado. Qual a senha da sincronização?', { senha: true, ok: 'Abrir' }); if (!pass) return; t = await decryptText(t, pass) }
+      const d = JSON.parse(t) as Data; if (!Array.isArray(d.tasks) || !Array.isArray(d.notes)) throw 0; setPrev({ data: d, quando: f.name })
+    } catch { toast('Esse arquivo não é um backup do Kairotec (ou a senha está errada)') } }) }
+  const [pasta, setPasta] = useState<string>()
+  useEffect(() => { window.kairotecDesktop?.backupPasta?.().then(setPasta) }, [])
   const refresh = () => listBackups().then(setList)
   useEffect(() => { refresh() }, [])
   const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`
   return <div className="bk">
     <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-      <b style={{ flex: 1 }}>💾 Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por dia, guarda os 7 últimos{window.kairotecDesktop ? ' + arquivo em Documentos\\Kairotec\\Backups' : ''}</small></b>
+      <b style={{ flex: 1 }}>💾 Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por dia, guarda os 7 últimos{window.kairotecDesktop ? ` + arquivo${senhaSync() ? ' cifrado' : ''} em ${pasta ?? 'Documentos\\Kairotec\\Backups'}` : ''}</small></b>
       {window.kairotecDesktop && <Btn variant="sm ghost" onClick={() => window.kairotecDesktop?.backupDir()}>📂 Abrir pasta</Btn>}
+      {window.kairotecDesktop?.backupEscolher && <Btn variant="sm ghost" title="Ex.: uma pasta do OneDrive, para o backup ir para a nuvem da empresa" onClick={async () => { const p = await window.kairotecDesktop!.backupEscolher!(); if (p) { setPasta(p); toast('💾 Os backups vão para ' + p) } }}>Trocar pasta…</Btn>}
       <Btn variant="sm" onClick={async () => { await makeBackup(data, true); refresh(); play('chime'); toast('Backup feito agora 💾') }}>Fazer agora</Btn>
     </div>
     {list && !list.length && <div className="muted" style={{ fontSize: 13 }}>O primeiro backup é feito sozinho em alguns segundos.</div>}
@@ -125,7 +133,7 @@ function Backups() {
       <Btn variant="sm ghost" onClick={() => download(new Blob([JSON.stringify(b.data, null, 2)]), `kairotec-backup-${b.at.slice(0, 10)}.json`)}>Baixar</Btn>
       <Btn variant="sm ghost" onClick={() => setPrev({ data: b.data, quando: new Date(b.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) })}>Restaurar…</Btn>
     </div>)}
-    <label className="btn sm ghost" style={{ justifySelf: 'start', cursor: 'pointer' }}>📂 Restaurar de um arquivo .json<input type="file" accept=".json,application/json" hidden onChange={e => fromFile(e.target.files?.[0])} /></label>
+    <label className="btn sm ghost" style={{ justifySelf: 'start', cursor: 'pointer' }}>📂 Restaurar de um arquivo .json<input type="file" accept=".json,application/json,.ktenc" hidden onChange={e => fromFile(e.target.files?.[0])} /></label>
     <AnimatePresence>{prev && <motion.div className="bk-prev" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
       <b>Prévia · {prev.quando}</b>
       <table><thead><tr><th /><th>Agora</th><th>No backup</th></tr></thead><tbody>
@@ -174,6 +182,8 @@ export default function Settings() {
           <div className="field"><label>🔒 PIN para abrir</label>{s.pinHash
             ? <Btn onClick={async () => { if (await confirmar('Tirar o PIN do app?', { ok: 'Tirar' })) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
             : <Btn onClick={async () => { const p = await perguntar('Escolha um PIN de 4 a 8 números', { senha: true, inputMode: 'numeric' }); if (!p) return; if (!/^\d{4,8}$/.test(p)) { await avisar('Use só números, de 4 a 8 dígitos'); return } if (await perguntar('Repita o PIN', { senha: true, inputMode: 'numeric' }) !== p) { await avisar('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
+          {s.pinHash && <div className="field"><label>⏲️ Travar sozinho sem uso</label><select className="input" value={s.bloqueioMin ?? 0} onChange={e => setSettings({ bloqueioMin: Number(e.target.value) || undefined })}>
+            <option value={0}>Só ao voltar de 5 min em segundo plano</option>{[2, 5, 10, 15, 30].map(m => <option key={m} value={m}>Depois de {m} min parado</option>)}</select></div>}
         </div>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
@@ -201,6 +211,13 @@ export default function Settings() {
               <span className="muted">às</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.ate ?? 19} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, ate: Number(e.target.value) } })} />
               <span className="muted">· 🌙 Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{THEMES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
             </div>}
+          </div>
+          <div className="row wrap" style={{ gap: 8, marginTop: 12, alignItems: 'center' }}>
+            <span className="muted" style={{ fontSize: 13 }}>Densidade</span>
+            <Seg value={s.densidade ?? 'normal'} onChange={v => setSettings({ densidade: v === 'normal' ? undefined : v })} options={[{ v: 'normal', l: 'Normal' }, { v: 'compacta', l: 'Compacta' }]} />
+            {window.kairotecDesktop?.zoom && <><span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>Tamanho do texto</span>
+              <Seg value={String(s.zoomPc ?? 100)} onChange={v => setSettings({ zoomPc: v === '100' ? undefined : Number(v) })} options={['90', '100', '110', '125'].map(v => ({ v, l: `${v}%` }))} /></>}
+            {!window.kairotecDesktop && <small className="muted">Tamanho do texto: Ctrl + / Ctrl − no navegador (no celular segue o tamanho de fonte do aparelho).</small>}
           </div>
         </Sec>
         <Sec id="diag" {...p} icon="🩺" title="Diagnóstico" sub="erros guardados neste aparelho"><Diagnostico /></Sec>
@@ -280,6 +297,7 @@ export default function Settings() {
           <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
           <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥 Importar planilha</Btn>
           <Btn onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
+          <Btn onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}>⬇ Tudo em Markdown</Btn>
           <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (await confirmar('Substituir todos os dados atuais?', { ok: 'Substituir', perigo: true })) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
           <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}>✨ Começar do zero</Btn>
           <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={async () => { if (await confirmar('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)', { ok: 'Apagar tudo', perigo: true })) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
@@ -302,6 +320,11 @@ function Diagnostico() {
     </div> : <div className="muted" style={{ fontSize: 13 }}>Nenhum erro anotado ✨</div>}
     <div className="row wrap" style={{ gap: 8 }}>
       <Btn variant="sm" onClick={() => navigator.clipboard.writeText(relatorio()).then(() => toast('Relatório copiado'), () => toast('Não deu para copiar'))}>Copiar relatório</Btn>
+      <Btn variant="sm ghost" title="No celular abre o Compartilhar (WhatsApp, e-mail…); no PC baixa um arquivo .txt" onClick={async () => {
+        const txt = relatorio(), nome = `kairotec-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`
+        try { if (navigator.share) { await navigator.share({ title: 'Diagnóstico do Kairotec', text: txt }); return } } catch { return }
+        download(new Blob([txt], { type: 'text/plain' }), nome); toast('📄 Relatório salvo · é só anexar e me mandar')
+      }}>📤 Enviar relatório</Btn>
       {!!xs.length && <Btn variant="sm ghost" onClick={() => { limparErros(); setXs([]) }}>Limpar</Btn>}
     </div>
   </div>
@@ -309,13 +332,20 @@ function Diagnostico() {
 
 function Lixeira() {
   const { data, restoreBin } = useStore()
+  const [q, setQ] = useState('')
   const l = data.lixeira ?? []
   if (!l.length) return null
+  const filtro = l.filter(x => !q.trim() || ((x.item as { title?: string }).title ?? '').toLowerCase().includes(q.trim().toLowerCase()))
   return <details className="adv"><summary>🗑 Lixeira ({l.length}) · 30 dias</summary>
-    {l.slice(0, 50).map(x => { const it = x.item as { id: string; title: string }
+    <div className="row" style={{ gap: 6, margin: '6px 0' }}>
+      <input className="input" style={{ flex: 1 }} placeholder="Buscar na lixeira…" value={q} onChange={e => setQ(e.target.value)} />
+      {filtro.length > 1 && <Btn variant="sm ghost" onClick={async () => { if (!await confirmar(`Restaurar ${filtro.length} itens?`, { ok: 'Restaurar' })) return; filtro.forEach(x => restoreBin((x.item as { id: string }).id)) }}>Restaurar {q.trim() ? 'estes' : 'todos'} ({filtro.length})</Btn>}
+    </div>
+    {filtro.slice(0, 80).map(x => { const it = x.item as { id: string; title: string }
       return <div key={it.id + x.at} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
-        <span>{x.kind === 'task' ? '✅' : '📅'} {it.title}</span>
+        <span>{x.kind === 'task' ? '✅' : '📅'} {it.title} <small className="muted">· {new Date(x.at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</small></span>
         <Btn onClick={() => restoreBin(it.id)}>Restaurar</Btn></div> })}
+    {!filtro.length && <div className="muted" style={{ fontSize: 13 }}>Nada com esse nome.</div>}
   </details>
 }
 

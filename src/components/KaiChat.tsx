@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { styleReply } from '../lib/texto'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { chunksOf, keywordSearch } from '../lib/rag'
-import { askLlm, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
+import { aquecerCerebro, askLlm, oQueUsou, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
 import { Btn, Icon, spring } from './ui'
@@ -153,7 +153,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       const tirarRascunho = () => setMsgs(all => all.filter(m => !m.escrevendo))
       askLlm(data, hist, (p, t) => setProg(p < 1 ? `Baixando o cérebro da Kai… ${Math.round(p * 100)}%` : t ? '' : ''), aosPoucos)
         .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1); kaiDo('nod'); tirarRascunho()
-          push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm' })
+          push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm', usou: oQueUsou(data, x.fontes) })
           if (voz !== 'off' || convRef.current) speak(x.texto, voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) })
         .catch(e => { setProg(''); setTyping(false); tirarRascunho(); logErro('cérebro grande', e); toast(`🧠 ${erroAmigavel(e)} Respondi do jeito simples.`); continuar(r, pedido) })
       return
@@ -257,6 +257,8 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     window.addEventListener('kairotec:kai-perguntar', h); return () => window.removeEventListener('kairotec:kai-perguntar', h)
   })
   useEffect(() => { const t = pegarPendente(); if (t) setTimeout(() => ask(t), 900) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // cérebro do PC: já carrega enquanto você digita
+  useEffect(() => { aquecerCerebro() }, [])
   // foto ou PDF compartilhado de outro app
   useEffect(() => {
     const h = () => { const f = pegarArquivo(); if (f) anexar(f) }
@@ -289,6 +291,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
             <button onClick={() => salvarNota(m)} title="Salvar a resposta como nota no caderno">📝 Salvar como nota</button>
             {m.intent === 'llm' && m.pergunta && <><button onClick={() => ask(`${m.pergunta} (responda bem mais curto)`)} title="Pedir de novo, mais curto">⚡ Mais curto</button>
               <button onClick={() => ask(`${m.pergunta} (explique com mais detalhes e exemplos)`)} title="Pedir de novo, com mais detalhes">📖 Detalhar</button></>}</div>}
+          {m.usou && !m.escrevendo && <details className="ai-usou"><summary>ℹ️ O que a Kai usou</summary>{m.usou}</details>}
           {m.role === 'assistant' && m.intent && m.pergunta && !m.voto && <div className="ai-vote"><button onClick={() => vote(mi, true)} title="Acertou">👍</button><button onClick={() => vote(mi, false)} title="Não era isso">👎</button>{m.ml && <small>palpite do modelo 🧠</small>}</div>}
           {m.cerebro && llmMode() === 'off' && <div className="ai-teach"><motion.button className="chip on" whileTap={{ scale: .95 }} onClick={() => ligarCerebro(mi)}>🧠 Ligar o cérebro e responder isso</motion.button></div>}
           {!!m.sugestoes?.length && <div className="ai-teach">{m.sugestoes.map(s => <motion.button key={s.id} className="chip" whileTap={{ scale: .95 }} onClick={() => teach(mi, s.id)}>{s.label}</motion.button>)}</div>}
