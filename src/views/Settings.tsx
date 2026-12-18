@@ -188,7 +188,7 @@ export default function Settings() {
         <Sec id="voce" {...p} icon="👤" title="Você" sub={`${s.userName || 'Sem nome'} · semana começa ${s.weekStart ? 'segunda' : 'domingo'} · sons ${s.sounds === false ? 'desligados' : 'ligados'}`}>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <div className="field"><label>Seu nome</label><input className="input" value={s.userName} onChange={e => setSettings({ userName: e.target.value })} placeholder="Como quer ser chamada?" /></div>
-          <div className="field"><label>🎂 Seu aniversário</label><input type="date" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
+          <div className="field"><label>🎂 Seu aniversário</label><input type="date" aria-label="Seu aniversário" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
           <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /></div>
           <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /></div>
           <div className="field"><label>🔒 PIN para abrir</label>{s.pinHash
