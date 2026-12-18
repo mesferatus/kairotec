@@ -6,6 +6,8 @@ import { EditorsProvider, useEditors } from './components/editors'
 import { Icon, Modal, spring, useIsMobile } from './components/ui'
 import { Logo } from './components/Logo'
 import { KaiBuddy, kaiDo } from './components/Kai'
+import { KaiChat } from './components/KaiChat'
+import { avisosKai } from './lib/avisoKai'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
 import { updateWidget } from './lib/widget'
@@ -60,6 +62,9 @@ const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario'
 function Shell() {
   const { data, undo, redo } = useStore(); const { quick } = useEditors()
   const [view, setView] = useState(() => { let v = 'inicio'; try { v = localStorage.getItem('kairotec:view') ?? 'inicio' } catch { /* ignore */ } return LEGACY[v] ?? (NAV.some(n => n.id === v) ? v : 'inicio') })
+  /** conversa flutuante da Kai (canto da tela / Ctrl+Alt+J), por cima de qualquer tela */
+  const [kaiAberta, setKaiAberta] = useState(false)
+  useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
   const [pal, setPal] = useState(false)
   useReminders(data)
   const { toast, replaceAll, setSettings } = useAcoes()
@@ -68,7 +73,7 @@ function Shell() {
   const storeApi = useStore()
   const apiRef = useRef(storeApi); apiRef.current = storeApi
   useEffect(() => {
-    const ir = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (NAV.some(n => n.id === v)) setView(v) }
+    const ir = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'kai-conversa') setKaiAberta(true); else if (NAV.some(n => n.id === v)) setView(v) }
     window.addEventListener('kairotec:ir', ir)
     const tick = () => {
       const d = live.current, ag = d.settings.rotinas ?? {}
@@ -112,6 +117,26 @@ function Shell() {
       if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(txt, d.settings.kaiVoz, d.settings.kaiVozId) }, 2500)
     return () => clearTimeout(t)
   }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a Kai avisa sozinha durante o dia: compromisso em 10 min, entregas de hoje às 16h, atrasadas às 11h (fala se a voz estiver ligada)
+  useEffect(() => {
+    if (locked) return
+    const CH = 'kairotec:kai-avisos', hoje = () => new Date().toISOString().slice(0, 10)
+    let vistos = new Set<string>()
+    try { vistos = new Set((JSON.parse(localStorage.getItem(CH) || '[]') as string[]).filter(k => k.includes(hoje()))) } catch { /* ignore */ }
+    const tick = () => {
+      const d = live.current
+      if (!d.settings.onboarded || d.settings.kaiAvisaPrazos === false) return
+      for (const a of avisosKai(d, new Date(), vistos)) {
+        vistos.add(a.id); try { localStorage.setItem(CH, JSON.stringify([...vistos])) } catch { /* ignore */ }
+        toast(`🔔 Kai: ${a.texto}`, { label: 'Conversar', run: () => setKaiAberta(true) })
+        kaiDo(a.tipo === 'evento' ? 'wave' : 'bounce'); play('chime')
+        if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(a.texto, d.settings.kaiVoz, d.settings.kaiVozId)
+        if (document.hidden && !(a.tipo === 'evento' && d.settings.reminders)) notify('Kai', a.texto, a.id)
+      }
+    }
+    const t = setTimeout(tick, 20000), i = setInterval(tick, 30000)
+    return () => { clearTimeout(t); clearInterval(i) }
+  }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
   // conectar pelo QR/link do outro aparelho (#conectar=KT1…)
   useEffect(() => {
     const m = location.hash.match(/conectar=(KT1\.[\w-]+)/)
@@ -138,7 +163,7 @@ function Shell() {
     const desk = window.kairotecDesktop; if (!desk) return
     document.documentElement.classList.add('desk')
     desk.onQuick(() => quick())
-    desk.onGo?.(v => setView(v))
+    desk.onGo?.(v => { if (v === 'kai-conversa') setKaiAberta(true); else setView(v) })
     desk.onMini?.(m => document.documentElement.classList.toggle('mini', m))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -343,7 +368,11 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && <div className="kai-float"><KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} onTap={() => setView('assistente')} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
+    {view !== 'assistente' && !kaiAberta && <div className="kai-float"><KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Conversar com a Kai (Ctrl+Alt+J no app do PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
+    <AnimatePresence>{view !== 'assistente' && kaiAberta && <motion.div key="kai-janela" className="kai-janela" role="dialog" aria-label="Conversa com a Kai"
+      initial={{ opacity: 0, scale: .6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .6, y: 40 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}>
+      <KaiChat compacto onFechar={() => setKaiAberta(false)} onExpandir={() => { setKaiAberta(false); setView('assistente') }} />
+    </motion.div>}</AnimatePresence>
     <ImportSheet />
     <Meeting />
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>

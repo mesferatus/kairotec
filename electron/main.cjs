@@ -92,7 +92,7 @@ app.whenReady().then(() => {
   }
   setupTray()
   globalShortcut.register('Control+Alt+K', () => { show(); win.webContents.send('kairotec:quick') })
-  globalShortcut.register('Control+Alt+J', () => { show(); win.webContents.send('kairotec:go', 'assistente') })
+  globalShortcut.register('Control+Alt+J', () => { show(); win.webContents.send('kairotec:go', 'kai-conversa') }) // conversa flutuante da Kai por cima de qualquer tela
   globalShortcut.register('Control+Alt+M', toggleMini)
   setupUpdates()
   setTimeout(checarManha, 4000); setInterval(checarManha, 5 * 60 * 1000)
@@ -264,7 +264,7 @@ function setupTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir Kairotec', click: show },
     { label: 'Nova tarefa… (Ctrl+Alt+K)', click: () => { show(); win.webContents.send('kairotec:quick') } },
-    { label: 'Falar com a Kai (Ctrl+Alt+J)', click: () => { show(); win.webContents.send('kairotec:go', 'assistente') } },
+    { label: 'Falar com a Kai (Ctrl+Alt+J)', click: () => { show(); win.webContents.send('kairotec:go', 'kai-conversa') } },
     { label: 'Janela flutuante (Ctrl+Alt+M)', click: toggleMini },
     { type: 'separator' },
     { label: widget ? 'Esconder o recibo do canto' : 'Recibo do dia no canto da tela', click: () => { if (widget) esconderWidget(); else mostrarWidget(true) } },
@@ -366,7 +366,8 @@ let atualizador = null, baixada = null
 ipcMain.handle('kairotec:cerebro-estado', () => cerebro.estado())
 ipcMain.handle('kairotec:cerebro-baixar', () => cerebro.baixar())
 ipcMain.handle('kairotec:cerebro-arquivo', () => cerebro.escolherArquivo())
-ipcMain.handle('kairotec:cerebro-conversar', (_e, msgs, opts) => cerebro.conversar(Array.isArray(msgs) ? msgs : [], opts || {}))
+ipcMain.handle('kairotec:cerebro-conversar', (e, msgs, opts) => cerebro.conversar(Array.isArray(msgs) ? msgs : [], opts || {},
+  opts?.aosPoucos ? t => { if (!e.sender.isDestroyed()) e.sender.send('kairotec:cerebro-pedaco', t) } : undefined))
 ipcMain.handle('kairotec:cerebro-desligar', () => cerebro.descarregar())
 ipcMain.handle('kairotec:procurar-update', async () => {
   const atual = app.getVersion()

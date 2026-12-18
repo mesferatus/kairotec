@@ -270,7 +270,7 @@ export default function Settings() {
           <Btn variant="sm" onClick={() => setSettings({ onboarded: false })}>Rever</Btn></div>
         <div className="list-row"><span style={{ fontSize: 18 }}>🧭</span><div style={{ flex: 1 }}><b>Tour com a Kai</b><div className="muted" style={{ fontSize: 12 }}>Ela mostra onde fica cada coisa.</div></div>
           <Btn variant="sm" onClick={() => setSettings({ tourKai: false })}>Começar</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}>⌨️</span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J Kai · Ctrl+Alt+M janela flutuante."}</div></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}>⌨️</span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J conversa com a Kai por cima de qualquer tela · Ctrl+Alt+M janela flutuante."}</div></div>
           <Btn variant="sm" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Ver</Btn></div>
         </Sec>
         <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">

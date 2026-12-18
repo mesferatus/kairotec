@@ -67,7 +67,7 @@ export function chatEndpoint(url: string): string {
 export const webgpuOk = () => typeof navigator !== 'undefined' && 'gpu' in navigator
 
 // ---------------- motor local (WebLLM) ----------------
-type Engine = { chat: { completions: { create: (r: unknown) => Promise<{ choices: { message: { content: string } }[] }> } } }
+type Engine = { chat: { completions: { create: (r: unknown) => Promise<{ choices: { message: { content: string } }[] } & AsyncIterable<{ choices: { delta?: { content?: string } }[] }>> } } }
 let engine: Promise<Engine> | null = null, engineId = ''
 export function loadLocal(onProg?: (p: number, txt: string) => void): Promise<Engine> {
   const id = llmModel()
@@ -97,6 +97,7 @@ export function contextOf(d: Data, now = new Date()): string {
     `Hoje: ${now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} (${t}), ${now.toTimeString().slice(0, 5)}.`,
     `Nome: ${d.settings.userName || '(não informado)'}.`,
     (d.settings.kaiFatos ?? []).length ? `Coisas que ela pediu para você lembrar:\n${d.settings.kaiFatos!.map(f => '- ' + f).join('\n')}` : '',
+    (d.settings.kaiMemorias ?? []).length ? `Conversas anteriores com ela (resumo, mais recentes por último):\n${d.settings.kaiMemorias!.slice(-8).map(m => '- ' + m).join('\n')}` : '',
     `Tarefas abertas (id · título · prazo · prioridade · projeto · status):\n${open.map(x => `- ${x.id.slice(0, 6)} · ${x.title} · ${x.due ?? 'sem prazo'} · ${x.priority} · ${proj(x.projectId) ?? '-'} · ${x.status}${(x.adiamentos ?? 0) >= 3 ? ` · adiada ${x.adiamentos}x` : ''}`).join('\n') || '(nenhuma)'}`,
     `Agenda dos próximos 7 dias:\n${evs.join('\n') || '(vazia)'}`,
     `Concluídas nos últimos 7 dias: ${done7}.${bias ? ` Ela costuma levar ${bias.toFixed(1)}x o tempo estimado.` : ''}`,
@@ -140,6 +141,13 @@ export function cleanActions(xs: unknown, d: Data): Action[] {
   }).filter(Boolean) as Action[]
 }
 /** Separa o texto das ações (bloco ```acoes``` ou JSON {resposta, acoes}) e valida o que veio. */
+/** O que mostrar enquanto a resposta chega: sem o bloco de ações (nem o pedaço dele que ainda está chegando). */
+export function textoVisivel(raw: string): string {
+  return raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
+    .replace(/```(?:acoes|json)?\s*\[[\s\S]*?\]\s*```/g, '')
+    .replace(/```(?:acoes|json)[\s\S]*$/, '')
+    .trim()
+}
 export function parseReply(raw: string, d: Data): { texto: string; acoes: Action[] } {
   raw = raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim()
   const j = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
@@ -147,7 +155,8 @@ export function parseReply(raw: string, d: Data): { texto: string; acoes: Action
   const m = raw.match(/```(?:acoes|json)?\s*(\[[\s\S]*?\])\s*```/)
   let acoes: Action[] = []
   if (m) { try { acoes = cleanActions(JSON.parse(m[1]), d) } catch { /* ignora ações malformadas */ } }
-  return { texto: raw.replace(/```[\s\S]*?```/g, '').trim() || (acoes.length ? 'Preparei isso para você 👇' : '…'), acoes }
+  // tira só o bloco de ações; blocos de código normais (fórmulas, exemplos) ficam na resposta
+  return { texto: textoVisivel(raw) || (acoes.length ? 'Preparei isso para você 👇' : '…'), acoes }
 }
 
 // Esquema das ações: o modelo é OBRIGADO a seguir este formato (saída estruturada).
@@ -166,12 +175,46 @@ const REPLY_SCHEMA = { type: 'object', properties: { resposta: { type: 'string' 
 export interface LlmReply { texto: string; acoes: Action[]; fontes: string[] }
 
 /** Pergunta ao cérebro grande: busca nas notas (RAG) → modelo com saída estruturada → ações validadas. */
-export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt: string) => void): Promise<LlmReply> {
+/** Lê um stream SSE no formato do OpenAI (data: {...}) e chama onTexto com o texto acumulado. */
+async function lerSse(r: Response, onTexto: (t: string) => void): Promise<string> {
+  const leitor = r.body!.getReader(), dec = new TextDecoder()
+  let buf = '', tudo = ''
+  for (;;) {
+    const { done, value } = await leitor.read(); if (done) break
+    buf += dec.decode(value, { stream: true })
+    const linhas = buf.split('\n'); buf = linhas.pop() ?? ''
+    for (const l of linhas) {
+      const m = l.match(/^data:\s*(.*)$/); if (!m || m[1] === '[DONE]') continue
+      try { const j = JSON.parse(m[1]) as { choices?: { delta?: { content?: string } }[] }; const c = j.choices?.[0]?.delta?.content; if (c) { tudo += c; onTexto(tudo) } } catch { /* pedaço quebrado */ }
+    }
+  }
+  return tudo
+}
+
+/**
+ * Pergunta ao cérebro grande. Com onTexto, a resposta chega palavra por palavra (o texto vai acumulando);
+ * sem onTexto, vem inteira (modo JSON estruturado, mais preciso nas ações).
+ */
+export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt: string) => void, onTexto?: (parcial: string) => void): Promise<LlmReply> {
   const msgs = hist.slice(-10)
   const mode = llmMode()
   const q = [...msgs].reverse().find(m => m.role === 'user')?.content ?? ''
   const hits = await retrieve(d, q).catch(() => [])
   const notas = hitsContext(hits), fontes = [...new Set(hits.map(h => h.title))]
+  if (mode === 'servidor' && onTexto) {
+    const key = get(K.key)
+    const r = await fetch(chatEndpoint(serverUrl()), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ model: serverModel(), temperature: .3, max_tokens: 1500, stream: true, messages: [{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs] }),
+    }).catch(() => { throw new Error(`Não achei o servidor em ${serverUrl()} — ele está ligado?`) })
+    if (r.status === 401 || r.status === 403) throw new Error('O servidor recusou a chave')
+    if (!r.ok) throw new Error(`O servidor respondeu ${r.status}`)
+    let raw: string
+    if (/event-stream/.test(r.headers.get('content-type') ?? '') && r.body) raw = await lerSse(r, t => onTexto(textoVisivel(t)))
+    else { const j = await r.json() as { choices?: { message?: { content?: string } }[] }; raw = j.choices?.[0]?.message?.content ?? '' }
+    return { ...parseReply(raw, d), fontes }
+  }
   if (mode === 'servidor') {
     const key = get(K.key)
     const r = await fetch(chatEndpoint(serverUrl()), {
@@ -184,6 +227,14 @@ export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt:
     if (!r.ok) throw new Error(`O servidor respondeu ${r.status}`)
     const j = await r.json() as { choices?: { message?: { content?: string } }[] }
     return { ...parseReply(j.choices?.[0]?.message?.content ?? '', d), fontes }
+  }
+  if (mode === 'local' && onTexto) {
+    const e = await loadLocal(onProg)
+    const semPensar = /qwen3/i.test(llmModel()) ? { extra_body: { enable_thinking: false } } : {}
+    const it = await e.chat.completions.create({ ...semPensar, stream: true, messages: [{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], temperature: .4, max_tokens: 1200 })
+    let raw = ''
+    for await (const c of it) { const t = c.choices[0]?.delta?.content; if (t) { raw += t; onTexto(textoVisivel(raw)) } }
+    return { ...parseReply(raw, d), fontes }
   }
   if (mode === 'local') {
     const e = await loadLocal(onProg)
@@ -203,7 +254,10 @@ export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt:
       if (!st.pronto) throw new Error(st.erro ? `Não consegui baixar o cérebro: ${st.erro}. Em Kai → Configurar dá para tentar de novo ou escolher o arquivo.` : 'O cérebro ainda não foi baixado')
     }
     if (!st.carregado) onProg?.(1, 'Acordando o cérebro da Kai…')
-    const raw = await c.conversar([{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], { maxTokens: 900 })
+    let parcial = ''
+    const off = onTexto && c.onPedaco ? c.onPedaco(p => { parcial += p; onTexto(textoVisivel(parcial)) }) : undefined
+    let raw: string
+    try { raw = await c.conversar([{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], { maxTokens: 900, aosPoucos: !!onTexto }) } finally { off?.() }
     return { ...parseReply(raw, d), fontes }
   }
   throw new Error('Cérebro grande desligado')
@@ -214,4 +268,25 @@ export function factFrom(text: string): string | null {
   const m = text.trim().match(/^(?:kai[, ]+)?(?:lembre|lembra|guarde|guarda|grave|memorize|anote|anota)(?:-se)?\s+(?:que|isso:?)\s+(.{4,240})$/i)
   if (!m || /\b(\d{1,2}\s*h|\d{1,2}:\d{2}|[àa]s \d|amanh[ãa]|hoje|depois de amanh)/i.test(m[1])) return null
   return m[1].replace(/[.!]+$/, '')
+}
+
+/** Resume uma conversa em 1-2 frases com o cérebro (para a Kai lembrar depois). null se o cérebro estiver desligado ou falhar. */
+export async function resumirConversa(linhas: ChatMsg[]): Promise<string | null> {
+  if (llmMode() === 'off' || !linhas.length) return null
+  const texto = linhas.slice(-16).map(m => `${m.role === 'user' ? 'Pessoa' : 'Kai'}: ${m.content.slice(0, 400)}`).join('\n')
+  const pedido: ChatMsg[] = [{ role: 'user', content: `Resuma esta conversa em no máximo 2 frases curtas, em português, dizendo o assunto e o que ficou combinado. Só o resumo, sem introdução.\n\n${texto}` }]
+  try {
+    const mode = llmMode()
+    let r = ''
+    if (mode === 'pc') r = await pcBrain()!.conversar([{ role: 'system', content: 'Você resume conversas em português, bem curto.' }, ...pedido], { maxTokens: 120 })
+    else if (mode === 'local') { const e = await loadLocal(); r = (await e.chat.completions.create({ messages: pedido, temperature: .2, max_tokens: 120 })).choices[0]?.message.content ?? '' }
+    else {
+      const key = get(K.key)
+      const x = await fetch(chatEndpoint(serverUrl()), { method: 'POST', headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify({ model: serverModel(), temperature: .2, max_tokens: 120, messages: pedido }) })
+      if (!x.ok) return null
+      r = ((await x.json()) as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? ''
+    }
+    r = r.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim()
+    return r ? r.slice(0, 300) : null
+  } catch { return null }
 }

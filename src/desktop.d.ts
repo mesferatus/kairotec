@@ -10,7 +10,9 @@ interface Window {
       estado: () => Promise<CerebroEstado>
       baixar: () => Promise<CerebroEstado>
       escolherArquivo: () => Promise<CerebroEstado>
-      conversar: (msgs: { role: 'system' | 'user' | 'assistant'; content: string }[], opts?: { maxTokens?: number; temperature?: number }) => Promise<string>
+      conversar: (msgs: { role: 'system' | 'user' | 'assistant'; content: string }[], opts?: { maxTokens?: number; temperature?: number; aosPoucos?: boolean }) => Promise<string>
+      /** pedaços da resposta enquanto ela é escrita (com aosPoucos) */
+      onPedaco?: (cb: (pedaco: string) => void) => () => void
       desligar: () => Promise<void>
       onEstado: (cb: (e: CerebroEstado) => void) => () => void
     }
