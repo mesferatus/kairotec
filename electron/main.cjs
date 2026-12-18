@@ -357,9 +357,24 @@ ipcMain.handle('kairotec:fetch', async (_e, { url, method = 'GET', headers = {},
 })
 
 // ---------- atualização automática (GitHub Releases) ----------
+// botão "Atualizar o app" em Ajustes: procura agora, baixa e avisa; se já baixou, reinicia
+let atualizador = null, baixada = null
+ipcMain.handle('kairotec:procurar-update', async () => {
+  const atual = app.getVersion()
+  if (!atualizador) return { estado: 'dev', atual }
+  if (baixada) return { estado: 'pronta', versao: baixada, atual }
+  try {
+    const r = await atualizador.checkForUpdates()
+    const v = r?.updateInfo?.version
+    const nova = typeof r?.isUpdateAvailable === 'boolean' ? r.isUpdateAvailable : !!v && v !== atual
+    return nova ? { estado: 'nova', versao: v, atual } : { estado: 'atual', atual }
+  } catch (e) { return { estado: 'erro', erro: String((e && e.message) || e).slice(0, 200), atual } }
+})
 function setupUpdates() {
   if (!app.isPackaged) return
   const { autoUpdater } = require('electron-updater')
+  atualizador = autoUpdater
+  autoUpdater.on('update-downloaded', info => { baixada = info.version })
   autoUpdater.logger = null // o atualizador escrevia no console (causa do erro EPIPE)
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true

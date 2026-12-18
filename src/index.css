@@ -1823,3 +1823,42 @@ body { background-attachment: scroll; }
 .wv-nota { flex: 1; width: 100%; min-height: 100px; border: 0; outline: 0; resize: none; background: transparent; color: inherit; font: inherit; font-size: calc(15px * var(--wk, 1)); line-height: 1.45; cursor: text; }
 .wv-nota::placeholder { color: inherit; opacity: .5; }
 .wd-tams { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* ============ telas fixas no PC: Início, Insights e Widgets não rolam a página; só o conteúdo de dentro ============ */
+@media (min-width: 900px) {
+  .main:has(.page > .dash), .main:has(.page > .ins), .main:has(.page > .wd-grade), .main:has(.aj) { overflow: hidden; }
+  .page:has(.aj) { height: 100%; min-height: 0; }
+  .page:has(.aj) .aj { height: auto; flex: 1 1 auto; min-height: 0; }
+  .page:has(.aj) .aj > :first-child { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+  .page:has(> .dash), .page:has(> .ins), .page:has(> .wd-grade) { height: 100%; min-height: 0; overflow: hidden; }
+  .page:has(> .dash) > .dash-top { flex: none; }
+  .page > .dash, .page > .ins, .page > .wd-grade { flex: 1 1 auto; min-height: 0; }
+  /* Início: 3 colunas, sempre 2 fileiras inteiras à vista; a roda do mouse passa de fileira em fileira */
+  .page > .dash { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: calc((100% - 16px) / 2); overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: thin; padding-right: 2px; }
+  .page > .dash > .card { scroll-snap-align: start; min-height: 0; }
+  .page > .dash .card-b, .page > .ins .card-b, .page > .wd-grade .card-b { overflow: auto; scrollbar-width: thin; }
+  /* Insights: indicadores em cima, gráficos rolando dentro */
+  .page > .ins { overflow-y: auto; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto; grid-auto-rows: minmax(250px, auto); align-content: start; scrollbar-width: thin; padding-right: 2px; }
+  .page > .ins > .ins-k { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* Widgets: as duas colunas ocupam a altura toda e rolam por dentro */
+  .page > .wd-grade { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .page > .wd-grade > .card { min-height: 0; height: 100%; }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .page:has(> .dash) { padding-top: 18px; padding-bottom: 18px; }
+  .page:has(> .dash) > .head.home { margin-bottom: 10px; }
+  .page:has(> .dash) .dash-top .planner { height: 200px; }
+  .page > .dash { margin-top: 12px; gap: 12px; grid-auto-rows: calc((100% - 12px) / 2); }
+}
+/* mapa das páginas */
+.modal:has(.pmap-w) { width: min(1100px, 94vw); }
+.pmap-w { display: grid; gap: 8px; }
+.pmap-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.pmap-zoom { display: flex; gap: 4px; }
+.pmap { width: 100%; height: min(62vh, 620px); max-height: none; border-radius: 16px; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%); touch-action: none; cursor: grab; user-select: none; }
+.pmap:active { cursor: grabbing; }
+.pmap-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.pmap-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.pmap-leg i { display: inline-block; width: 22px; border-top: 2.4px solid color-mix(in srgb, var(--accent) 70%, var(--line)); }
+.pmap-leg i.l-filho { border-top-style: dashed; border-top-width: 2px; }
+.pmap-leg i.l-tag { border-top-style: dotted; border-top-width: 2px; border-color: var(--muted); }

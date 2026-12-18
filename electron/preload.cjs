@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('kairotecDesktop', {
   onUpdateReady: cb => ipcRenderer.on('kairotec:update-ready', (_e, v) => cb(v)),
   onUpdateError: cb => ipcRenderer.on('kairotec:update-error', (_e, v) => cb(v)),
   restart: () => ipcRenderer.send('kairotec:restart'),
+  procurarUpdate: () => ipcRenderer.invoke('kairotec:procurar-update'),
   onGo: cb => ipcRenderer.on('kairotec:go', (_e, v) => cb(v)),
   onMini: cb => ipcRenderer.on('kairotec:mini', (_e, v) => cb(v)),
   toggleMini: () => ipcRenderer.send('kairotec:toggle-mini'),

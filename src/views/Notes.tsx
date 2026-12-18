@@ -234,8 +234,7 @@ export default function Notes() {
   const recent = [...data.notes].filter(n => !n.trashed && !n.pinned).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3)
   const ago = (t: string) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 1 ? 'agora' : m < 60 ? `${m}min` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d` }
 
-  const mapModal = <Modal open={mapa} onClose={() => setMapa(false)} title="🕸 Mapa das páginas"><PageMap notes={data.notes} current={sel} open={id => { setMapa(false); open(id) }} />
-    <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Linha cheia = link [[ ]] · tracejada = subpágina · bolinha maior = mais ligações</div></Modal>
+  const mapModal = <Modal open={mapa} onClose={() => setMapa(false)} title="🗺️ Mapa das páginas"><PageMap notes={data.notes} current={sel} open={id => { setMapa(false); open(id) }} /></Modal>
   const Sec = ({ k, t, extra }: { k: string; t: string; extra?: ReactNode }) => <div className="side-sec nsec">
     <button className="nsec-b" onClick={() => toggleSec(k)} aria-expanded={aberta(k)}><motion.span animate={{ rotate: aberta(k) ? 90 : 0 }} style={{ display: 'inline-block' }}>▸</motion.span> {t}</button>{extra}</div>
   const recolherTudo = () => data.notes.filter(n => n.expanded).forEach(n => upsertNote({ id: n.id, expanded: false }))
@@ -245,7 +244,7 @@ export default function Notes() {
     <aside className="nlist">
       <div className="row" style={{ marginBottom: 12 }}>
         <input className="input" placeholder="Buscar em tudo…" value={q} onChange={e => setQ(e.target.value)} />
-        <Btn variant="icon ghost" onClick={() => setMapa(true)} aria-label="Mapa das páginas" title="🕸 Mapa de como as páginas se ligam">🕸</Btn>
+        <Btn variant="icon ghost" onClick={() => setMapa(true)} aria-label="Mapa das páginas" title="Mapa de como as páginas se ligam">🗺️</Btn>
         <Btn variant="icon ghost" onClick={() => pdfIn.current?.click()} aria-label="Ler PDF" title="📄 Ler PDF ou foto com a Kai">📄</Btn>
         <Btn variant="icon primary desk-only" onClick={() => create()} aria-label="Nova página"><Icon n="plus" /></Btn>
         <Btn variant="icon ghost desk-only" onClick={togglePainel} aria-label="Recolher o painel de páginas" title="Recolher o painel (Ctrl+\\)">«</Btn>
