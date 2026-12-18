@@ -212,6 +212,7 @@ function Shell() {
   // Android: botão voltar fecha janelas → volta ao Início → só então minimiza
   const viewRef = useRef(view); viewRef.current = view
   useEffect(() => onBackButton(() => {
+    if (document.querySelector('.kai-janela')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true } // fecha a conversa flutuante
     const ov = [...document.querySelectorAll<HTMLElement>('.overlay, .sheet-bg, .pal-bg, .rc-bg')].pop()
     if (ov) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); ov.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true }
     if (viewRef.current !== 'inicio') { setView('inicio'); return true }
@@ -364,7 +365,7 @@ function Shell() {
     <header className="topbar">
       <Logo size={40} />
       <div className="t"><b>kairotec<span style={{ color: 'var(--accent)' }}>.</span></b><span>{hello}{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}</span></div>
-      {view !== 'assistente' ? <KaiBuddy size={46} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} onTap={() => setView('assistente')} /> : <span style={{ width: 46 }} />}
+      {view !== 'assistente' && !kaiAberta ? <KaiBuddy size={46} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai" onTap={() => setKaiAberta(true)} /> : <span style={{ width: 46 }} />}
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>

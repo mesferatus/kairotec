@@ -273,7 +273,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     <form className="ai-input" onSubmit={e => { e.preventDefault(); const a = anexo; setAnexo(undefined); ask(input, a) }}>
       <input ref={arquivo} type="file" hidden accept=".xlsx,.xlsm,.csv,.tsv,.pdf,.txt,.md,.json" onChange={e => { const f = e.target.files?.[0]; if (f) anexar(f); e.target.value = '' }} />
       <button type="button" className="btn ghost icon" onClick={() => arquivo.current?.click()} title="Mandar um arquivo (Excel, CSV, PDF, texto) — ou arraste para cá" aria-label="Anexar arquivo">📎</button>
-      <input ref={entrada} className="input" placeholder={anexo ? `Pergunte sobre ${anexo.nome}…` : compacto ? 'Fale com a Kai…' : 'Ex.: cria tarefa revisar OTIF sexta'} value={input} onChange={e => setInput(e.target.value)} />
+      <input ref={entrada} className="input" placeholder={anexo ? `Pergunte sobre ${anexo.nome}…` : compacto || innerWidth < 600 ? 'Fale com a Kai…' : 'Ex.: cria tarefa revisar OTIF sexta'} value={input} onChange={e => setInput(e.target.value)} />
       <Btn variant="primary" disabled={!input.trim() && !anexo}>Enviar</Btn>
       <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={async () => { if (conv) return pararConversa(); const { ditadoDoWindows } = await import('../lib/voice'); if (ditadoDoWindows(entrada.current)) { toast('🎤 Pode falar: o Windows escreve a mensagem. Depois aperte Enter.'); return } comecarConversa() }}>{conv ? '⏹' : '🎙️'}</button>
     </form>
