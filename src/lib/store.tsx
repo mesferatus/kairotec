@@ -336,5 +336,3 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     </AcoesCtx.Provider>
   )
 }
-
-export const useProject = (id?: string) => useStore().data.projects.find(p => p.id === id)

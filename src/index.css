@@ -1647,9 +1647,11 @@ html.widget, html.widget body, html.widget #root { background: transparent !impo
 .wj { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .wj-bar { position: absolute; top: 4px; left: 6px; right: 6px; z-index: 2; display: flex; justify-content: space-between; opacity: 0; transition: opacity .2s; }
 .wj:hover .wj-bar { opacity: 1; }
-.wj-arrasta { -webkit-app-region: drag; cursor: move; color: #fff; text-shadow: 0 1px 3px #000; padding: 0 6px; font-size: 16px; user-select: none; }
-.wj-x { -webkit-app-region: no-drag; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; font-size: 11px; }
-.wj > .wv { flex: 1; -webkit-app-region: drag; }
+.wj-arrasta { cursor: move; color: #fff; text-shadow: 0 1px 3px #000; padding: 0 6px; font-size: 16px; user-select: none; }
+.wj-x { width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; font-size: 11px; }
+.wj > .wv { flex: 1; cursor: grab; }
+.wj.travado > .wv { cursor: default; }
+.wj.movendo > .wv { cursor: grabbing; }
 .wv { box-sizing: border-box; border-radius: 22px; padding: calc(16px * var(--wk, 1)) calc(20px * var(--wk, 1)); display: flex; flex-direction: column; justify-content: center; overflow: hidden; min-height: 100%; }
 .wv.sem-fundo { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 .wv-hora { font-size: calc(76px * var(--wk, 1)); font-weight: 300; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -1712,7 +1714,13 @@ html.widget, html.widget body, html.widget #root { background: transparent !impo
 .ai-chat .ai-input { background: var(--card-2); }
 .ai-chat .ai-input input, .ai-chat .ai-input .input { border-radius: 99px; }
 .ai-conf { display: grid; gap: 14px; align-items: start; }
-@media (min-width: 900px) { .ai-conf { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); overflow-y: auto; min-height: 0; flex: 1; align-content: start; } .ai-conf .card-b { overflow: visible; } .ai { grid-template-columns: 1fr 300px; } }
+/* configurações da Kai: colunas tipo mural, cada cartão com a altura do próprio conteúdo (nada se sobrepõe) */
+@media (min-width: 900px) {
+  .ai-conf { display: block; columns: 2 380px; column-gap: 16px; overflow-y: auto; min-height: 0; flex: 1; }
+  .ai-conf > .card { break-inside: avoid; margin: 0 0 16px; height: auto !important; max-height: none !important; display: block; width: 100%; }
+  .ai-conf .card-b { overflow: visible; height: auto; }
+  .ai { grid-template-columns: 1fr 300px; }
+}
 /* recibo dentro do app: a impressorinha fica parada e só o papel rola (igual ao widget do PC) */
 .rc-over { overflow: hidden !important; align-items: center !important; padding: 16px !important; }
 .rc { max-height: calc(100dvh - 48px) !important; margin: 0; display: flex; flex-direction: column; }
@@ -1749,3 +1757,69 @@ body { background-attachment: scroll; }
 .nfonte-serifa .bn-editor, .nfonte-serifa .ntitle, .nfonte-serifa .md { font-family: Georgia, 'Times New Roman', serif !important; }
 .nfonte-mono .bn-editor, .nfonte-mono .ntitle, .nfonte-mono .md { font-family: var(--f-mono) !important; }
 .npequeno .bn-editor { font-size: 14px !important; } .npequeno .ntitle { font-size: 26px; }
+
+/* Início: cartões novos (notas recentes, hábitos de hoje, captura rápida) e grade que preenche a tela */
+@media (min-width: 900px) {
+  .dash { grid-template-rows: repeat(2, minmax(220px, 1fr)); grid-auto-rows: minmax(240px, 1fr); }
+  .page:has(> .dash) > .head.home { display: flex !important; padding-top: 18px; padding-bottom: 8px; }
+  .page:has(> .dash) > .head.home h1 { font-size: 24px; }
+  .page:has(> .dash) > .head.home p { margin-top: 2px; }
+}
+.hab-hoje { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; align-content: start; overflow: auto; height: 100%; }
+.hab-b { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg2, transparent); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; text-align: left; min-height: 44px; }
+.hab-b.on { background: color-mix(in srgb, var(--ok) 18%, transparent); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+.hab-i { font-size: 18px; line-height: 1; }
+.hab-n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hab-c { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1.5px solid var(--line); }
+.hab-b.on .hab-c { background: var(--ok); border-color: var(--ok); color: #fff; }
+.cap-rap { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.cap-rap textarea { flex: 1; min-height: 80px; resize: none; font-size: 13.5px; }
+/* botões da Semana: mesmo tamanho, texto centralizado */
+.semana-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.semana-bts .btn { justify-content: center; text-align: center; min-height: 40px; width: 100%; }
+/* botões soltos dentro de um campo ficam do tamanho do texto, alinhados à esquerda */
+.field > .btn { justify-self: start; width: auto; min-height: 42px; }
+/* Ajustes no PC: a página não rola; só a lista de abas e o painel rolam (as abas ficam sempre na tela) */
+@media (min-width: 900px) { .page:has(> .aj), .page:has(.aj) { overflow: hidden; } .aj { height: 100%; } }
+
+/* widgets: alça de tamanho no canto, cadeado e os tipos novos */
+.wj-tam { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; z-index: 3; cursor: nwse-resize; opacity: 0; transition: opacity .2s; color: #fff; font-size: 12px; line-height: 18px; text-align: center; text-shadow: 0 1px 3px #000; user-select: none; }
+.wj:hover .wj-tam { opacity: .85; }
+.wj.travado .wj-tam, .wj.travado .wj-arrasta { display: none; }
+.wj-bts { display: flex; gap: 4px; }
+.wj-x.trava { font-size: 10px; }
+.wv-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: calc(8px * var(--wk, 1)); }
+.wv-cab .wv-tit { margin: 0; }
+.wv-badge { font-size: calc(12px * var(--wk, 1)); font-weight: 700; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); text-align: center; }
+.wv-lista { display: grid; gap: calc(5px * var(--wk, 1)); overflow: hidden; align-content: start; }
+.wv-livre { font-size: calc(14px * var(--wk, 1)); opacity: .7; padding: 6px 0; }
+.wv-agenda, .wv-tarefas, .wv-mes, .wv-progresso { justify-content: flex-start; }
+.wv-dia { display: flex; align-items: center; gap: calc(10px * var(--wk, 1)); margin-bottom: calc(10px * var(--wk, 1)); }
+.wv-dia b { font-size: calc(44px * var(--wk, 1)); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wv-dia span { display: grid; font-size: calc(15px * var(--wk, 1)); font-weight: 600; line-height: 1.2; }
+.wv-dia small { font-size: .8em; font-weight: 400; opacity: .7; }
+.wv-ev { display: grid; grid-template-columns: auto 3px 1fr; align-items: center; gap: calc(8px * var(--wk, 1)); font-size: calc(14px * var(--wk, 1)); min-width: 0; }
+.wv-h { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .9em; opacity: .85; }
+.wv-bar { width: 3px; height: 1.2em; border-radius: 3px; background: currentColor; opacity: .5; }
+.wv-ev.agora .wv-bar { opacity: 1; background: #8ee3a5; }
+.wv-ev.passou { opacity: .45; }
+.wv-tt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-tarefa { display: flex; align-items: center; gap: calc(8px * var(--wk, 1)); font-size: calc(14px * var(--wk, 1)); min-width: 0; }
+.wv-box { flex: none; width: .95em; height: .95em; border-radius: 4px; border: 1.5px solid currentColor; opacity: .7; }
+.wv-atraso { flex: none; font-size: .72em; font-weight: 700; color: #ff8f8f; }
+.wv-mes { font-size: calc(18px * var(--wk, 1)); font-weight: 700; }
+.wv-ano { font-size: calc(13px * var(--wk, 1)); opacity: .6; }
+.wv-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(3px * var(--wk, 1)); text-align: center; font-size: calc(13px * var(--wk, 1)); font-variant-numeric: tabular-nums; }
+.wv-cn { font-size: .78em; font-weight: 700; opacity: .55; padding-bottom: 2px; }
+.wv-cd { position: relative; padding: calc(4px * var(--wk, 1)) 0; border-radius: 8px; }
+.wv-cd.tem::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; opacity: .7; }
+.wv-cd.hoje { box-shadow: inset 0 0 0 2px currentColor; background: color-mix(in srgb, currentColor 18%, transparent); font-weight: 800; }
+.wv-prog { display: grid; gap: calc(10px * var(--wk, 1)); }
+.wv-pl { display: grid; grid-template-columns: calc(64px * var(--wk, 1)) 1fr calc(40px * var(--wk, 1)); align-items: center; gap: 8px; font-size: calc(13px * var(--wk, 1)); }
+.wv-pl i { height: calc(8px * var(--wk, 1)); border-radius: 99px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.wv-pl b { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.wv-pl em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.wv-notas { padding: calc(14px * var(--wk, 1)); }
+.wv-nota { flex: 1; width: 100%; min-height: 100px; border: 0; outline: 0; resize: none; background: transparent; color: inherit; font: inherit; font-size: calc(15px * var(--wk, 1)); line-height: 1.45; cursor: text; }
+.wv-nota::placeholder { color: inherit; opacity: .5; }
+.wd-tams { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

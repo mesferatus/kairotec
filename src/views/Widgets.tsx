@@ -4,12 +4,13 @@ import { useStore } from '../lib/store'
 import { Page, Card, Btn, Icon, Seg } from '../components/ui'
 import { WidgetVista } from '../components/WidgetVista'
 import { confirmar } from '../components/Dialogo'
-import { CORES, FONTES, TIPOS, novoWidget } from '../lib/widgets'
+import { CORES, ESCALAS, FONTES, TIPOS, novoWidget } from '../lib/widgets'
 import type { WidgetCfg, WidgetTipo } from '../lib/types'
 
 /*
  * Tela Widgets: monta a área de trabalho do PC como no Mac — relógio, fotos, agenda, frase, contagem regressiva
- * e o recibo do dia. Cada widget fica fixo na área de trabalho (não cobre os outros apps); arraste pela alça ⠿.
+ * anotações, calendário do mês, pendências, progresso e o recibo do dia. Cada widget fica na área de trabalho
+ * (atrás dos outros apps); arraste por qualquer ponto, puxe o canto ◢ para o tamanho ou trave a posição.
  */
 export default function Widgets() {
   const { data, setSettings, toast } = useStore()
@@ -24,10 +25,12 @@ export default function Widgets() {
   const muda = (p: Partial<WidgetCfg>) => cur && salvar(ws.map(w => w.id === cur.id ? { ...w, ...p } : w))
   const adicionar = (t: WidgetTipo) => { const w = novoWidget(t); salvar([...ws, w]); setSel(w.id); if (!desk) toast('Prévia criada. Os widgets aparecem na área de trabalho só no app do PC') }
   const remover = async () => { if (cur && await confirmar(`Apagar o widget ${TIPOS.find(t => t.tipo === cur.tipo)?.nome}?`)) { const r = ws.filter(w => w.id !== cur.id); salvar(r); setSel(r[0]?.id) } }
-  const escolherPasta = async () => { if (!cur || !desk?.fotosPasta) return; const r = await desk.fotosPasta(cur.id); if (r) toast(r.total ? `${r.total} fotos encontradas 🖼️` : 'Essa pasta não tem fotos (jpg, png, webp, gif)') }
+  const avisoFotos = (r: { total: number } | null) => { if (r) toast(r.total ? `${r.total} ${r.total === 1 ? 'foto escolhida' : 'fotos escolhidas'} 🖼️` : 'Nenhuma foto encontrada (jpg, jpeg, png, webp, gif, bmp)') }
+  const escolherPasta = async () => { if (cur && desk?.fotosPasta) avisoFotos(await desk.fotosPasta(cur.id)) }
+  const escolherFotos = async () => { if (cur && desk?.fotosArquivos) avisoFotos(await desk.fotosArquivos(cur.id)) }
 
   return <Page>
-    <div className="head"><div><h1>Widgets</h1><p>Monte a sua área de trabalho do PC. Os widgets ficam fixos na tela, atrás das janelas (não cobrem os outros apps). Passe o mouse e arraste pela alça ⠿ para mudar de lugar; puxe a borda para mudar o tamanho.</p></div></div>
+    <div className="head"><div><h1>Widgets</h1><p>Monte a sua área de trabalho do PC. Os widgets ficam na área de trabalho, atrás das janelas (não cobrem os outros apps). Arraste o widget para mudar de lugar, puxe o canto ◢ para mudar o tamanho e use 🔒 para travar no lugar.</p></div></div>
     {!desk && <div className="wd-aviso">💻 Os widgets aparecem na área de trabalho só no app do PC (.exe). Aqui você monta e vê a prévia; a configuração vai junto pela sincronização.</div>}
 
     <div className="wd-grade">
@@ -38,7 +41,7 @@ export default function Widgets() {
               <Btn variant="sm" onClick={async () => setRecibo(await desk.widget!(recibo.visivel ? { esconder: true } : { mostrar: true }))}>{recibo.visivel ? 'Esconder' : 'Mostrar'}</Btn></>}
           </div>
           {ws.map(w => { const t = TIPOS.find(x => x.tipo === w.tipo)!; return <div key={w.id} className={`list-row wd-item ${w.id === sel ? 'on' : ''}`} role="button" tabIndex={0} onClick={() => setSel(w.id)} onKeyDown={e => { if (e.key === 'Enter') setSel(w.id) }}>
-            <span style={{ fontSize: 20 }}>{t.icon}</span><div style={{ flex: 1 }}><b>{t.nome}</b>{w.tipo === 'contagem' && w.titulo ? <span className="muted"> · {w.titulo}</span> : null}</div>
+            <span style={{ fontSize: 20 }}>{t.icon}</span><div style={{ flex: 1 }}><b>{t.nome}</b>{w.tipo === 'contagem' && w.titulo ? <span className="muted"> · {w.titulo}</span> : null}{w.travado ? <span className="muted"> · 🔒</span> : null}</div>
             <label className="row" style={{ gap: 6, fontSize: 13 }} onClick={e => e.stopPropagation()}><input type="checkbox" checked={w.ativo} onChange={e => salvar(ws.map(x => x.id === w.id ? { ...x, ativo: e.target.checked } : x))} aria-label={`Mostrar ${t.nome} na área de trabalho`} /> na tela</label>
           </div> })}
         </div>
@@ -60,14 +63,17 @@ export default function Widgets() {
               <label><input type="checkbox" checked={!!cur.h12} onChange={e => muda({ h12: e.target.checked })} /> 12 horas (AM/PM)</label>
               <label><input type="checkbox" checked={cur.data !== false} onChange={e => muda({ data: e.target.checked })} /> mostrar a data</label></div>}
             {cur.tipo === 'fotos' && <>
-              {desk?.fotosPasta ? <Btn variant="sm" onClick={escolherPasta}>📁 Escolher pasta de fotos</Btn> : <div className="muted" style={{ fontSize: 12 }}>A pasta de fotos é escolhida no app do PC.</div>}
+              {desk?.fotosPasta ? <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>{desk.fotosArquivos && <Btn variant="sm" onClick={escolherFotos}>🖼️ Escolher fotos</Btn>}<Btn variant="sm" onClick={escolherPasta}>📁 Usar uma pasta inteira</Btn></div> : <div className="muted" style={{ fontSize: 12 }}>As fotos são escolhidas no app do PC (jpg, jpeg, png, webp, gif).</div>}
               <label>Trocar a cada · {cur.intervalo ?? 30}s<input type="range" min={5} max={300} step={5} value={cur.intervalo ?? 30} onChange={e => muda({ intervalo: Number(e.target.value) })} /></label></>}
             {cur.tipo === 'contagem' && <>
               <label>Nome<input className="input" value={cur.titulo ?? ''} onChange={e => muda({ titulo: e.target.value })} placeholder="Férias, aniversário…" /></label>
               <label>Data<input className="input" type="date" value={cur.alvo ?? ''} onChange={e => muda({ alvo: e.target.value })} /></label></>}
+            {cur.tipo === 'notas' && <label>Anotação (também dá para escrever direto no widget)<textarea className="input" rows={4} value={cur.texto ?? ''} onChange={e => muda({ texto: e.target.value })} placeholder="Lembretes, lista de compras…" /></label>}
+            <div className="wd-campo">Tamanho do widget<div className="wd-tams">{ESCALAS.map(e => <Btn key={e.id} variant="sm" onClick={() => { void desk?.widgetTamanho?.(cur.id, e.k); if (!desk) toast('O tamanho muda no app do PC') }}>{e.id === 'P' ? 'Pequeno' : e.id === 'M' ? 'Médio' : 'Grande'}</Btn>)}<span className="muted" style={{ fontSize: 12 }}>ou puxe o canto ◢ do widget</span></div></div>
             {cur.tipo === 'frase' && <label>Seu recado (vazio = uma frase diferente por dia)<textarea className="input" rows={2} value={cur.texto ?? ''} onChange={e => muda({ texto: e.target.value })} /></label>}
             <div className="row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
-              <label className="wd-inline"><input type="checkbox" checked={cur.ativo} onChange={e => muda({ ativo: e.target.checked })} /> Mostrar na área de trabalho</label>
+              <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}><label className="wd-inline"><input type="checkbox" checked={cur.ativo} onChange={e => muda({ ativo: e.target.checked })} /> Mostrar na área de trabalho</label>
+                <label className="wd-inline"><input type="checkbox" checked={!!cur.travado} onChange={e => muda({ travado: e.target.checked })} /> Travar posição</label></div>
               <Btn variant="sm ghost" onClick={remover}><Icon n="trash" s={14} /> Apagar</Btn>
             </div>
           </div>

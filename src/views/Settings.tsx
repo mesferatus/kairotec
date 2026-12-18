@@ -18,7 +18,7 @@ import type { Data } from '../lib/types'
 import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
 
-export const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura']
+const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura']
 export const THEMES = [
   { id: 'kai', name: 'Kai 🌙', c: ['#0d0f22', '#3b3f8f', '#ffd98a'] },
   { id: 'cafe', name: 'Café', c: ['#0b0806', '#3d2a1c', '#f1dabf'] },
@@ -125,8 +125,8 @@ export default function Settings() {
           <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /></div>
           <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /></div>
           <div className="field"><label>🔒 PIN para abrir</label>{s.pinHash
-            ? <Btn variant="ghost" onClick={async () => { if (await confirmar('Tirar o PIN do app?', { ok: 'Tirar' })) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
-            : <Btn variant="ghost" onClick={async () => { const p = await perguntar('Escolha um PIN de 4 a 8 números', { senha: true, inputMode: 'numeric' }); if (!p) return; if (!/^\d{4,8}$/.test(p)) { await avisar('Use só números, de 4 a 8 dígitos'); return } if (await perguntar('Repita o PIN', { senha: true, inputMode: 'numeric' }) !== p) { await avisar('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
+            ? <Btn onClick={async () => { if (await confirmar('Tirar o PIN do app?', { ok: 'Tirar' })) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
+            : <Btn onClick={async () => { const p = await perguntar('Escolha um PIN de 4 a 8 números', { senha: true, inputMode: 'numeric' }); if (!p) return; if (!/^\d{4,8}$/.test(p)) { await avisar('Use só números, de 4 a 8 dígitos'); return } if (await perguntar('Repita o PIN', { senha: true, inputMode: 'numeric' }) !== p) { await avisar('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
         </div>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>

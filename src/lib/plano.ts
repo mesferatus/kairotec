@@ -14,7 +14,7 @@ const hm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
 const isWork = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6
 
 /** Horas que a tarefa deve levar de verdade (estimativa × seu desvio costumeiro). */
-export function realHours(d: Data, t: Task, bias = estimateBias(d) ?? 1) {
+function realHours(d: Data, t: Task, bias = estimateBias(d) ?? 1) {
   const base = t.estimate || predictHours(d, t.title)?.horas || 1
   const feitas = (t.timeLog ?? []).reduce((a, l) => a + (Date.parse(l.end) - Date.parse(l.start)) / 36e5, 0)
   return Math.max(.5, Math.round((base * Math.min(3, Math.max(.5, bias)) - feitas) * 2) / 2)
@@ -72,7 +72,7 @@ export function planText(p: WeekPlan): string {
   return `Montei sua semana 🗓️${p.bias !== 1 ? ` (já contei que você costuma levar ${p.bias}× o estimado)` : ''}:\n${linhas.join('\n')}${p.sobra.length ? `\n\n⚠ Não coube: ${p.sobra.slice(0, 4).map(t => t.title).join(', ')}. Talvez renegociar o prazo.` : ''}`
 }
 
-export type Nivel = 'ok' | 'atencao' | 'risco'
+type Nivel = 'ok' | 'atencao' | 'risco'
 export interface ProjRisk { id: string; nome: string; cor: string; restante: number; prazo?: string; dias: number; atrasadas: number; nivel: Nivel; motivo: string }
 
 /** Risco de atraso de cada projeto: horas que faltam × ritmo de entrega até o prazo final. */

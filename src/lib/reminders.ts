@@ -53,7 +53,7 @@ export function useReminders(data: Data) {
 type Lembrete = NonNullable<Data['lembretes']>[number]
 const nid = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 2147483000 }
 
-export async function scheduleNative(list: Lembrete[]) {
+async function scheduleNative(list: Lembrete[]) {
   try {
     if (!Capacitor.isNativePlatform()) return
     const { LocalNotifications } = await import('@capacitor/local-notifications')

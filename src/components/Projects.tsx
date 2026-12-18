@@ -18,7 +18,7 @@ const kindOf = (url: string): FileLink['kind'] => /^https?:/i.test(url) ? 'link'
 const ICON: Record<FileLink['kind'], string> = { pasta: '📁', arquivo: '📄', link: '🔗' }
 
 /** Abre uma pasta/arquivo: no .exe abre direto; no navegador, links abrem e caminhos são copiados. */
-export async function openLink(url: string, toast: (m: string) => void) {
+async function openLink(url: string, toast: (m: string) => void) {
   const desk = window.kairotecDesktop
   if (desk?.open) { const r = await desk.open(url); if (!r.ok) toast(r.error ?? 'Não consegui abrir'); return }
   if (/^https?:/i.test(url)) { window.open(url, '_blank', 'noopener'); return }

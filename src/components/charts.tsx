@@ -19,19 +19,6 @@ export function Donut({ parts, size = 150, label, sub }: { parts: { v: number; c
   </div>
 }
 
-export function Bars({ data, h = 160 }: { data: { label: string; a: number; b: number }[]; h?: number }) {
-  const max = Math.max(1, ...data.map(d => Math.max(d.a, d.b)))
-  return <div>
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${data.length}, 1fr)`, alignItems: 'end', gap: 10, height: h }}>
-      {data.map((d, i) => <div key={i} title={`${d.label}: ${d.a} no prazo / ${d.b} concluídas`} style={{ display: 'flex', gap: 3, alignItems: 'end', height: '100%', justifyContent: 'center' }}>
-        <motion.div style={{ width: 12, borderRadius: 4, background: 'var(--line)' }} initial={{ height: 0 }} animate={{ height: `${(d.b / max) * 100}%` }} transition={{ delay: i * .04, type: 'spring', stiffness: 200, damping: 24 }} />
-        <motion.div style={{ width: 12, borderRadius: 4, background: 'var(--accent)' }} initial={{ height: 0 }} animate={{ height: `${(d.a / max) * 100}%` }} transition={{ delay: i * .04 + .05, type: 'spring', stiffness: 200, damping: 24 }} />
-      </div>)}
-    </div>
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${data.length}, 1fr)`, gap: 10, marginTop: 8 }}>{data.map((d, i) => <div key={i} className="mono muted" style={{ textAlign: 'center', fontSize: 10 }}>{d.label}</div>)}</div>
-  </div>
-}
-
 export function Burndown({ points, h = 160 }: { points: { ideal: number; real: number | null }[]; h?: number }) {
   const w = 520, max = Math.max(1, ...points.map(p => Math.max(p.ideal, p.real ?? 0)))
   const x = (i: number) => (i / Math.max(1, points.length - 1)) * (w - 20) + 10, y = (v: number) => h - 10 - (v / max) * (h - 20)

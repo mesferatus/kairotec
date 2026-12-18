@@ -49,6 +49,16 @@ export default function Dashboard() {
     return { pts, total }
   }, [data])
 
+  const recentes = useMemo(() => data.notes.filter(n => !n.trashed && !n.db).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6), [data.notes])
+  const habitos = (data.habitos ?? []).filter(h => !h.archived)
+  const ir = (v: string) => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: v }))
+  const abrirNota = (id: string) => { ir('notas'); setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:open-note', { detail: id })), 350) }
+  const [cap, setCap] = useState('')
+  const mandarIdeias = () => {
+    const txt = cap.trim(); if (!txt) return
+    try { const old = localStorage.getItem('kairotec:ideias-rascunho') ?? ''; localStorage.setItem('kairotec:ideias-rascunho', (old.trim() ? old.trim() + '\n' : '') + txt) } catch { /* ignore */ }
+    setCap(''); ir('ideias')
+  }
   const COLORS = { todo: 'var(--c3)', doing: 'var(--c4)', review: 'var(--c2)', done: 'var(--c1)' }
   const mob = useIsMobile()
   return <Page>
@@ -150,8 +160,29 @@ export default function Dashboard() {
             <span className="muted">{r.motivo}{r.prazo ? ` · até ${fmt(r.prazo)}` : ''}</span></div>)}
         </div>
       </Card>}
+      <Card title="Notas recentes" sub="caderno" delay={.36}>
+        <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
+          {recentes.length === 0 ? <Empty icon="note" text="Nenhuma nota ainda" action="Nota" onAction={() => quick({ kind: 'note' })} /> :
+            recentes.map(n => <div key={n.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => abrirNota(n.id))}>
+              <span>{n.icon ?? '📄'}</span><span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title || 'Sem título'}</span><span className="mono muted">{fmt(n.updatedAt.slice(0, 10))}</span></div>)}
+        </div>
+      </Card>
+      <Card title="Hábitos de hoje" sub={habitos.length ? `${habitos.filter(h => h.days.includes(t)).length}/${habitos.length} feitos` : 'bem-estar'} delay={.38}>
+        {habitos.length === 0 ? <Empty icon="heart" text="Crie hábitos em Bem-estar e marque aqui todo dia" action="Bem-estar" onAction={() => ir('bemestar')} /> :
+          <div className="hab-hoje">{habitos.map(h => { const feito = h.days.includes(t)
+            return <motion.button key={h.id} className={`hab-b ${feito ? 'on' : ''}`} whileTap={{ scale: .94 }} onClick={() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, days: feito ? x.days.filter(d => d !== t) : [...x.days, t] } : x) })}>
+              <span className="hab-i">{h.icon}</span><span className="hab-n">{h.name}</span><span className="hab-c">{feito ? '✓' : ''}</span></motion.button> })}</div>}
+      </Card>
+      <Card title="Captura rápida" sub="a Kai organiza depois" delay={.4}>
+        <div className="cap-rap">
+          <textarea className="input" value={cap} onChange={e => setCap(e.target.value)} placeholder="Jogue aqui o que veio na cabeça: tarefas, reuniões, ideias…"
+            onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) mandarIdeias() }} />
+          <div className="row" style={{ gap: 6 }}><span className="muted" style={{ fontSize: 12, flex: 1 }}>Ctrl+Enter envia</span>
+            <button className="btn sm" disabled={!cap.trim()} onClick={mandarIdeias}><Icon n="spark" s={14} /> Organizar</button></div>
+        </div>
+      </Card>
       <Card title="Semana" sub="a Kai planeja e relata" delay={.34}>
-        <div className="row wrap" style={{ gap: 6 }}>
+        <div className="semana-bts">
           <button className="btn sm" onClick={() => setPlano(planWeek(data))}>🗓️ Planejar minha semana</button>
           <button className="btn sm ghost" onClick={() => printMd(rel().title, rel().body)}>⬇ Relatório semanal (PDF)</button>
           <button className="btn sm ghost" onClick={copiar}>📋 Copiar</button>

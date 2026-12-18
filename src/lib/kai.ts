@@ -40,7 +40,7 @@ const STOP = new Set(('a o as os de da do das dos e em no na nos nas um uma uns 
   'bora vamos ver mostra mostre mostrar quais qual quero queria tem tenho tô to estou sao e ser foi vai faz faça fazer pode poderia consegue da dar algum alguma agora ja so tudo todos todas').split(' '))
 const words = (s: string) => norm(s).split(' ').filter(w => w && !STOP.has(w))
 /** Semelhança entre duas frases (0 a 1), contando palavras em comum. */
-export function similar(a: string, b: string) {
+function similar(a: string, b: string) {
   const A = new Set(words(a)), B = new Set(words(b)); if (!A.size || !B.size) return 0
   let inter = 0; A.forEach(w => { if (B.has(w)) inter++ })
   return inter / (A.size + B.size - inter)
@@ -54,7 +54,7 @@ const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`
 const PRIO = { alta: 0, media: 1, baixa: 2 } as const
 
 /** Acha a tarefa que a frase cita, pelas palavras em comum com o título. */
-export function findTaskByText(d: Data, text: string, onlyOpen = true): Task | undefined {
+function findTaskByText(d: Data, text: string, onlyOpen = true): Task | undefined {
   const q = new Set(words(text).filter(w => w.length > 2)); if (!q.size) return
   let best: Task | undefined, score = 0
   for (const t of onlyOpen ? open(d) : d.tasks) {
@@ -273,10 +273,9 @@ export function brainAccuracy(taught: Taught[] = []) {
   const samples = [...Object.entries(TREINO).flatMap(([label, xs]) => xs.map(text => ({ text, label }))), ...taught.map(t => ({ text: t.frase, label: t.intent, weight: t.peso ?? 2 }))]
   return Math.round(accuracy(samples) * 100)
 }
-export const brainSize = (taught: Taught[] = []) => Object.values(TREINO).reduce((n, xs) => n + xs.length, 0) + taught.length
 let cache: { key: string; m: Model } | null = null
 /** Treina (ou reaproveita) o modelo com os exemplos + o que você ensinou. */
-export function brain(taught: Taught[] = []) {
+function brain(taught: Taught[] = []) {
   const key = taught.map(t => t.frase + t.intent + (t.peso ?? '')).join('|')
   if (cache?.key === key) return cache.m
   const samples = [...Object.entries(TREINO).flatMap(([label, xs]) => xs.map(text => ({ text, label }))), ...taught.map(t => ({ text: t.frase, label: t.intent, weight: t.peso ?? 2 }))]
@@ -308,7 +307,6 @@ export function detect(text: string, taught: Taught[] = []): { intent?: Intent; 
 /** Responde a uma frase — se forem vários pedidos ("cria X e me lembra às 15h"), resolve um por um. */
 /** Contexto da conversa: o último assunto (tarefa) de que se falou, para entender "isso", "ela", "essa tarefa". */
 const ctx: { titulo?: string } = {}
-export const kaiContext = () => ctx.titulo
 export function resolveRefs(text: string, titulo?: string): string {
   if (!titulo) return text
   return text.replace(/\b(essa tarefa|esta tarefa|essa entrega|a [uú]ltima( tarefa)?|isso|isto|ela|dela)\b/i, m => /^dela$/i.test(m) ? `de ${titulo}` : titulo)
@@ -366,7 +364,7 @@ const DONE_RE = /^(eu\s+)?(ja\s+)?(fiz|terminei|finalizei|conclui|acabei|entregu
 const TODO_RE = /^(eu\s+)?(preciso|tenho que|tenho de|devo|vou|lembrar de|lembrar|nao esquecer de|nao esquecer|falta|fazer|quero)\b/
 const EVENT_RE = /\b(reuniao|call|meet|encontro|alinhamento|daily|consulta|apresentacao)\b/
 
-export function splitIdeas(text: string) {
+function splitIdeas(text: string) {
   return text.replace(/\r/g, '').split(/(?:[.;?\n]+|!+(?=\s|$)|\s+(?:e depois|depois disso|alem disso|tambem|e tambem|ai depois)\s+)/i)
     .map(s => s.replace(/^[\s,\-•*]+|[\s,]+$/g, '').replace(/^(e|ah|tipo|entao|bom|ok)\s+/i, '').trim()).filter(s => s.length > 2)
 }

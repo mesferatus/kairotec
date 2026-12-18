@@ -54,7 +54,7 @@ export const setSemantic = (on: boolean) => { try { if (on) localStorage.setItem
 
 type Embed = (texts: string[], query?: boolean) => Promise<number[][]>
 let embedder: Promise<Embed> | null = null
-export function loadEmbedder(onProg?: (p: number) => void): Promise<Embed> {
+function loadEmbedder(onProg?: (p: number) => void): Promise<Embed> {
   embedder ??= (async () => {
     const { pipeline } = await import('@huggingface/transformers')
     const files = new Map<string, number>()

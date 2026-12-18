@@ -9,7 +9,7 @@ import type { Data } from '../lib/types'
 const FACES = ['😣', '😕', '😐', '🙂', '🤩'] as const
 
 /** Página "Diário" do dia: humor, o que foi feito e o plano de amanhã. */
-export function diaryBody(d: Data, day: string, mood?: number, texto?: string, plano: string[] = []) {
+function diaryBody(d: Data, day: string, mood?: number, texto?: string, plano: string[] = []) {
   const feitas = d.tasks.filter(t => t.doneAt?.startsWith(day))
   const evs = d.events.filter(e => e.date === day)
   return [`**Humor:** ${mood ? FACES[mood - 1] : '—'}${texto ? `  \n> ${texto}` : ''}`, '',

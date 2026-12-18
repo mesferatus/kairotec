@@ -15,7 +15,7 @@ const toHex = (c: number[]) => '#' + c.map(x => Math.round(Math.max(0, Math.min(
 export const mix = (a: string, b: string, t: number) => { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)) }
 const rgba = (h: string, a: number) => `rgba(${hex(h).join(', ')}, ${a})`
 /** luminância relativa (WCAG) */
-export const lum = (h: string) => { const [r, g, b] = hex(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }
+const lum = (h: string) => { const [r, g, b] = hex(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }
 export const contraste = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05) }
 
 /** variáveis CSS do tema a partir das 3 cores */

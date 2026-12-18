@@ -6,7 +6,7 @@ export type BType = 'p' | 'h1' | 'h2' | 'h3' | 'bullet' | 'number' | 'todo' | 'q
 export interface Block { id: string; type: BType; text: string; checked?: boolean; icon?: string; open?: boolean; body?: string; cols?: string[] }
 
 let n = 0
-export const bid = () => `b${Date.now().toString(36)}${(n++).toString(36)}`
+const bid = () => `b${Date.now().toString(36)}${(n++).toString(36)}`
 
 export function mdToBlocks(md: string): Block[] {
   const out: Block[] = []
@@ -73,26 +73,6 @@ export function blocksToMd(bs: Block[]): string {
     }
   }).join('\n')
 }
-
-export const SLASH: { type: BType; label: string; hint: string; icon: string; keys: string }[] = [
-  { type: 'p', label: 'Texto', hint: 'Parágrafo simples', icon: 'Aa', keys: 'texto paragrafo' },
-  { type: 'h1', label: 'Título 1', hint: 'Seção grande', icon: 'H1', keys: 'titulo heading h1' },
-  { type: 'h2', label: 'Título 2', hint: 'Seção média', icon: 'H2', keys: 'titulo heading h2 subtitulo' },
-  { type: 'h3', label: 'Título 3', hint: 'Seção pequena', icon: 'H3', keys: 'titulo heading h3' },
-  { type: 'todo', label: 'Lista de tarefas', hint: 'Checklist', icon: '☑', keys: 'tarefa todo checklist check' },
-  { type: 'bullet', label: 'Lista', hint: 'Tópicos com marcador', icon: '•', keys: 'lista bullet topicos' },
-  { type: 'number', label: 'Lista numerada', hint: '1, 2, 3…', icon: '1.', keys: 'numerada numero ordenada' },
-  { type: 'toggle', label: 'Alternância', hint: 'Conteúdo que abre e fecha', icon: '▸', keys: 'toggle alternancia recolher' },
-  { type: 'callout', label: 'Destaque', hint: 'Caixa com ícone', icon: '💡', keys: 'callout destaque aviso nota' },
-  { type: 'quote', label: 'Citação', hint: 'Trecho em destaque', icon: '❝', keys: 'citacao quote' },
-  { type: 'code', label: 'Código', hint: 'DAX, SQL, Python…', icon: '</>', keys: 'codigo code dax sql python' },
-  { type: 'page', label: 'Página', hint: 'Subpágina dentro desta', icon: '📄', keys: 'pagina page subpagina' },
-  { type: 'dbview', label: 'Banco de dados (aqui)', hint: 'Tabela/quadro dentro desta página', icon: '▦', keys: 'banco database tabela table quadro galeria inline' },
-  { type: 'database', label: 'Banco de dados (página)', hint: 'Em uma página própria', icon: '🗂', keys: 'banco database pagina' },
-  { type: 'image', label: 'Imagem', hint: 'Enviar arquivo ou colar link', icon: '🖼', keys: 'imagem image foto print' },
-  { type: 'columns', label: 'Colunas', hint: '2 ou 3 colunas lado a lado', icon: '▥', keys: 'colunas columns lado a lado duas tres' },
-  { type: 'divider', label: 'Divisor', hint: 'Linha separadora', icon: '—', keys: 'divisor linha separador' },
-]
 
 /** Atalhos de Markdown digitados no início do bloco: "# ", "- ", "[] "… */
 export function shortcut(text: string): { type: BType; text: string; checked?: boolean } | null {

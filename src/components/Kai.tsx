@@ -33,7 +33,7 @@ const themeStore = {
   get: () => (typeof document === 'undefined' ? 'kai' : document.documentElement.dataset.theme ?? 'cafe'),
   sub: (cb: () => void) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); return () => o.disconnect() },
 }
-export const useKaiForm = () => useSyncExternalStore(themeStore.sub, themeStore.get, () => 'kai')
+const useKaiForm = () => useSyncExternalStore(themeStore.sub, themeStore.get, () => 'kai')
 const outfitStore = {
   get: () => (typeof document === 'undefined' ? '' : document.documentElement.dataset.kaiOutfit ?? ''),
   sub: (cb: () => void) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kai-outfit'] }); return () => o.disconnect() },

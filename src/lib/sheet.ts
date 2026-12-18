@@ -4,7 +4,7 @@
  * Descobre sozinho qual coluna é o quê pelo nome do cabeçalho.
  */
 import type { Data, Priority, Status, Task } from './types'
-import { parseCsv } from './notion'
+import { parseCsv } from './csv'
 
 export type Field = 'titulo' | 'prazo' | 'projeto' | 'prioridade' | 'status' | 'horas' | 'notas' | 'ignorar'
 export const FIELD_LABEL: Record<Field, string> = { titulo: 'Título', prazo: 'Prazo', projeto: 'Projeto', prioridade: 'Prioridade', status: 'Status', horas: 'Horas', notas: 'Observações', ignorar: '— ignorar —' }

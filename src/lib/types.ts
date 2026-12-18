@@ -62,7 +62,7 @@ export interface TemaProprio { fundo: string; texto: string; destaque: string }
 /** modelo de projeto: tarefas com o dia relativo ao início */
 export interface ModeloProjeto { id: string; name: string; icon: string; color: string; tasks: { title: string; dia: number; horas?: number; prioridade?: Priority }[]; meu?: boolean }
 /** modelo de página feito por você (a partir de uma nota) */
-export interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
+interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
 export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string; widgets?: WidgetCfg[] }
 
@@ -90,7 +90,7 @@ export interface Data {
   lixeira?: { kind: 'task' | 'event'; item: Task | CalEvent; at: string }[]
 }
 export interface Kpi { id: string; nome: string; unidade?: string; meta?: number; maiorMelhor?: boolean; pontos: { date: string; v: number }[]; editadoEm?: string }
-export interface Gasto { id: string; valor: number; desc: string; cat: string; date: string; editadoEm?: string }
+interface Gasto { id: string; valor: number; desc: string; cat: string; date: string; editadoEm?: string }
 export interface Meta { id: string; title: string; icon: string; due?: string; projectId?: string; alvo?: number; feito?: number; createdAt: string; done?: boolean; editadoEm?: string }
 
 export const STATUS_LABEL: Record<Status, string> = { todo: 'A fazer', doing: 'Em andamento', review: 'Revisão', done: 'Concluído' }
@@ -99,10 +99,12 @@ export const PRIORITY_LABEL: Record<Priority, string> = { baixa: 'Baixa', media:
 export const REPEAT_LABEL: Record<Repeat, string> = { diaria: 'Todo dia', semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Todo mês', mensal_semana: 'Mesmo dia da semana no mês' }
 
 /** widget da área de trabalho do PC (tela Widgets) */
-export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem'
+export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem' | 'notas' | 'mes' | 'tarefas' | 'progresso'
 export interface WidgetCfg {
   id: string; tipo: WidgetTipo; ativo: boolean
   fonte?: string; cor?: string; fundo?: 'nenhum' | 'vidro' | 'solido'; corFundo?: string; tamanho?: number
   seg?: boolean; h12?: boolean; data?: boolean
   titulo?: string; alvo?: string; texto?: string; intervalo?: number
+  /** posição travada na área de trabalho (não arrasta nem muda de tamanho) */
+  travado?: boolean
 }

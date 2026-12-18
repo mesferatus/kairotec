@@ -6,7 +6,7 @@
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 
-export const isNative = () => { try { return Capacitor.isNativePlatform() } catch { return false } }
+const isNative = () => { try { return Capacitor.isNativePlatform() } catch { return false } }
 export const APK_URL = 'https://github.com/mesferatus/kairotec/releases/download/android/Kairotec.apk'
 
 /** Liga o botão voltar. `back()` devolve true se tratou (fechou algo ou mudou de tela). */

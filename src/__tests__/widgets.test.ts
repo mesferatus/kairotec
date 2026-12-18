@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { diasAte, fonteCss, fraseDoDia, novoWidget } from '../lib/widgets'
+import { diasAte, fonteCss, fraseDoDia, novoWidget, progresso, TAMANHOS, TIPOS } from '../lib/widgets'
 
 describe('widgets da área de trabalho', () => {
+  it('calcula o progresso do dia, semana, mês e ano', () => {
+    // quinta-feira, 17/12/2026, meio-dia; semana começando na segunda
+    const p = progresso(new Date(2026, 11, 17, 12), 1)
+    expect(p.dia).toBe(50)
+    expect(p.semana).toBe(50)
+    expect(p.mes).toBe(Math.round((16.5 / 31) * 100))
+    expect(p.ano).toBeGreaterThan(95)
+    expect(progresso(new Date(2026, 0, 1, 0), 1).ano).toBe(0)
+  })
+  it('todo tipo tem tamanho de janela e a anotação nasce amarelinha', () => {
+    for (const t of TIPOS) expect(TAMANHOS[t.tipo]).toHaveLength(2)
+    expect(novoWidget('notas').fundo).toBe('solido')
+  })
   it('conta os dias até a data', () => {
     const hoje = new Date(2026, 11, 17, 15)
     expect(diasAte('2026-12-17', hoje)).toBe(0)
