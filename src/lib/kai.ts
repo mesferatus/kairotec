@@ -231,7 +231,7 @@ export const INTENTS: Intent[] = [
     } },
   { id: 'tema', label: 'Trocar o tema', exemplo: 'muda o tema para morango', regras: [/\b(tema|cor do app|visual)\b/],
     run: ({ n }) => {
-      const T: Record<string, string> = { cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura' }
+      const T: Record<string, string> = { cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura', meianoite: 'meianoite', aurora: 'aurora', grafite: 'grafite', floresta: 'floresta', cereja: 'cereja', ambar: 'ambar', galaxia: 'galaxia', neon: 'neon', chocolate: 'chocolate', petroleo: 'petroleo', vulcao: 'vulcao', uva: 'uva', pessego: 'pessego', limao: 'limao', ceu: 'ceu', areia: 'areia', algodao: 'algodao', coral: 'coral', papel: 'papel', matcha: 'matcha', 'meia-noite': 'meianoite', 'âmbar': 'ambar', 'galáxia': 'galaxia', 'petróleo': 'petroleo', 'vulcão': 'vulcao', 'pêssego': 'pessego', 'limão': 'limao', 'céu': 'ceu', 'algodão': 'algodao' }
       const t = Object.keys(T).find(k => n.includes(k))
       return t ? { acoes: [], tema: T[t], texto: `Prontinho, tema ${t} ✨` } : { acoes: [], texto: `Qual tema? ${Object.keys(T).join(', ')}.` }
     } },

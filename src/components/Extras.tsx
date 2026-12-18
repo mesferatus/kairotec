@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
-import { correl, moodVsDone } from '../lib/humor'
 import { kpiRows, kpiStatus } from '../lib/kpi'
 import { parseCsv } from '../lib/formulas'
 import { kpiAlert, kpiAnomaly } from '../lib/kpi'
@@ -77,20 +76,3 @@ export function KpiPanel() {
 }
 
 /** Humor × entregas nos últimos 30 dias. */
-export function MoodChart() {
-  const { data } = useStore()
-  const rows = useMemo(() => moodVsDone(data, 30), [data])
-  const c = correl(rows), maxD = Math.max(1, ...rows.map(r => r.done))
-  const face = ['', '😣', '😕', '😐', '🙂', '🤩']
-  const txt = c === null ? 'Registre seu humor em Bem-estar por alguns dias para ver a relação.'
-    : c > .3 ? 'Nos dias em que você está melhor, você entrega mais. Cuidar de você é produtivo 💛'
-    : c < -.3 ? 'Você entrega mais nos dias difíceis — cuidado para não usar trabalho como fuga.'
-    : 'Seu humor e suas entregas andam bem independentes.'
-  return <Card title="Humor × produtividade" sub="últimos 30 dias" delay={.1} className="ins-wide">
-    <div className="mood-ch">{rows.map(r => <div key={r.date} title={`${r.date.slice(8)}/${r.date.slice(5, 7)}: ${r.done} entregas${r.mood ? ' · humor ' + r.mood : ''}`}>
-      <span className="mood-f">{r.mood ? face[r.mood] : ''}</span>
-      <motion.i initial={{ height: 0 }} animate={{ height: `${(r.done / maxD) * 100}%` }} transition={{ duration: .5 }} style={{ background: r.mood ? `color-mix(in srgb, var(--accent) ${30 + r.mood * 14}%, var(--hover))` : 'var(--line)' }} />
-    </div>)}</div>
-    <p className="muted" style={{ fontSize: 13, margin: '8px 0 0' }}>{txt}</p>
-  </Card>
-}

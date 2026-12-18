@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { insights } from '../lib/insights'
 import { pctDelta } from '../lib/kpi'
 import { printMonthReport } from '../lib/printreport'
-import { KpiPanel, MoodChart } from '../components/Extras'
+import { KpiPanel } from '../components/Extras'
 import { Card, Page, Seg, CountUp, Empty, plural } from '../components/ui'
 
 /** Painel de BI pessoal: horas, prazos, lead time e ritmo, por período. */
@@ -66,14 +66,7 @@ export default function Insights() {
           <small>{w.day}</small></div>)}</div>
       </Card>
 
-      <Card title="Estimado × real" sub="tarefas com cronômetro" delay={.22}>
-        <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
-          {!r.estVsReal.length ? <Empty icon="check" text="Use ▶ Foco nas tarefas para comparar estimativa e tempo real" /> :
-            r.estVsReal.map(t => { const diff = t.real - t.est; return <div key={t.title} className="list-row"><span style={{ flex: 1 }}>{t.title}</span>
-              <span className="mono muted">{t.est}h → {t.real}h</span><span className="chip" style={{ color: Math.abs(diff) <= t.est * .2 ? 'var(--ok)' : diff > 0 ? 'var(--warn)' : 'var(--info)' }}>{diff > 0 ? '+' : ''}{Math.round(diff * 10) / 10}h</span></div> })}
-        </div>
-      </Card>
+      <KpiPanel />
     </div>
-    <div className="ins-extra"><KpiPanel /><MoodChart /></div>
   </Page>
 }

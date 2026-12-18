@@ -18,7 +18,7 @@ import type { Data } from '../lib/types'
 import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
 
-const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura']
+const LIGHT = ['creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha']
 export const THEMES = [
   { id: 'kai', name: 'Kai 🌙', c: ['#0d0f22', '#3b3f8f', '#ffd98a'] },
   { id: 'cafe', name: 'Café', c: ['#0b0806', '#3d2a1c', '#f1dabf'] },
@@ -36,6 +36,26 @@ export const THEMES = [
   { id: 'menta', name: 'Menta 🌿', c: ['#f1fbf8', '#7fd6bd', '#2f9e83'] },
   { id: 'oceano', name: 'Oceano 🐚', c: ['#06121c', '#1f6f8f', '#4fd1e0'] },
   { id: 'sakura', name: 'Sakura 🌸', c: ['#fdf6fa', '#f5b3d3', '#d9629e'] },
+  { id: 'meianoite', name: 'Meia-noite 🌌', c: ['#070a14', '#1e2a6b', '#7aa2ff'] },
+  { id: 'aurora', name: 'Aurora 🌠', c: ['#061214', '#19504a', '#7cf0c5'] },
+  { id: 'grafite', name: 'Grafite', c: ['#0c0c0e', '#2c2c33', '#e8e8ea'] },
+  { id: 'floresta', name: 'Floresta 🌲', c: ['#07100a', '#1f4a2a', '#8fd694'] },
+  { id: 'cereja', name: 'Cereja 🍒', c: ['#12060a', '#5c1427', '#ff7a96'] },
+  { id: 'ambar', name: 'Âmbar', c: ['#120c04', '#5a3a0e', '#ffb547'] },
+  { id: 'galaxia', name: 'Galáxia 🪐', c: ['#0c0618', '#3e1f72', '#c79bff'] },
+  { id: 'neon', name: 'Neon ⚡', c: ['#05060d', '#2a0f5a', '#00e5ff'] },
+  { id: 'chocolate', name: 'Chocolate 🍫', c: ['#0d0705', '#4a2515', '#e0ad88'] },
+  { id: 'petroleo', name: 'Petróleo', c: ['#04100f', '#0f4a48', '#5fd8c6'] },
+  { id: 'vulcao', name: 'Vulcão 🌋', c: ['#100605', '#5a1a0c', '#ff8a55'] },
+  { id: 'uva', name: 'Uva 🍇', c: ['#0e0712', '#4a1650', '#e58ade'] },
+  { id: 'pessego', name: 'Pêssego 🍑', c: ['#fff5ee', '#f08a5d', '#000000'] },
+  { id: 'limao', name: 'Limão 🍋', c: ['#fbfbec', '#a8c43a', '#5c7a0c'] },
+  { id: 'ceu', name: 'Céu 🩵', c: ['#f0f8ff', '#5fa8f0', '#2369b8'] },
+  { id: 'areia', name: 'Areia 🏖️', c: ['#f7f1e6', '#c99a5f', '#8f5a22'] },
+  { id: 'algodao', name: 'Algodão-doce 🍭', c: ['#fbf4ff', '#d39af0', '#9a3fbf'] },
+  { id: 'coral', name: 'Coral 🪸', c: ['#fff4f2', '#f07a6a', '#c23c32'] },
+  { id: 'papel', name: 'Papel 📄', c: ['#f7f7f5', '#4a4a4a', '#2b2b2b'] },
+  { id: 'matcha', name: 'Matcha 🍵', c: ['#f3f7ee', '#8fbf6a', '#4a7a2a'] },
 ]
 
 /** Seção recolhível no estilo dos ajustes do celular: só abre o que você quer ver. */
