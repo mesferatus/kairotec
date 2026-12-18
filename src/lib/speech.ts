@@ -5,6 +5,7 @@
  *    (nunca vai para backup, sincronização ou Excel).
  */
 const K_KEY = 'kairotec:eleven-key'
+import { semMarcacao } from './texto'
 import { lerSegredo, gravarSegredo } from './segredo'
 const get = (k: string) => { if (k === 'kairotec:eleven-key') return lerSegredo(k) ?? ''; try { return localStorage.getItem(k) ?? '' } catch { return '' } }
 const set = (k: string, v: string) => { if (k === 'kairotec:eleven-key') return gravarSegredo(k, v); try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* ignore */ } }
@@ -22,7 +23,7 @@ export const ELEVEN_VOICES = [
 ]
 
 /** Tira emojis, marcadores e símbolos para a fala ficar natural. */
-export const speakable = (s: string) => s
+export const speakable = (s: string) => semMarcacao(s)
   .replace(/\p{Extended_Pictographic}/gu, '').replace(/\u200d/g, '').replace(/\ufe0f/g, '')
   .replace(/^[•\-*]\s*/gm, '').replace(/[“”"#*_>`]/g, '').replace(/\n+/g, '. ').replace(/\s+/g, ' ').replace(/\s+\./g, '.').replace(/(\.\s*){2,}/g, '. ').trim()
 

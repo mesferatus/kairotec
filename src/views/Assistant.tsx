@@ -9,7 +9,8 @@ import { play } from '../lib/sound'
 import { Btn, Card, Icon, Page, Seg, spring } from '../components/ui'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { Receipt } from '../components/Receipt'
-import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview, type Mood } from '../components/Kai'
+import { KaiBuddy, KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview, type KaiAct, type Mood } from '../components/Kai'
+import { Markdown } from '../components/Markdown'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, whenSilent } from '../lib/speech'
@@ -18,6 +19,8 @@ import { pushAccuracy } from '../lib/kaiplus'
 import { brainAccuracy, routineHints, INTENTS, kai, norm, runIntent, type KaiReply } from '../lib/kai'
 
 type Msg = { role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string; ml?: boolean; voto?: 'bom' | 'ruim'; cerebro?: string }
+/** Toque na Kai dentro da conversa: um gesto surpresa. */
+const BRINCAR: KaiAct[] = ['hop', 'spin', 'jelly', 'heart', 'flip', 'wiggle', 'tada', 'boop', 'bow', 'roll', 'sing', 'peek']
 const CHIPS = ['Me lembra de beber água em 1 hora', 'O que tenho hoje?', 'Por onde eu começo?', 'O que está atrasado?', 'Planeja minha semana', 'Resumo pro gestor', 'Como estou indo?']
 
 /** Kai: assistente por regras que aprende com você e evolui com o uso. */
@@ -96,7 +99,7 @@ export default function Assistant() {
     if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
     if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
     setTyping(true); setMood('think')
-    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
+    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); else if (r.acoes?.length) kaiDo('bounce'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
   }
 
   const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
@@ -104,7 +107,7 @@ export default function Assistant() {
   const ask = (pedido: string) => {
     if (!pedido.trim()) return
     setInput('')
-    push({ role: 'user', content: pedido }); play('send')
+    push({ role: 'user', content: pedido }); play('send'); kaiDo('listen')
     if (data.settings.kaiImitar !== false) setSettings({ kaiFrases: [...(data.settings.kaiFrases ?? []), pedido.slice(0, 200)].slice(-60) })
     // memória de longo prazo: "lembre que…"
     const fato = factFrom(pedido)
@@ -191,14 +194,14 @@ export default function Assistant() {
     if (chosen.some(a => a.tipo === 'lembrete') && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
     if (kaiLevel(xp + 3).n > lv.n) toast(`🎉 A Kai subiu para o nível ${lv.n + 1}!`)
     setMsgs(all => all.map((x, i) => i === mi ? { ...x, applied: true } : x))
-    setMood('happy'); navigator.vibrate?.(15)
+    setMood('happy'); navigator.vibrate?.(15); kaiDo('cheer')
     toast(`${chosen.length} ${chosen.length === 1 ? 'ação feita' : 'ações feitas'} ✨ · Ctrl+Z desfaz`)
   }
 
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
-      <button className="btn ghost sm" onClick={() => kaiDo('dance')} title="A Kai do canto dança com música (dois cliques nela também)">💃 Dançar</button>
+      <button className="btn ghost sm" onClick={() => kaiDo('dance')} title="A Kai dança com música (dois cliques nela também)">💃 Dançar</button>
       <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
     {aba === 'config' ? <div className="ai-conf">
         <Brain />
@@ -228,11 +231,11 @@ export default function Assistant() {
         </Card>
     </div> : <div className="ai">
       <div className="ai-chat card">
-        <div className="ai-topo"><KaiFace size={38} mood={typing ? 'think' : 'happy'} level={xp} /><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>
+        <div className="ai-topo"><span className="ai-topo-kai"><KaiBuddy size={50} chegaVoando mood={typing ? 'think' : mood} level={xp} label="Brincar com a Kai" onTap={() => kaiDo(BRINCAR[Math.floor(Math.random() * BRINCAR.length)])} /></span><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>
           <button className="btn ghost icon sm" onClick={() => setAba('config')} aria-label="Configurar a Kai" title="Configurar a Kai">⚙️</button></div>
         <div className="ai-msgs scroll">
           {!msgs.length && <div className="ai-hello">
-            <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2.8 }}><KaiFace size={96} mood={mood} level={xp} /></motion.div>
+            <motion.div className="ai-hello-ico" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: .5 }}>💬</motion.div>
             <b>Oi{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}! Eu sou a Kai.</b>
             <span className="muted">Toque num atalho ou escreva do seu jeito.</span>
             <div className="ai-presets">{CHIPS.map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
@@ -240,7 +243,7 @@ export default function Assistant() {
           <AnimatePresence initial={false}>{msgs.map((m, mi) => <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
             {m.role === 'assistant' && <span className="ai-av"><KaiFace size={28} mood={m.sugestoes ? 'wow' : 'idle'} level={xp} /></span>}
             <div className="ai-col">
-              <div className="ai-bubble">{m.content}</div>
+              <div className="ai-bubble">{m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}</div>
               {m.role === 'assistant' && m.intent && m.pergunta && !m.voto && <div className="ai-vote"><button onClick={() => vote(mi, true)} title="Acertou">👍</button><button onClick={() => vote(mi, false)} title="Não era isso">👎</button>{m.ml && <small>palpite do modelo 🧠</small>}</div>}
               {m.cerebro && llmMode() === 'off' && <div className="ai-teach"><motion.button className="chip on" whileTap={{ scale: .95 }} onClick={() => ligarCerebro(mi)}>🧠 Ligar o cérebro e responder isso</motion.button></div>}
               {!!m.sugestoes?.length && <div className="ai-teach">{m.sugestoes.map(s => <motion.button key={s.id} className="chip" whileTap={{ scale: .95 }} onClick={() => teach(mi, s.id)}>{s.label}</motion.button>)}</div>}

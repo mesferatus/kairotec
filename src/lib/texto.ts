@@ -13,6 +13,14 @@ export function splitSteps(title: string): string[] {
 
 /* ---------- estilo das respostas da Kai ---------- */
 
+/** Tira a marcação (para a voz não ler "asterisco"). */
+export function semMarcacao(s: string): string {
+  return s.replace(/```[\s\S]*?```/g, ' ').replace(/^\s*#{1,6}\s+/gm, '').replace(/^\s*>\s?/gm, '').replace(/^\s*\|?\s*:?-{2,}.*$/gm, '')
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, '$1$2').replace(/~~([^~]+)~~/g, '$1').replace(/\*([^*\s][^*]*)\*/g, '$1').replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\|/g, ' ').replace(/^\s*([-*•·])\s+/gm, '')
+}
+
+
 export function styleReply(text: string, estilo?: 'curto' | 'normal' | 'detalhado'): string {
   if (estilo !== 'curto') return text
   const lines = text.split('\n').filter(l => l.trim())
