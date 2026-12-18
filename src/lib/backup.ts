@@ -6,6 +6,7 @@
  */
 import type { Data } from './types'
 import { kvGet, kvSet } from './idb'
+import { encryptText, senhaSync } from './cloudsync'
 
 export interface Backup { at: string; size: number; data: Data }
 const KEY = 'backups', KEEP = 7, DAY = 864e5
@@ -17,6 +18,7 @@ export async function makeBackup(d: Data, force = false): Promise<Backup | null>
   if (!force && all[0] && Date.now() - new Date(all[0].at).getTime() < DAY) return null
   const json = JSON.stringify(d), b: Backup = { at: new Date().toISOString(), size: json.length, data: JSON.parse(json) }
   await kvSet(KEY, [b, ...all].slice(0, KEEP))
-  try { await window.kairotecDesktop?.backup?.(json) } catch { /* sem arquivo, segue só no aparelho */ }
+  // arquivo no PC: cifrado com a senha da sincronização, se você usa uma
+  try { const pass = senhaSync(); await window.kairotecDesktop?.backup?.(pass ? await encryptText(json, pass) : json) } catch { /* sem arquivo, segue só no aparelho */ }
   return b
 }

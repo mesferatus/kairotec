@@ -17,7 +17,7 @@ function blocks(text: string): ReactNode[] {
       case 'hr': return <hr key={k} />
       case 'code': return <pre key={k} data-lang={b.lang}><code>{b.s}</code></pre>
       case 'quote': return <blockquote key={k}>{b.linhas.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</blockquote>
-      case 'ul': return <ul key={k}>{b.itens.map((s, j) => <li key={j}>{inline(s)}</li>)}</ul>
+      case 'ul': return <ul key={k}>{b.itens.map((s, j) => { const c = /^\[( |x|X)\]\s+/.exec(s); return <li key={j} className={c ? 'md-check' : undefined}>{c && <span aria-hidden>{c[1] === ' ' ? '☐ ' : '☑ '}</span>}{inline(c ? s.slice(c[0].length) : s)}</li> })}</ul>
       case 'ol': return <ol key={k} start={b.inicio}>{b.itens.map((s, j) => <li key={j}>{inline(s)}</li>)}</ol>
       case 'table': return <div key={k} className="md-table"><table><thead><tr>{b.cab.map((c, j) => <th key={j}>{inline(c)}</th>)}</tr></thead>
         <tbody>{b.linhas.map((r, j) => <tr key={j}>{r.map((c, x) => <td key={x}>{inline(c)}</td>)}</tr>)}</tbody></table></div>

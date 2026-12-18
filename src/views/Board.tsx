@@ -14,7 +14,7 @@ const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)',
 const PR = { alta: 'var(--bad)', media: 'var(--warn)', baixa: 'var(--muted)' }
 
 export default function Board() {
-  const { data, upsertTask, removeTask, toast, startTimer } = useStore(); const { editTask, quick } = useEditors()
+  const { data, upsertTask, removeTask, toast, startTimer, setSettings } = useStore(); const { editTask, quick } = useEditors()
   const [over, setOver] = useState<Status>()
   const [pf, setPf] = useState<string>('all')
   const [view, setView] = useState<'quadro' | 'lista' | 'projetos'>('quadro')
@@ -57,10 +57,13 @@ export default function Board() {
       </div>
 
     <div className="fill">{view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board">{COLS.map(s => {
-      const items = tasks.filter(x => x.status === s).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
+      const items = tasks.filter(x => x.status === s).sort((a, b) => +!!b.estrela - +!!a.estrela || (a.due ?? '9').localeCompare(b.due ?? '9'))
+      const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
       return <div key={s} data-status={s} className={`col ${over === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
-        onDrop={e => { setOver(undefined); upsertTask({ id: e.dataTransfer.getData('text'), status: s }) }}>
-        <div className="col-h"><span className="dot" style={{ background: CC[s] }} />{STATUS_LABEL[s]}<span className="muted" style={{ fontWeight: 500 }}>{items.length}</span>
+        onDrop={e => { setOver(undefined); const id = e.dataTransfer.getData('text'); if (cheio && !items.some(i => i.id === id)) toast(`🚦 Limite de ${lim} em andamento: termine uma antes de puxar outra (toque no número da coluna para mudar o limite)`); upsertTask({ id, status: s }) }}>
+        <div className="col-h"><span className="dot" style={{ background: CC[s] }} />{STATUS_LABEL[s]}{s === 'doing'
+            ? <button className={`wip-n ${cheio ? 'wip-cheio' : 'muted'}`} title="Limite de tarefas em andamento ao mesmo tempo (toque para mudar)" aria-label={`${items.length}${lim ? `/${lim}` : ""} em andamento: mudar o limite`} onClick={() => { const n = lim ? (lim >= 5 ? undefined : lim + 1) : 2; setSettings({ limiteAndamento: n }); toast(n ? `🚦 No máximo ${n} em andamento ao mesmo tempo` : '🚦 Sem limite em andamento') }}>{items.length}{lim ? `/${lim}` : ''}</button>
+            : <span className="muted" style={{ fontWeight: 500 }}>{items.length}</span>}
           <button className="btn ghost sm" style={{ marginLeft: 'auto' }} aria-label={`Nova tarefa em ${STATUS_LABEL[s]}`} title="Nova tarefa" onClick={() => s === 'todo' ? quick({ kind: 'task' }) : editTask({ status: s, start: t })}><Icon n="plus" s={14} /></button></div>
         <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring} className="swipe"
           {...(mobile ? { drag: 'x' as const, dragConstraints: { left: 0, right: 0 }, dragElastic: .5, dragSnapToOrigin: true, onDragEnd: (_: unknown, i: { offset: { x: number } }) => {
@@ -71,10 +74,11 @@ export default function Board() {
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={() => editTask(x)} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />
             <div className="body">
-            <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.title}</div>
+            <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Prioridade do dia">⭐ </span>}{x.title}</div>
             <div className="meta">
               {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} />{proj(x.projectId)!.name}</span>}
               <Due due={x.due} done={s === 'done'} />
+              {x.resp && <span className="chip" title="Responsável">👤 {x.resp}</span>}
               {x.repeat && <span title="Repete">↻</span>}
               {x.checklist?.length ? <span className="chip">☑ {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
               <span title={`Prioridade ${x.priority}`} style={{ color: PR[x.priority], fontWeight: 800 }}>{'▮'.repeat(x.priority === 'alta' ? 3 : x.priority === 'media' ? 2 : 1)}</span>

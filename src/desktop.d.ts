@@ -14,11 +14,15 @@ interface Window {
       /** pedaços da resposta enquanto ela é escrita (com aosPoucos) */
       onPedaco?: (cb: (pedaco: string) => void) => () => void
       desligar: () => Promise<void>
+      /** carrega o modelo antes da primeira pergunta */
+      aquecer?: () => Promise<CerebroEstado>
       onEstado: (cb: (e: CerebroEstado) => void) => () => void
     }
     onUpdateError?: (cb: (msg: string) => void) => void
     restart: () => void
     onQuick: (cb: () => void) => void
+    /** print da tela (Ctrl+Alt+S): imagem JPEG em data URL */
+    onPrint?: (cb: (url: string) => void) => void
     onGo?: (cb: (v: string) => void) => void
     onMini?: (cb: (m: boolean) => void) => void
     toggleMini?: () => void
@@ -44,6 +48,10 @@ interface Window {
     outlook: () => Promise<{ ok: boolean; items?: import('./lib/outlook').OutlookItem[]; error?: string }>
     backup: (json: string) => Promise<{ ok: boolean; dir?: string; error?: string }>
     backupDir: () => Promise<string>
+    backupEscolher?: (limpar?: boolean) => Promise<string | null>
+    backupPasta?: () => Promise<string>
+    /** tamanho do texto da janela (1 = 100%) */
+    zoom?: (fator: number) => void
     open: (target: string) => Promise<{ ok: boolean; error?: string }>
     pathOf: (file: File) => string
     /** cofre do Windows: devolve base64 cifrado, ou null se indisponível */

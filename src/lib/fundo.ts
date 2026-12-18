@@ -10,6 +10,7 @@ import { makeBackup } from './backup'
 import { weeklyReview } from './life'
 import { updateShared } from './sharelist'
 import { assinatura, atualizarProjeto } from './shareprojeto'
+import { assinaturaNota, atualizarNota } from './sharenota'
 import { msConnected, msPullExcel, msSyncCalendar, msUploadExcel } from './msgraph'
 import { logErro } from './diag'
 import { play } from './sound'
@@ -59,6 +60,13 @@ export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
     const t = setTimeout(() => { const d = live.current; d.projects.filter(p => p.shareId).forEach(p => atualizarProjeto(p.shareId!, d, p, d.settings.userName?.split(' ')[0]).catch(e => logErro('projeto compartilhado', e))) }, 10000)
     return () => clearTimeout(t)
   }, [projSig, live])
+  // páginas compartilhadas: quando o texto muda, atualiza o link (15 s depois)
+  const notaSig = data.notes.filter(n => n.shareId && !n.trashed).map(n => n.shareId + assinaturaNota(n)).join('|')
+  useEffect(() => {
+    if (!notaSig) return
+    const t = setTimeout(() => { const d = live.current; d.notes.filter(n => n.shareId && !n.trashed).forEach(n => atualizarNota(n.shareId!, n, d.settings.userName?.split(' ')[0]).catch(e => logErro('página compartilhada', e))) }, 15000)
+    return () => clearTimeout(t)
+  }, [notaSig, live])
   const xlTimer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => {
     if (!data.settings.msExcel || !msConnected()) return

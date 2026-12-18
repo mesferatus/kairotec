@@ -50,6 +50,8 @@ export default function Assistant() {
         <Card title="💬 Jeito de responder" sub={{ curto: 'curtinho', normal: 'normal', detalhado: 'detalhado' }[data.settings.kaiEstilo ?? 'normal']}>
           <div className="row wrap" style={{ gap: 6 }}>{([['curto', '⚡ Curtinho'], ['normal', 'Normal'], ['detalhado', '📖 Detalhado']] as const).map(([k, l]) =>
             <button key={k} className={`chip ${(data.settings.kaiEstilo ?? 'normal') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiEstilo: k })}>{l}</button>)}</div>
+          <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>{([['auto', '🕗 Automático'], ['trabalho', '💼 Sempre séria'], ['divertida', '🎈 Sempre divertida']] as const).map(([k, l]) =>
+            <button key={k} className={`chip ${(data.settings.kaiJeito ?? 'auto') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiJeito: k })} title={k === 'auto' ? 'Séria em dia útil das 8h às 18h, divertida fora disso' : undefined}>{l}</button>)}</div>
           <label className="list-row" style={{ cursor: 'pointer', marginTop: 8 }}><input type="checkbox" checked={data.settings.kaiImitar !== false} onChange={e => setSettings({ kaiImitar: e.target.checked })} />
             <span style={{ fontSize: 13 }}>🪞 Aprender o meu jeito de escrever{perfil ? ` — ela notou: ${[perfil.curto ? 'frases curtas' : 'frases completas', perfil.informal ? 'informal' : perfil.formal ? 'formal' : '', perfil.emoji ? 'com emoji' : 'sem emoji'].filter(Boolean).join(', ')}` : ' (precisa de umas 5 mensagens)'}</span></label>
         </Card>
@@ -65,7 +67,9 @@ export default function Assistant() {
         </Card>
         <Card title="🔔 A Kai avisa sozinha" sub={data.settings.kaiAvisaPrazos === false ? 'desligado' : 'ligado'}>
           <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={data.settings.kaiAvisaPrazos !== false} onChange={e => setSettings({ kaiAvisaPrazos: e.target.checked })} />
-            <span style={{ fontSize: 13 }}>Com o app aberto, ela avisa 10 min antes de cada compromisso, às 11h se tiver coisa atrasada e às 16h se ainda faltar entrega de hoje.{voz === 'off' ? ' Ligue a voz acima para ela falar.' : ' Ela fala em voz alta.'}</span></label>
+            <span style={{ fontSize: 13 }}>Com o app aberto, ela avisa 10 min antes de cada compromisso, sugere uma tarefa rápida quando sobra um tempinho entre reuniões, avisa às 11h se tiver coisa atrasada, às 16h se ainda faltar entrega de hoje, comemora dia produtivo e faz o resumo às 18h.{voz === 'off' ? ' Ligue a voz acima para ela falar.' : ' Ela fala em voz alta.'}</span></label>
+          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!data.settings.kaiLembraPausa} onChange={e => setSettings({ kaiLembraPausa: e.target.checked })} />
+            <span style={{ fontSize: 13 }}>💧 Lembrar de água e alongar às 10h, 14h e 16h</span></label>
           {window.kairotecDesktop && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>⌨️ No PC, <b>Ctrl+Alt+J</b> abre a conversa com a Kai por cima de qualquer tela, mesmo com o app minimizado.</div>}
         </Card>
         <Card title="📈 Evolução do acerto" sub={hist.length ? `${hist[hist.length - 1].a}% hoje` : ''}>

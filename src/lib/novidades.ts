@@ -6,6 +6,20 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-18a', data: '18/12/2026', itens: [
+    '✨ Selecione um texto em qualquer tela: a Kai resume, melhora ou vira tarefa.',
+    '📝 Cole uma ata na conversa ("ata: …") e a Kai cria as tarefas com prazo.',
+    '📸 No PC, Ctrl+Alt+S tira um print da tela e salva como nota.',
+    '📱 No celular, compartilhe uma foto ou PDF com o Kairotec e a Kai lê para você.',
+    '🎉 Feriados no calendário, ⭐ estrela e 👤 responsável nas tarefas, limite de "em andamento" no quadro.',
+    '🗂️ Arquive projetos antigos; modelos novos de projeto (auditoria, implantação, kaizen) e de página (1:1, relatório, checklist).',
+    '🌐 Compartilhe uma página do caderno por link (só leitura) e exporte para Word.',
+    '⇆ Compare versões de uma página lado a lado.',
+    '📊 Insights com 7 dias, meta do mês e mapa de calor de dia × hora.',
+    '🙈 Ctrl+Shift+H: modo apresentação, borra seus dados para compartilhar a tela.',
+    '⏱️ Widgets novos: foco e próximas reuniões. 💧 A Kai lembra de água e alongar (opcional).',
+    '☁️ Sincronização quase ao vivo e aviso quando fica sem internet.',
+  ] },
   { id: '2026-12-16b', data: '16/12/2026', itens: [
     '🔄 Sincronização mais esperta: se você mexer na mesma tarefa no PC e no celular, fica a edição mais recente.',
     '🔎 Ctrl+K com filtros: @projeto, #etiqueta, prazo:semana, prazo:atrasada, status:aberta, prio:alta.',

@@ -43,3 +43,27 @@ export function insights(d: Data, days: number, now = new Date()) {
     late: d.tasks.filter(t => t.status !== 'done' && t.due && t.due < iso(now)).length,
   }
 }
+
+/** Faixas de horário do mapa de calor (dia da semana × hora em que a entrega foi concluída). */
+export const FAIXAS = ['7h', '9h', '11h', '13h', '15h', '17h', '19h+'] as const
+const faixa = (h: number) => h < 9 ? 0 : h >= 19 ? 6 : Math.floor((h - 7) / 2)
+
+/** Mapa de calor: linhas = dias (Dom..Sáb), colunas = FAIXAS. Só conta entregas com horário. */
+export function mapaCalor(d: Data, days: number, now = new Date()): number[][] {
+  const from = iso(addDays(now, -days)), m = Array.from({ length: 7 }, () => Array(FAIXAS.length).fill(0) as number[])
+  for (const t of d.tasks) {
+    if (t.status !== 'done' || !t.doneAt || t.doneAt.length <= 10 || t.doneAt < from) continue
+    const dt = new Date(t.doneAt); if (isNaN(+dt)) continue
+    m[dt.getDay()][faixa(dt.getHours())]++
+  }
+  return m
+}
+
+/** Meta do mês: % de entregas no prazo neste mês (das que tinham prazo) e quantas faltam para bater a meta. */
+export function metaDoMes(d: Data, meta: number, now = new Date()) {
+  const ini = iso(new Date(now.getFullYear(), now.getMonth(), 1))
+  const feitas = d.tasks.filter(t => t.status === 'done' && t.doneAt && t.doneAt >= ini && t.due)
+  const ok = feitas.filter(t => t.doneAt!.slice(0, 10) <= t.due!).length
+  const pct = feitas.length ? Math.round(ok / feitas.length * 100) : null
+  return { pct, total: feitas.length, ok, bateu: pct !== null && pct >= meta }
+}

@@ -151,4 +151,11 @@ async function teste() {
   return r
 }
 
-module.exports = { estado, baixar, escolherArquivo, conversar, descarregar, teste }
+/** Aquece: carrega o modelo na memória antes da primeira pergunta (chamado quando a conversa abre). */
+async function aquecer() {
+  if (motor || carregando || tamanho(caminhoModelo()) < MIN_BYTES) return estado()
+  try { await carregar() } catch (e) { erro = String(e?.message || e) }
+  return estado()
+}
+
+module.exports = { estado, baixar, escolherArquivo, conversar, descarregar, teste, aquecer }

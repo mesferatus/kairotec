@@ -29,3 +29,5 @@ export async function readShared(id: string): Promise<SharedList | null> {
   return JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content)
 }
 export const shareUrl = (base: string, id: string) => `${base}?lista=${id}`
+/** Endereço do app na web para links compartilhados (no .exe, location é app://, que ninguém abre). */
+export const WEB_URL = (import.meta.env.VITE_WEB_URL as string | undefined) ?? `${location.origin}${import.meta.env.BASE_URL}`

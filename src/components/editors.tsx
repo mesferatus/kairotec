@@ -1,7 +1,7 @@
 import { estimateBias } from '../lib/projetos'
 import { shareList } from '../lib/life'
-import { canShareLive, createShared, shareUrl, stopShared } from '../lib/sharelist'
-const WEB = (import.meta.env.VITE_WEB_URL as string | undefined) ?? `${location.origin}${import.meta.env.BASE_URL}`
+import { canShareLive, createShared, shareUrl, stopShared, WEB_URL } from '../lib/sharelist'
+const WEB = WEB_URL
 import { hoursOf, repeatText } from '../lib/recur'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useStore, useAcoes, uid } from '../lib/store'
@@ -35,7 +35,7 @@ export function EditorsProvider({ children }: { children: ReactNode }) {
 function ProjectSelect({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
   const { data } = useStore()
   return <select className="select input" value={value ?? ''} onChange={e => onChange(e.target.value || undefined)}>
-    <option value="">Sem projeto</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    <option value="">Sem projeto</option>{data.projects.filter(p => !p.arquivado || p.id === value).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
   </select>
 }
 
@@ -55,7 +55,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
     {f.id && f.status === 'done' && <span style={{ marginRight: 'auto' }} />}
     <Btn onClick={cancel}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
     <input autoFocus className="input" placeholder="O que precisa ser feito?" value={f.title ?? ''} onChange={e => s({ title: e.target.value })} onKeyDown={e => e.key === 'Enter' && save()} style={{ height: 44, fontSize: 16, fontWeight: 600 }} />
-    <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+    <div className="grid tk-g3" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
       <div className="field"><label>Status</label><select className="input" value={f.status ?? 'todo'} onChange={e => s({ status: e.target.value as Task['status'] })}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       <div className="field"><label>Prioridade</label><select className="input" value={f.priority ?? 'media'} onChange={e => s({ priority: e.target.value as Task['priority'] })}>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
@@ -64,7 +64,12 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       <div className="field"><label>Horas est.{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h feitas` : ''}</label><input type="number" min={0} step={.5} className="input" value={f.estimate ?? ''} onChange={e => s({ estimate: e.target.value ? Number(e.target.value) : undefined })} />
         {f.estimate && bias && bias >= 1.2 ? <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>🔮 Você costuma levar {bias}× o estimado → reserve ~{Math.round(f.estimate * bias * 2) / 2}h</div> : null}</div>
     </div>
-    <div className="field"><label>Tags (separe por vírgula)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
+    <div className="grid tk-tags" style={{ gridTemplateColumns: '2fr 1fr auto', gap: 10, alignItems: 'end' }}>
+      <div className="field"><label>Tags (separe por vírgula)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
+      <div className="field"><label>Responsável</label><input className="input" placeholder="eu" value={f.resp ?? ''} onChange={e => s({ resp: e.target.value || undefined })} list="kt-resps" />
+        <datalist id="kt-resps">{[...new Set(data.tasks.map(x => x.resp).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
+      <button type="button" className={`chip ${f.estrela ? 'on' : ''}`} style={{ height: 40, marginBottom: 2 }} onClick={() => s({ estrela: !f.estrela })} title="Prioridade do dia: aparece primeiro nas listas">⭐ {f.estrela ? 'Prioridade do dia' : 'Marcar'}</button>
+    </div>
     <div className="field"><label>Repetir</label>
       <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
         <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'mensal_semana' && f.due ? repeatText(r, parse(f.due)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}</div></div>
@@ -112,7 +117,7 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
     {f.id && <Btn variant="ghost" onClick={() => { removeEvent(f.id!); toast('Evento removido'); close() }} style={{ marginRight: 'auto', color: 'var(--bad)' }}><Icon n="trash" /> Excluir</Btn>}
     <Btn onClick={close}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
     <input autoFocus className="input" placeholder="Título do compromisso" value={f.title ?? ''} onChange={x => s({ title: x.target.value })} onKeyDown={x => x.key === 'Enter' && save()} style={{ height: 44, fontSize: 16, fontWeight: 600 }} />
-    <div className="grid" style={{ gridTemplateColumns: '1.4fr 1fr 1fr', gap: 10 }}>
+    <div className="grid ev-datas" style={{ gridTemplateColumns: '1.4fr 1fr 1fr', gap: 10 }}>
       <div className="field"><label>Data</label><input type="date" className="input" value={f.date ?? ''} onChange={x => s({ date: x.target.value })} /></div>
       <div className="field"><label>Início</label><input type="time" className="input" value={f.start ?? ''} onChange={x => s({ start: x.target.value })} /></div>
       <div className="field"><label>Fim</label><input type="time" className="input" value={f.end ?? ''} onChange={x => s({ end: x.target.value })} /></div>

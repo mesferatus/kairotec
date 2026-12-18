@@ -1,13 +1,15 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { StoreProvider, useStore, useAcoes } from './lib/store'
-import { Toasts, SyncRodape, SyncDica } from './components/Barra'
+import { Toasts, SyncRodape, SyncDica, SeloOffline } from './components/Barra'
 import { EditorsProvider, useEditors } from './components/editors'
 import { Icon, Modal, spring, useIsMobile } from './components/ui'
 import { Logo } from './components/Logo'
 import { KaiBuddy, kaiDo } from './components/Kai'
 import { KaiChat } from './components/KaiChat'
+import { SelecaoKai } from './components/SelecaoKai'
 import { avisosKai } from './lib/avisoKai'
+import { feriado } from './lib/feriados'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
 import { updateWidget } from './lib/widget'
@@ -20,7 +22,9 @@ import { PullRefresh } from './components/PullRefresh'
 import { Tour } from './components/Tour'
 import { Palette } from './components/Palette'
 import { Novidades } from './components/Novidades'
-import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeShortcut } from './lib/native'
+import { requestNote } from './lib/nav'
+import { mandarArquivoKai } from './lib/kaiConversa'
+import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, takeShortcut } from './lib/native'
 import { play, setSoundOn } from './lib/sound'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
@@ -36,13 +40,10 @@ import Dashboard from './views/Dashboard'
 import Calendar from './views/Calendar'
 import Board from './views/Board'
 import Notes from './views/Notes'
-import Routines from './views/Routines'
-import Insights from './views/Insights'
-import Assistant from './views/Assistant'
-import Ideas from './views/Ideas'
-import Wellbeing from './views/Wellbeing'
 import Settings from './views/Settings'
-import Widgets from './views/Widgets'
+// telas menos usadas carregam sob demanda (abre mais rápido); depois que o app abre, já busca em segundo plano
+const carregar = { Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets') }
+const Routines = lazy(carregar.Routines), Insights = lazy(carregar.Insights), Assistant = lazy(carregar.Assistant), Ideas = lazy(carregar.Ideas), Wellbeing = lazy(carregar.Wellbeing), Widgets = lazy(carregar.Widgets)
 
 const NAV = [
   { id: 'inicio', l: 'Início', i: 'home', k: '1', C: Dashboard, mob: true },
@@ -67,7 +68,7 @@ function Shell() {
   useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
   const [pal, setPal] = useState(false)
   useReminders(data)
-  const { toast, replaceAll, setSettings } = useAcoes()
+  const { toast, replaceAll, setSettings, upsertNote } = useAcoes()
   const live = useRef(data); live.current = data
   // rotinas agendadas: confere a cada minuto (e ao abrir) se alguma passou do horário
   const storeApi = useStore()
@@ -101,11 +102,21 @@ function Shell() {
   // trava de novo depois de 5 min em segundo plano
   useEffect(() => { let hid = 0; const v = () => { if (document.hidden) hid = Date.now(); else if (live.current.settings.pinHash && hid && Date.now() - hid > 5 * 60000) setLocked(true) }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v) }, [])
+  // trava sozinho depois de X min sem mexer (Ajustes → Você)
+  useEffect(() => {
+    const min = data.settings.bloqueioMin; if (!min || !data.settings.pinHash) return
+    let ult = Date.now(); const mexeu = () => { ult = Date.now() }
+    const ev = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
+    ev.forEach(e => window.addEventListener(e, mexeu, { passive: true }))
+    const i = setInterval(() => { if (Date.now() - ult > min * 60000) setLocked(true) }, 15000)
+    return () => { ev.forEach(e => window.removeEventListener(e, mexeu)); clearInterval(i) }
+  }, [data.settings.bloqueioMin, data.settings.pinHash])
   // texto compartilhado de outro app vai direto para a Kai
   useEffect(() => {
     const go = () => takeShared().then(t => { if (!t) return; try { localStorage.setItem('kairotec:kai-draft', t.slice(0, 600)) } catch { /* ignore */ } setView(v => v === 'assistente' ? 'inicio' : v); setTimeout(() => setView('assistente'), 30); toast('📥 Recebi o texto — confira e envie para a Kai') })
     const atalho = () => takeShortcut().then(a => { if (!a) return; if (a === 'nova') quick(); else setView(a === 'agenda' ? 'calendario' : 'assistente') })
-    go(); atalho(); const v = () => { if (!document.hidden) { go(); atalho() } }
+    const arq = () => takeSharedFile().then(f => { if (!f) return; mandarArquivoKai(f); toast(`📥 Recebi ${f.name} — a Kai já está lendo`) })
+    go(); atalho(); arq(); const v = () => { if (!document.hidden) { go(); atalho(); arq() } }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // resumo da manhã: uma vez por dia, mostra (e fala, se a voz estiver ligada)
@@ -129,7 +140,7 @@ function Shell() {
       for (const a of avisosKai(d, new Date(), vistos)) {
         vistos.add(a.id); try { localStorage.setItem(CH, JSON.stringify([...vistos])) } catch { /* ignore */ }
         toast(`🔔 Kai: ${a.texto}`, { label: 'Falar com ela', run: () => setKaiAberta(true) })
-        kaiDo(a.tipo === 'evento' ? 'wave' : 'bounce'); play('chime')
+        kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : a.tipo === 'pausa' ? 'stretch' : 'bounce'); play('chime')
         if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(a.texto, d.settings.kaiVoz, d.settings.kaiVozId)
         if (document.hidden && !(a.tipo === 'evento' && d.settings.reminders)) notify('Kai', a.texto, a.id)
       }
@@ -165,6 +176,11 @@ function Shell() {
     desk.onQuick(() => quick())
     desk.onGo?.(v => { if (v === 'kai-conversa') setKaiAberta(true); else setView(v) })
     desk.onMini?.(m => document.documentElement.classList.toggle('mini', m))
+    desk.onPrint?.(url => {
+      const quando = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      const n = upsertNote({ title: `Print ${quando}`, icon: '📸', folder: 'Prints', tags: ['print'], body: '', doc: [{ type: 'image', props: { url, caption: `Print de ${quando}`, previewWidth: 720 } }, { type: 'paragraph', content: [] }] })
+      play('pop'); requestNote(n.id); setView('notas'); toast('📸 Print salvo como nota · escreva embaixo o que precisa')
+    })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
@@ -212,6 +228,7 @@ function Shell() {
   // Android: botão voltar fecha janelas → volta ao Início → só então minimiza
   const viewRef = useRef(view); viewRef.current = view
   useEffect(() => onBackButton(() => {
+    if (document.querySelector('.kai-janela')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true } // fecha a conversa flutuante
     const ov = [...document.querySelectorAll<HTMLElement>('.overlay, .sheet-bg, .pal-bg, .rc-bg')].pop()
     if (ov) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); ov.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true }
     if (viewRef.current !== 'inicio') { setView('inicio'); return true }
@@ -224,6 +241,8 @@ function Shell() {
       if (!live.current.settings.onboarded) return // boas-vindas aberta: sem atalhos
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal(p => !p) }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setCompact(c => !c) }
+      // modo apresentação: borra títulos, textos e nomes para compartilhar a tela em reunião
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); const on = document.documentElement.classList.toggle('apresentacao'); toast(on ? '🙈 Modo apresentação: dados borrados (passe o mouse para ver). Ctrl+Shift+H desliga' : '👀 Modo apresentação desligado') }
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
       if ((e.ctrlKey || e.metaKey) && !typing && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
         e.preventDefault()
@@ -292,6 +311,10 @@ function Shell() {
   const doneCount = data.tasks.filter(t => t.status === 'done').length
   const prevDone = useRef(doneCount)
   useEffect(() => { if (doneCount > prevDone.current) kaiDo('cheer'); prevDone.current = doneCount }, [doneCount])
+  useEffect(() => { const t = setTimeout(() => Object.values(carregar).forEach(f => f().catch(() => {})), 4000); return () => clearTimeout(t) }, [])
+  // densidade e tamanho do texto (Ajustes → Tema)
+  useEffect(() => { document.documentElement.classList.toggle('densa', data.settings.densidade === 'compacta') }, [data.settings.densidade])
+  useEffect(() => { window.kairotecDesktop?.zoom?.((data.settings.zoomPc ?? 100) / 100) }, [data.settings.zoomPc])
   // roupinha da estação (Natal, Ano-Novo, Halloween…) quando você não escolheu outra
   useEffect(() => { const o = data.settings.kaiOutfit; document.documentElement.dataset.kaiOutfit = !o ? season() ?? '' : o; document.documentElement.dataset.kaiOutfitAuto = !o ? '1' : ''; document.documentElement.dataset.season = season() ?? '' }, [data.settings.kaiOutfit])
   // relatório mensal automático: primeiro acesso do mês → página do mês anterior
@@ -302,7 +325,7 @@ function Shell() {
       const r = monthlyReport(d, key), now = new Date().toISOString()
       const notes = r.empty ? d.notes : [...d.notes, { id: 'mr' + key, title: r.title, icon: '📈', folder: 'Relatórios', body: r.body, tags: ['relatorio'], updatedAt: now }]
       replaceAll({ ...d, notes, settings: { ...d.settings, ultimoRelatorioMes: key } })
-      if (!r.empty) { play('chime'); toast(`📈 ${r.title} pronto em Notas → Relatórios`) }
+      if (!r.empty) { play('chime'); toast(`📈 ${r.title} pronto em Notas → Relatórios`, { label: 'Baixar PDF', run: () => import('./lib/printreport').then(m => m.printMonthReport(live.current, key)) }) }
     }, 6000)
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -321,7 +344,13 @@ function Shell() {
     const hoje = data.tasks.filter(x => x.due === t), feitas = hoje.filter(x => x.status === 'done')
     if (h >= 22 || h < 6) return { mood: 'sleep' as const, tip: 'zzz… hora de descansar 🌙' }
     if (hoje.length && feitas.length === hoje.length) return { mood: 'happy' as const, tip: 'Tudo de hoje feito! 🎉' }
+    if (overdue >= 3) return { mood: 'sad' as const, tip: `${overdue} entregas atrasadas… bora resolver juntas? 🥺` }
+    const fer = feriado(t)
+    if (fer) return { mood: 'happy' as const, tip: `Hoje é ${fer} 🎉` }
     if (overdue) return { mood: 'wow' as const, tip: `${overdue} ${overdue === 1 ? 'entrega atrasada' : 'entregas atrasadas'} 👀` }
+    if (new Date().getDay() === 5) return { mood: 'happy' as const, tip: 'Sextou! 🎉 toque para conversar' }
+    const amanha = new Date(); amanha.setDate(amanha.getDate() + 1)
+    if (amanha.getDate() === 1) return { mood: 'idle' as const, tip: 'Último dia do mês: hora do fechamento 📅' }
     return { mood: 'idle' as const, tip: 'toque ou arraste 💬' }
   })()
   // um só botão de criar, que entende a tela: página em Notas, evento no Calendário, tarefa no resto
@@ -364,7 +393,7 @@ function Shell() {
     <header className="topbar">
       <Logo size={40} />
       <div className="t"><b>kairotec<span style={{ color: 'var(--accent)' }}>.</span></b><span>{hello}{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}</span></div>
-      {view !== 'assistente' ? <KaiBuddy size={46} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} onTap={() => setView('assistente')} /> : <span style={{ width: 46 }} />}
+      {view !== 'assistente' && !kaiAberta ? <KaiBuddy size={46} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai" onTap={() => setKaiAberta(true)} /> : <span style={{ width: 46 }} />}
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
@@ -374,6 +403,7 @@ function Shell() {
       <KaiChat compacto onFechar={() => setKaiAberta(false)} onExpandir={() => { setKaiAberta(false); setView('assistente') }} />
     </motion.div>}</AnimatePresence>
     <ImportSheet />
+    <SelecaoKai />
     <Meeting />
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
@@ -407,17 +437,18 @@ function Shell() {
         {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
       </motion.button></Fragment>)}
       {data.projects.length > 0 && <button className="side-sec side-sec-btn" onClick={() => setProjAberto(a => !a)} aria-expanded={projAberto} title={projAberto ? 'Recolher projetos' : 'Mostrar projetos'}>
-        <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.length}</span></button>}
-      {projAberto && <div className="side-projs">{data.projects.map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
+        <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.filter(p => !p.arquivado).length}</span></button>}
+      {projAberto && <div className="side-projs">{data.projects.filter(p => !p.arquivado).map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
       <button className="nav side-recolher" onClick={() => setCompact(c => !c)} title={compact ? 'Abrir o menu (Ctrl B)' : 'Recolher o menu (Ctrl B)'} aria-label={compact ? 'Abrir o menu' : 'Recolher menu'}>
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
-    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Cur /></motion.div></AnimatePresence></main>
+    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
     <Toasts isMob={isMob} />
+    <SeloOffline />
   </div>
 }
 

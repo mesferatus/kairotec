@@ -17,6 +17,9 @@ import type { KaiTool } from '../components/NotionEditor'
 import { KaiFace } from '../components/Kai'
 import { confirmar, perguntar } from '../components/Dialogo'
 import { clicavel } from '../lib/clicavel'
+import { diffLinhas, ladoALado } from '../lib/diff'
+import { compartilharNota, linkNota, pararNota } from '../lib/sharenota'
+import { canShareLive, WEB_URL } from '../lib/sharelist'
 
 const NotionEditor = lazy(() => import('../components/NotionEditor').then(m => ({ default: m.NotionEditor })))
 const tagsOf = (body: string) => [...new Set([...body.matchAll(/(?:^|\s)#([\p{L}\w-]+)/gu)].map(m => m[1]))]
@@ -141,8 +144,12 @@ export default function Notes() {
   const newDatabase = (parentId?: string, title = 'Banco de dados') => create({ title, icon: '🗂️', parentId, db: newDb() })
   const duplicate = (n: Note) => { const c = upsertNote({ ...n, id: undefined, title: `${n.title} (cópia)`, pinned: false }); open(c.id); toast('Página duplicada') }
   const [outline, setOutline] = useState(false)
-  const exportHtml = (n: Note) => { const ed0 = ed.current; const html = ed0?.blocksToFullHTML ? ed0.blocksToFullHTML(ed0.document) : `<pre>${n.body.replace(/</g, '&lt;')}</pre>`
-    Promise.resolve(html).then((h: string) => download(new Blob([`<!doctype html><meta charset="utf-8"><title>${n.title.replace(/</g, '')}</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6}img{max-width:100%}</style><h1>${n.icon ?? ''} ${n.title.replace(/</g, '&lt;')}</h1>${h}`], { type: 'text/html' }), `${n.title || 'pagina'}.html`)) }
+  const exportHtml = (n: Note, word = false) => { const ed0 = ed.current; const html = ed0?.blocksToFullHTML ? ed0.blocksToFullHTML(ed0.document) : `<pre>${n.body.replace(/</g, '&lt;')}</pre>`
+    const css = word ? 'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5}h1{font-size:20pt;color:#1f3864}h2{font-size:15pt;color:#2f5496}h3{font-size:12pt}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}img{max-width:16cm}'
+      : 'body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6}img{max-width:100%}'
+    const head = word ? '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->' : '<!doctype html><html><head><meta charset="utf-8">'
+    Promise.resolve(html).then((h: string) => download(new Blob([`${word ? '\ufeff' : ''}${head}<title>${n.title.replace(/</g, '')}</title><style>${css}</style></head><body><h1>${n.icon ?? ''} ${n.title.replace(/</g, '&lt;')}</h1>${h}</body></html>`], { type: word ? 'application/msword' : 'text/html' }), `${n.title || 'pagina'}.${word ? 'doc' : 'html'}`)) }
+  const [comparar, setComparar] = useState<{ at: string; title: string; body: string }>()
   const exportMd = (n: Note) => { download(new Blob([`# ${n.icon ?? ''} ${n.title}\n\n${n.body}`], { type: 'text/markdown' }), `${n.title || 'pagina'}.md`) }
   const descendants = (id: string): string[] => data.notes.filter(n => n.parentId === id).flatMap(n => [n.id, ...descendants(n.id)])
   const save = (p: Partial<Note>) => note && upsertNote({ id: note.id, ...p, ...(p.body !== undefined ? { tags: tagsOf(p.body) } : {}) })
@@ -266,6 +273,12 @@ export default function Notes() {
 
   return <motion.div className={`notes ${listOpen ? 'show-list' : ''} ${painel ? '' : 'painel-fechado'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     {mapModal}
+    <Modal open={!!comparar && !!note} onClose={() => setComparar(undefined)} title={`⇆ ${comparar ? new Date(comparar.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''} × agora`}
+      footer={comparar && note ? <button className="btn" onClick={() => { upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: comparar.title, body: comparar.body, doc: undefined }); setRev(r => r + 1); setComparar(undefined); toast('Versão restaurada · Ctrl+Z desfaz') }}>Voltar para a antiga</button> : undefined}>
+      {comparar && note && <div className="diff2"><div className="diff2-h"><b>Antes</b><b>Agora</b></div>
+        {ladoALado(diffLinhas(comparar.body, note.body)).map((r, i) => <div key={i} className="diff2-r">
+          <span className={r.antes?.tipo ?? 'vazio'}>{r.antes?.texto || '\u00a0'}</span><span className={r.agora?.tipo ?? 'vazio'}>{r.agora?.texto || '\u00a0'}</span></div>)}</div>}
+    </Modal>
     <aside className="nlist">
       <div className="row" style={{ marginBottom: 12 }}>
         <input className="input" placeholder="Buscar em tudo…" value={q} onChange={e => setQ(e.target.value)} />
@@ -343,20 +356,32 @@ export default function Notes() {
                   {!note.versions?.length && <div className="muted" style={{ padding: '6px 10px', fontSize: 13 }}>Ainda não há versões antigas. Elas são guardadas a cada 10 min de edição.</div>}
                   {note.versions?.map((v, i) => <button key={i} title={v.body.slice(0, 200)} onClick={async () => { if (!await confirmar(`Voltar para a versão de ${new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}? (a atual vira uma versão no histórico)`, { ok: 'Voltar' })) return; upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: v.title, body: v.body, doc: undefined }); setRev(r => r + 1); setPicker(null); toast('Versão restaurada · Ctrl+Z desfaz') }}>
                     🕘 {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} <span className="muted" style={{ fontSize: 12 }}>· {v.body.split(/\s+/).filter(Boolean).length} palavras</span></button>)}
+                  {!!note.versions?.length && <><div className="slash-t">Comparar com a atual</div>
+                    {note.versions.slice(0, 8).map((v, i) => <button key={'c' + i} onClick={() => { setComparar(v); setPicker(null) }}>⇆ {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</button>)}</>}
                 </> : picker === 'menu' ? <>
                   <div className="pm-estilo">{([['padrao', 'Aa', 'Padrão'], ['serifa', 'Aa', 'Serifa'], ['mono', 'Aa', 'Mono']] as const).map(([k, a, l]) =>
                     <button key={k} className={`pm-f pm-f-${k} ${(note.fonte ?? 'padrao') === k ? 'on' : ''}`} onClick={() => save({ fonte: k })}><b>{a}</b><small>{l}</small></button>)}</div>
                   <button onClick={() => save({ pequeno: !note.pequeno })}>{note.pequeno ? '✓ ' : ''}🔡 Texto pequeno</button>
                   <button onClick={() => { navigator.clipboard?.writeText(`[[${note.title || 'Sem título'}]]`); setPicker(null); toast('Link copiado: cole em outra página para ligar as duas') }}>🔗 Copiar link da página</button>
+                  {note.shareId ? <>
+                    <button onClick={() => { const l = linkNota(WEB_URL, note.shareId!); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)); setPicker(null) }}>🔗 Copiar link público</button>
+                    <button onClick={async () => { setPicker(null); if (!await confirmar('Parar de compartilhar esta página? O link deixa de funcionar.', { ok: 'Parar' })) return; pararNota(note.shareId!); save({ shareId: undefined }); toast('Link desativado') }}>⛔ Parar de compartilhar</button></>
+                    : <button onClick={async () => { setPicker(null)
+                      if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar aparelhos para compartilhar'); return }
+                      if (!await confirmar(`Quem tiver o link vai ler o título e o texto de “${note.title || 'Sem título'}” (só leitura, sem login). Subpáginas e anexos não vão. Quando você editar, o link se atualiza.`, { ok: 'Compartilhar' })) return
+                      try { const id = await compartilharNota(note, data.settings.userName?.split(' ')[0]); save({ shareId: id }); const l = linkNota(WEB_URL, id); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)) }
+                      catch (e) { toast(`Não deu: ${e instanceof Error ? e.message : e}`) } }}>🌐 Compartilhar por link (só leitura)</button>}
                   <button onClick={() => { duplicate(note); setPicker(null) }}>⧉ Duplicar</button>
                   <button onClick={() => { const m = { id: uid(), name: note.title || 'Meu modelo', icon: note.icon ?? '⭐', cover: note.cover, body: note.body, doc: note.doc }; setSettings({ modelosNota: [...(data.settings.modelosNota ?? []).filter(x => x.name !== m.name), m] }); setPicker(null); toast('⭐ Salva como modelo · aparece em Modelos') }}>⭐ Salvar como modelo</button>
                   <button onClick={() => setPicker('move')}>↪ Mover para…</button>
                   <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
                   <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>
+                  <button onClick={() => { save({ privada: !note.privada }); setPicker(null); toast(note.privada ? 'Página visível de novo na busca e para a Kai' : '🙈 Página privada: fora da busca, das recentes e da Kai') }}>{note.privada ? '👁 Deixar de ser privada' : '🙈 Página privada'}</button>
                   <button onClick={() => { save({ locked: !note.locked }); setPicker(null); toast(note.locked ? 'Página destravada' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔓 Destravar página' : '🔒 Travar página'}</button>
                   <button onClick={() => { setOutline(o => !o); setPicker(null) }}>☰ {outline ? 'Esconder sumário' : 'Mostrar sumário'}</button>
                   <button onClick={() => { exportMd(note); setPicker(null) }}>⬇ Exportar .md</button>
                   <button onClick={() => { exportHtml(note); setPicker(null) }}>⬇ Exportar .html</button>
+                  <button onClick={() => { exportHtml(note, true); setPicker(null); toast('📄 Abre no Word (Arquivo → Salvar como .docx se quiser)') }}>⬇ Exportar para Word</button>
                   <button onClick={() => { setPicker(null); document.documentElement.classList.add('print-note'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-note') }, 80) }}>🖨 Exportar PDF / imprimir</button>
                   {!note.cover && <button onClick={() => setPicker('cover')}>🖼 Adicionar capa</button>}
                   <button className="danger" onClick={() => { const parent = note.parentId; removeNote(note.id); setPicker(null); setSel(parent ?? data.notes.find(n => n.id !== note.id && !n.parentId && !n.trashed)?.id) }}>🗑 Mover para a lixeira</button>

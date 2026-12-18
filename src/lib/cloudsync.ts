@@ -18,6 +18,8 @@ export const syncConnected = () => !!get(K_TOKEN) && !!get(K_GIST)
 // A senha fica só neste aparelho. Sem ela, o arquivo na nuvem é ilegível — nem o GitHub consegue ler.
 const K_PASS = 'kairotec:sync-pass', ENC = 'KTENC1.'
 export const hasSyncPass = () => !!get(K_PASS)
+/** senha da sincronização (para cifrar o arquivo de backup do PC) */
+export const senhaSync = () => get(K_PASS)
 export const setSyncPass = (p?: string) => set(K_PASS, p?.trim() ? p : undefined)
 const b64 = (u: Uint8Array) => { let s = ''; u.forEach(c => { s += String.fromCharCode(c) }); return btoa(s) }
 const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0))
@@ -53,15 +55,23 @@ export async function connectSync(token: string, local: Data): Promise<{ remote?
   try {
     const list: { id: string; files: Record<string, unknown> }[] = await gh('/gists?per_page=100')
     const found = list.find(g => g.files[FILE])
-    if (found) { set(K_GIST, found.id); return { remote: await pullRaw() } }
+    if (found) { set(K_GIST, found.id); etag = undefined; return { remote: await pullRaw() } }
     const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Kairotec · dados (não apague)', public: false, files: { [FILE]: { content: await pack(local) } } }) })
     set(K_GIST, g.id); set(K_BASE, local.updatedAt); return {}
   } catch (e) { set(K_TOKEN); set(K_GIST); throw e }
 }
 export function disconnectSync() { set(K_TOKEN); set(K_GIST); set(K_BASE) }
 
+// ETag da última leitura: se nada mudou, o GitHub responde 304 sem corpo (não gasta dados nem limite)
+let etag: { gist: string; tag: string } | undefined
 async function pullRaw(): Promise<Data | undefined> {
-  const g = await gh(`/gists/${get(K_GIST)}`)
+  const id = get(K_GIST) ?? ''
+  const r = await fetch(`${API}/gists/${id}`, { headers: { Authorization: `Bearer ${get(K_TOKEN)}`, Accept: 'application/vnd.github+json', ...(etag?.gist === id ? { 'If-None-Match': etag.tag } : {}) }, cache: 'no-store' })
+  if (r.status === 304) return
+  if (r.status === 401) throw new Error('Token inválido ou expirado')
+  if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`)
+  const g = await r.json()
+  const tag = r.headers.get('ETag'); etag = tag ? { gist: id, tag } : undefined
   const f = g.files?.[FILE]; if (!f) return
   const txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content
   return JSON.parse(await decryptText(txt, get(K_PASS)))

@@ -4,13 +4,17 @@ export type Repeat = 'diaria' | 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem
 
 export interface Milestone { id: string; title: string; date?: string; done?: boolean }
 export interface FileLink { id: string; name: string; url: string; kind: 'pasta' | 'arquivo' | 'link' }
-export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string; /** compartilhado só leitura (id do Gist) */ shareId?: string }
+export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string; /** compartilhado só leitura (id do Gist) */ shareId?: string; /** arquivado: some do menu e das listas */ arquivado?: boolean }
 export interface Task {
   id: string; title: string; projectId?: string; status: Status; priority: Priority
   start?: string; due?: string; doneAt?: string; estimate?: number; tags: string[]; notes?: string
   createdAt: string
   repeat?: Repeat
   checklist?: { id: string; text: string; done: boolean }[]
+  /** quem faz (quando divide com a equipe) */
+  resp?: string
+  /** ⭐ prioridade do dia: aparece primeiro */
+  estrela?: boolean
   timeLog?: { start: string; end: string }[]
   /** lista compartilhada ao vivo (id do Gist) */
   shareId?: string
@@ -37,6 +41,10 @@ export interface Note {
   /** pasta do caderno (id em settings.pastasNotas); só vale para páginas da raiz */
   pasta?: string
   trashed?: boolean; wide?: boolean
+  /** compartilhada só leitura por link (id do Gist) */
+  shareId?: string
+  /** privada: não aparece na busca, nas notas recentes, nos widgets nem para a Kai */
+  privada?: boolean
   /** página travada: só leitura (evita editar sem querer) */
   locked?: boolean
   /** estilo da página (como no Notion): fonte e texto pequeno */
@@ -66,7 +74,8 @@ export interface ModeloProjeto { id: string; name: string; icon: string; color: 
 /** modelo de página feito por você (a partir de uma nota) */
 interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
-export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiAvisaPrazos?: boolean; kaiAvisoDia?: string; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string; widgets?: WidgetCfg[]; pastasNotas?: PastaNota[] }
+export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiJeito?: 'auto' | 'trabalho' | 'divertida'; /** meta do mês de entregas no prazo (%) */ metaPrazo?: number; kaiLembraPausa?: boolean; densidade?: 'compacta'; zoomPc?: number; bloqueioMin?: number
+  limiteAndamento?: number; kaiAvisaPrazos?: boolean; kaiAvisoDia?: string; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string; widgets?: WidgetCfg[]; pastasNotas?: PastaNota[] }
 
 export interface Data {
   version: 1
@@ -101,7 +110,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = { baixa: 'Baixa', media:
 export const REPEAT_LABEL: Record<Repeat, string> = { diaria: 'Todo dia', semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Todo mês', mensal_semana: 'Mesmo dia da semana no mês' }
 
 /** widget da área de trabalho do PC (tela Widgets) */
-export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem' | 'notas' | 'mes' | 'tarefas' | 'progresso'
+export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem' | 'notas' | 'mes' | 'tarefas' | 'progresso' | 'foco' | 'reunioes'
 export interface WidgetCfg {
   id: string; tipo: WidgetTipo; ativo: boolean
   fonte?: string; cor?: string; fundo?: 'nenhum' | 'vidro' | 'solido'; corFundo?: string; tamanho?: number

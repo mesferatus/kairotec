@@ -8,11 +8,11 @@ import { ExtraTemaNovo } from './KaiTemas'
  * Kai — o mascote do Kairotec: uma bolinha-lua com antena de estrelinha.
  * As cores vêm do tema (--kai-body, --kai-ink, --kai-cheek), então ela combina com tudo.
  */
-export type Mood = 'idle' | 'happy' | 'think' | 'sleep' | 'wow'
+export type Mood = 'idle' | 'happy' | 'think' | 'sleep' | 'wow' | 'sad' | 'love'
 /** Gestos/animações da Kai. */
 export type KaiAct = 'wave' | 'hop' | 'spin' | 'look' | 'yawn' | 'cheer' | 'fly' | 'loop' | 'heart' | 'special'
   | 'dance' | 'jelly' | 'float' | 'shake' | 'flip' | 'peek' | 'sneeze' | 'sing' | 'stretch' | 'nod'
-  | 'wiggle' | 'tada' | 'boop' | 'bow' | 'roll' | 'listen' | 'bounce' | 'sway'
+  | 'wiggle' | 'tada' | 'boop' | 'bow' | 'roll' | 'listen' | 'bounce' | 'sway' | 'walk'
 /** Pede um gesto para a Kai de qualquer lugar do app: kaiDo('cheer') */
 export const kaiDo = (act: KaiAct) => window.dispatchEvent(new CustomEvent('kairotec:kai', { detail: act }))
 
@@ -136,6 +136,8 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
   const eye = (cx: number) => mood === 'happy' ? <path d={`M${cx - 4} 37 q4 -5 8 0`} stroke="var(--kai-ink)" strokeWidth="2.6" fill="none" strokeLinecap="round" />
     : mood === 'sleep' ? <path d={`M${cx - 4} 36 q4 4 8 0`} stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       : mood === 'wow' ? <circle cx={cx + ex} cy={36 + ey} r="4" fill="var(--kai-ink)" />
+      : mood === 'love' ? <path transform={`translate(${cx} 36.5) scale(.55)`} d="M0 5C-9-2-6-9 0-5 6-9 9-2 0 5z" fill="#ff5d8f" />
+      : mood === 'sad' ? <g><ellipse cx={cx + ex * .5} cy={37.5 + ey * .5} rx="3" ry="3.6" fill="var(--kai-ink)" /><path d={`M${cx - 5} ${cx < 32 ? 31 : 32.5} l10 ${cx < 32 ? 1.5 : -1.5}`} stroke="var(--kai-ink)" strokeWidth="1.8" strokeLinecap="round" /></g>
         : <motion.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
   return <svg width={size} height={size} viewBox="0 0 64 64" className="kai-face" aria-hidden>
     <Extra form={form} back />
@@ -157,6 +159,7 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
     {mood === 'think' ? <circle cx="32" cy="46" r="1.8" fill="var(--kai-ink)" />
       : mood === 'sleep' ? <path d="M30 46h4" stroke="var(--kai-ink)" strokeWidth="2" strokeLinecap="round" />
         : mood === 'wow' ? <ellipse cx="32" cy="47" rx="2.6" ry="3.2" fill="var(--kai-ink)" />
+          : mood === 'sad' ? <path d="M28.5 47.5q3.5 -3 7 0" stroke="var(--kai-ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           : <path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />}
     <Extra form={form} />
     {outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') && <Outfit o={outfit} />}
@@ -227,7 +230,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   // estado atual sem "closure" velha + geração do arraste: um arraste novo cancela a volta anterior (evita a Kai travar)
   const stateRef = useRef(state); stateRef.current = state
   const gen = useRef(0), smoke = useRef<ReturnType<typeof setInterval>>()
-  const mood: Mood = state === 'drag' ? 'wow' : state === 'land' || act === 'cheer' || act === 'loop' || act === 'heart' || act === 'dance' ? 'happy' : state === 'fly' ? 'wow' : dozing ? 'sleep' : forced ?? 'idle'
+  const mood: Mood = state === 'drag' ? 'wow' : state === 'land' || act === 'cheer' || act === 'loop' || act === 'dance' ? 'happy' : act === 'heart' || act === 'boop' ? 'love' : state === 'fly' ? 'wow' : dozing ? 'sleep' : forced ?? 'idle'
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const form = useKaiForm()
 
@@ -297,6 +300,11 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
       else if (a === 'listen') await ctrl.start({ rotate: [0, -12, -12, 0], y: [0, -2, -2, 0], transition: { duration: 1, times: [0, .2, .8, 1] } })
       else if (a === 'bounce') { emit('star', 5, 30); await ctrl.start({ y: [0, -16, 0, -10, 0, -4, 0], scaleY: [1, 1.06, .86, 1.04, .92, 1, 1], transition: { duration: 1 } }) }
       else if (a === 'sway') await ctrl.start({ rotate: [0, 8, -8, 8, -8, 0], x: [0, 4, -4, 4, -4, 0], transition: { duration: 2.4, ease: 'easeInOut' } })
+      else if (a === 'walk') {
+        // passeio: anda de pulinhos para um lado e volta (só um pouquinho, sem sair da tela)
+        const lado = (ref.current?.getBoundingClientRect().left ?? 0) > innerWidth / 2 ? -1 : 1
+        await ctrl.start({ x: [0, 14 * lado, 28 * lado, 42 * lado, 42 * lado, 28 * lado, 14 * lado, 0], y: [0, -6, 0, -6, 0, -6, 0, 0], rotate: [0, 6 * lado, 0, 6 * lado, 0, -6 * lado, 0, 0], transition: { duration: 2.6, ease: 'easeInOut' } })
+      }
       else if (a === 'heart') { emit('heart', 5, 30); await ctrl.start({ scale: [1, 1.15, 1], transition: { duration: .5 } }) }
       else if (a === 'loop') {
         // pirueta no ar com foguete
@@ -319,7 +327,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
       t = setTimeout(() => {
         if (document.visibilityState === 'visible') {
           if (Date.now() - lastMove.current > 120000) setDozing(true)
-          else { const xs: KaiAct[] = ['wave', 'hop', 'look', 'yawn', 'spin', 'special', 'special', 'wave', 'dance', 'dance', 'jelly', 'float', 'flip', 'peek', 'sneeze', 'sing', 'stretch', 'nod', 'wiggle', 'tada', 'bow', 'roll', 'sway', 'boop']; doAct(xs[Math.floor(Math.random() * xs.length)]) }
+          else { const xs: KaiAct[] = ['wave', 'hop', 'look', 'yawn', 'spin', 'special', 'special', 'wave', 'dance', 'dance', 'jelly', 'float', 'flip', 'peek', 'sneeze', 'sing', 'stretch', 'nod', 'wiggle', 'tada', 'bow', 'roll', 'sway', 'boop', 'walk', 'walk']; doAct(xs[Math.floor(Math.random() * xs.length)]) }
         }
         loop()
       }, 9000 + Math.random() * 9000)

@@ -9,6 +9,8 @@ import type { KaiReply } from './kai'
 export type Msg = {
   role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string
   ml?: boolean; voto?: 'bom' | 'ruim'; cerebro?: string
+  /** o que foi mandado para o cérebro nesta resposta */
+  usou?: string
   /** resposta do cérebro ainda chegando (palavra por palavra) */
   escrevendo?: boolean
   /** arquivo que veio junto (Excel, PDF, texto): nome + texto lido */
@@ -56,3 +58,21 @@ export function resumoSimples(ms: Msg[], agora = new Date()): string | null {
   const feitas = ms.filter(m => m.applied && m.acoes?.length).length
   return `${dia}: você falou sobre ${itens.map(i => `“${i}”`).join('; ')}${feitas ? ` (e aprovou ${feitas} ${feitas === 1 ? 'ação' : 'ações'})` : ''}`
 }
+
+/** Pergunta vinda de fora da conversa (texto selecionado, botão "Perguntar à Kai"): abre a conversa e envia. */
+let pendente: string | undefined
+export function pedirKai(texto: string) {
+  pendente = texto
+  window.dispatchEvent(new CustomEvent('kairotec:kai-perguntar'))
+  if (!document.querySelector('.ai-chat')) window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' }))
+}
+export const pegarPendente = () => { const p = pendente; pendente = undefined; return p }
+
+/** Arquivo vindo de fora (Compartilhar → Kairotec no celular): abre a conversa já com ele anexado. */
+let arquivoPendente: File | undefined
+export function mandarArquivoKai(f: File) {
+  arquivoPendente = f
+  window.dispatchEvent(new CustomEvent('kairotec:kai-arquivo'))
+  if (!document.querySelector('.ai-chat')) window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' }))
+}
+export const pegarArquivo = () => { const f = arquivoPendente; arquivoPendente = undefined; return f }

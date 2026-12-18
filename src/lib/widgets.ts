@@ -14,6 +14,8 @@ export const TIPOS: { tipo: WidgetTipo; nome: string; icon: string; desc: string
   { tipo: 'notas', nome: 'Anotações', icon: '📝', desc: 'Um bloquinho para escrever direto na área de trabalho' },
   { tipo: 'mes', nome: 'Calendário do mês', icon: '🗓️', desc: 'O mês inteiro, com os dias que têm compromisso' },
   { tipo: 'tarefas', nome: 'Pendências', icon: '✅', desc: 'Entregas de hoje e as atrasadas' },
+  { tipo: 'foco', nome: 'Foco', icon: '⏱️', desc: 'O cronômetro de foco que está rodando e a tarefa' },
+  { tipo: 'reunioes', nome: 'Próximas reuniões', icon: '👥', desc: 'As próximas reuniões, com quanto tempo falta' },
   { tipo: 'progresso', nome: 'Progresso', icon: '📊', desc: 'Quanto já passou do dia, da semana, do mês e do ano' },
 ]
 
@@ -55,7 +57,7 @@ export function diasAte(alvo?: string, hoje = new Date()): number | null {
 /** tamanho da janela de cada tipo (px), usado no tamanho P/M/G da tela Widgets */
 export const TAMANHOS: Record<WidgetTipo, [number, number]> = {
   relogio: [420, 200], fotos: [340, 260], agenda: [320, 340], frase: [360, 150], contagem: [260, 170],
-  notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230],
+  notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230], foco: [280, 200], reunioes: [320, 320],
 }
 export const ESCALAS = [{ id: 'P', k: .75 }, { id: 'M', k: 1 }, { id: 'G', k: 1.35 }] as const
 

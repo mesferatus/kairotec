@@ -18,6 +18,18 @@ export const PROJ_TEMPLATES: ProjTemplate[] = [
   { id: 'fornecedor', name: 'Novo fornecedor', icon: '🤝', color: '#f0c27a', tasks: [
     { title: 'Cotação com 3 fornecedores', dia: 0, horas: 2 }, { title: 'Avaliar propostas', dia: 3, horas: 1 }, { title: 'Cadastro no sistema', dia: 5, horas: 1 },
     { title: 'Primeiro pedido piloto', dia: 7, horas: 1 }, { title: 'Avaliar entrega do piloto (OTIF)', dia: 14, horas: 1 }] },
+  { id: 'auditoria', name: 'Auditoria de processo', icon: '🔍', color: '#e8a0a0', tasks: [
+    { title: 'Definir escopo e checklist da auditoria', dia: 0, horas: 2 }, { title: 'Coletar evidências (registros, fotos, sistema)', dia: 2, horas: 4, prioridade: 'alta' },
+    { title: 'Entrevistar operação', dia: 3, horas: 2 }, { title: 'Listar não conformidades', dia: 4, horas: 2 }, { title: 'Plano de ação com responsáveis', dia: 5, horas: 2, prioridade: 'alta' }, { title: 'Verificar eficácia das ações', dia: 30, horas: 1 }] },
+  { id: 'implantacao', name: 'Implantação de processo', icon: '🏗️', color: '#8fc1d4', tasks: [
+    { title: 'Mapear processo atual (AS-IS)', dia: 0, horas: 3 }, { title: 'Desenhar processo novo (TO-BE)', dia: 3, horas: 3 }, { title: 'Validar com áreas envolvidas', dia: 5, horas: 1, prioridade: 'alta' },
+    { title: 'Treinar equipe', dia: 8, horas: 2 }, { title: 'Piloto', dia: 10, horas: 4 }, { title: 'Ajustes e procedimento final (POP)', dia: 14, horas: 2 }, { title: 'Acompanhar indicadores do novo processo', dia: 21, horas: 1 }] },
+  { id: 'fup', name: 'Follow-up de pedido atrasado', icon: '🚚', color: '#f2b36b', tasks: [
+    { title: 'Levantar pedidos atrasados (ME2N/relatório)', dia: 0, horas: 1, prioridade: 'alta' }, { title: 'Cobrar nova data dos fornecedores', dia: 0, horas: 1, prioridade: 'alta' },
+    { title: 'Avisar planejamento/produção do impacto', dia: 1, horas: .5 }, { title: 'Atualizar datas no sistema', dia: 1, horas: .5 }, { title: 'Conferir recebimento', dia: 5, horas: .5 }] },
+  { id: 'kaizen', name: 'Melhoria contínua (Kaizen)', icon: '♻️', color: '#a9d18e', tasks: [
+    { title: 'Escolher o problema e medir o hoje', dia: 0, horas: 2 }, { title: 'Causa raiz (5 porquês / Ishikawa)', dia: 2, horas: 2 }, { title: 'Testar a melhoria', dia: 5, horas: 3 },
+    { title: 'Medir o resultado', dia: 12, horas: 1 }, { title: 'Padronizar e compartilhar', dia: 14, horas: 1 }] },
   { id: 'viagem', name: 'Viagem / evento', icon: '✈️', color: '#c9a7ff', tasks: [
     { title: 'Reservar passagem e hotel', dia: 0, horas: 1 }, { title: 'Preparar materiais', dia: 3, horas: 2 }, { title: 'Confirmar agenda', dia: 5, horas: .5 }, { title: 'Relatório da viagem', dia: 9, horas: 1 }] },
 ]

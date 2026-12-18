@@ -43,6 +43,8 @@ export const llmMode = (): LlmMode => {
   if ((m === 'local' || m === 'pc') && pcBrain()) return 'pc'
   return m === 'local' || m === 'pc' ? 'local' : m === 'servidor' ? 'servidor' : 'off'
 }
+/** Com o cérebro do PC ligado, carrega o modelo já (a 1ª resposta sai bem mais rápido). */
+export const aquecerCerebro = () => { if (llmMode() === 'pc') pcBrain()?.aquecer?.().catch(() => {}) }
 /** Cérebro nativo do app de desktop (.exe), se existir. */
 export const pcBrain = () => typeof window !== 'undefined' ? window.kairotecDesktop?.cerebro : undefined
 export const PC_BRAIN = { nome: 'Qwen 3.5 2B (no próprio PC)', tamanho: '≈1,3 GB' }
@@ -102,11 +104,29 @@ export function contextOf(d: Data, now = new Date()): string {
     `Agenda dos próximos 7 dias:\n${evs.join('\n') || '(vazia)'}`,
     `Concluídas nos últimos 7 dias: ${done7}.${bias ? ` Ela costuma levar ${bias.toFixed(1)}x o tempo estimado.` : ''}`,
     `Projetos: ${d.projects.map(p => p.name).join(', ') || '(nenhum)'}.`,
-    `Páginas de notas: ${d.notes.filter(n => !n.trashed).slice(0, 30).map(n => n.title).join(', ') || '(nenhuma)'}.`,
+    `Páginas de notas: ${d.notes.filter(n => !n.trashed && !n.privada).slice(0, 30).map(n => n.title).join(', ') || '(nenhuma)'}.`,
   ].filter(Boolean).join('\n\n')
 }
 
-const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Você responde QUALQUER pergunta, como um assistente de IA completo: conhecimento geral, explicar conceitos, escrever e revisar textos e e-mails, traduzir, resumir, fazer contas, dar ideias, ajudar no trabalho (logística, Excel, indicadores) e conversar. Use os dados abaixo quando a pergunta for sobre o dia, prazos, prioridades e planejamento dela. Nunca invente tarefas ou eventos que não estão nos dados; se não souber algo com certeza, diga. Formate a resposta em Markdown simples quando ajudar a leitura: **negrito** nos pontos-chave, listas com - ou 1., títulos curtos com ### só em respostas longas, \`código\` para fórmulas do Excel e tabelas | só para comparar coisas. Respostas curtas ficam em texto corrido.
+/** O que foi mandado para o cérebro (para mostrar "o que a Kai usou" embaixo da resposta). */
+export function oQueUsou(d: Data, fontes: string[] = [], now = new Date()): string {
+  const abertas = Math.min(40, d.tasks.filter(x => x.status !== 'done').length)
+  const evs = Array.from({ length: 7 }, (_, i) => iso(addDays(now, i))).reduce((n, ds) => n + eventsOn(d.events, ds).length, 0)
+  const partes = [`${abertas} tarefas abertas`, `${Math.min(30, evs)} compromissos dos próximos 7 dias`, `${d.projects.length} nomes de projeto`,
+    `títulos de ${Math.min(30, d.notes.filter(n => !n.trashed && !n.privada).length)} páginas`]
+  if (fontes.length) partes.push(`trechos de ${fontes.join(', ')}`)
+  if ((d.settings.kaiFatos ?? []).length) partes.push(`${d.settings.kaiFatos!.length} coisas que você pediu para lembrar`)
+  if ((d.settings.kaiMemorias ?? []).length) partes.push(`resumo de ${Math.min(8, d.settings.kaiMemorias!.length)} conversas anteriores`)
+  return partes.join(' · ') + '. Páginas privadas e travadas ficam de fora.'
+}
+
+/** Jeito da Kai: no automático, profissional em dia útil das 8h às 18h e mais brincalhona fora disso. */
+export function jeito(d: Data, now = new Date()): 'trabalho' | 'divertida' {
+  const j = d.settings.kaiJeito ?? 'auto'
+  if (j !== 'auto') return j
+  return now.getDay() % 6 && now.getHours() >= 8 && now.getHours() < 18 ? 'trabalho' : 'divertida'
+}
+const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${jeito(d) === 'divertida' ? 'Agora pode ser mais brincalhona e leve, com humor.' : 'Agora é horário de trabalho: seja direta e profissional.'} ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Você responde QUALQUER pergunta, como um assistente de IA completo: conhecimento geral, explicar conceitos, escrever e revisar textos e e-mails, traduzir, resumir, fazer contas, dar ideias, ajudar no trabalho (logística, Excel, indicadores) e conversar. Para Excel, dê a fórmula pronta em português (PROCV, SOMASES…, separador ;) e explique em uma linha. Se pedirem tradução (inglês, alemão, espanhol), traduza mantendo o tom do original. Use os dados abaixo quando a pergunta for sobre o dia, prazos, prioridades e planejamento dela. Nunca invente tarefas ou eventos que não estão nos dados; se não souber algo com certeza, diga. Formate a resposta em Markdown simples quando ajudar a leitura: **negrito** nos pontos-chave, listas com - ou 1., títulos curtos com ### só em respostas longas, \`código\` para fórmulas do Excel e tabelas | só para comparar coisas. Respostas curtas ficam em texto corrido.
 
 ${mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
 \`\`\`acoes

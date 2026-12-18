@@ -2,7 +2,7 @@
  * Pedaços da moldura do app que mudam sozinhos (avisos e estado da sincronização). Ficam em componentes
  * próprios para que "salvando…/salvo" e cada aviso não redesenhem a tela inteira.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useSyncState, useToasts } from '../lib/store'
 import { spring } from './ui'
@@ -31,4 +31,21 @@ export function SyncRodape() {
 export function SyncDica() {
   const sync = useSyncState()
   return <small title={sync.cloudError ?? sync.error ?? ''}><i className="dot" style={{ background: sync.status === 'error' || sync.cloudSync === 'erro' ? 'var(--bad)' : sync.cloudSync === 'ok' || sync.cloudName || sync.excelName ? 'var(--ok)' : 'var(--faint)' }} />{sync.cloudSync === 'erro' ? `Falhou: ${sync.cloudError}` : sync.status === 'error' ? `Erro: ${sync.error ?? 'ao salvar'}` : sync.cloudSync === 'ok' ? `Sincronizado às ${sync.lastCloud}` : sync.cloudName || sync.excelName ? (sync.lastSaved ? `Salvo ${sync.lastSaved}` : 'Conectado') : local()}</small>
+}
+
+/** Está com internet? (atualiza quando cai ou volta) */
+function useOnline() {
+  const [on, setOn] = useState(() => navigator.onLine)
+  useEffect(() => { const a = () => setOn(true), b = () => setOn(false); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) } }, [])
+  return on
+}
+
+/** Selo no topo quando fica sem internet: mostra que nada se perde e que a fila envia sozinha depois. */
+export function SeloOffline() {
+  const on = useOnline()
+  const [voltou, setVoltou] = useState(false), caiu = useRef(false)
+  useEffect(() => { if (!on) { caiu.current = true; return } if (!caiu.current) return; caiu.current = false; setVoltou(true); const t = setTimeout(() => setVoltou(false), 2500); return () => clearTimeout(t) }, [on])
+  return <AnimatePresence>{(!on || voltou) && <motion.div className={`selo-offline ${on ? 'ok' : ''}`} role="status" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -30, opacity: 0 }} transition={spring}>
+    {on ? '✅ Internet de volta · enviando o que ficou guardado' : '📴 Sem internet · tudo fica salvo aqui e eu envio quando voltar'}
+  </motion.div>}</AnimatePresence>
 }
