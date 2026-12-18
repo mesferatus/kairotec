@@ -2,7 +2,7 @@
  * Sons fofinhos do Kairotec, sintetizados na hora (Web Audio) — nenhum arquivo, nada pesado.
  * Liga/desliga em Ajustes → Você. Volume baixinho de propósito.
  */
-type Name = 'pop' | 'tap' | 'chime' | 'fanfare' | 'boing' | 'whoosh' | 'tick' | 'ding' | 'send' | 'coin'
+type Name = 'pop' | 'tap' | 'chime' | 'fanfare' | 'boing' | 'whoosh' | 'tick' | 'ding' | 'send' | 'coin' | 'danca'
 let on = true
 let ctx: AudioContext | null = null
 export const setSoundOn = (v: boolean) => { on = v }
@@ -41,6 +41,12 @@ export function play(n: Name) {
       case 'boing': tone(300, 0, .25, 'sine', .08, 620); tone(620, .12, .18, 'sine', .04, 420); break
       case 'whoosh': noise(0, .35, .05); tone(400, 0, .35, 'sine', .03, 900); break
       case 'tick': noise(0, .025, .05); break
+      case 'danca': { // musiquinha de 8 tempos com batida
+        const mel = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 988, 784, 659, 523]
+        mel.forEach((f, i) => tone(f, i * .3, .22, 'triangle', .05))
+        for (let i = 0; i < 16; i++) { tone(110, i * .3, .12, 'sine', .07, 70); if (i % 2) noise(i * .3, .04, .03) }
+        break
+      }
       case 'ding': tone(1568, 0, .5, 'sine', .07); tone(2093, .02, .6, 'sine', .03); break
     }
   } catch { /* sem áudio */ }

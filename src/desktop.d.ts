@@ -5,6 +5,15 @@ interface Window {
     onUpdateReady: (cb: (version: string) => void) => void
     /** botão "Atualizar o app": procura versão nova agora */
     procurarUpdate?: () => Promise<{ estado: 'nova' | 'pronta' | 'atual' | 'erro' | 'dev'; versao?: string; atual: string; erro?: string }>
+    /** cérebro da Kai rodando no próprio PC (node-llama-cpp) */
+    cerebro?: {
+      estado: () => Promise<CerebroEstado>
+      baixar: () => Promise<CerebroEstado>
+      escolherArquivo: () => Promise<CerebroEstado>
+      conversar: (msgs: { role: 'system' | 'user' | 'assistant'; content: string }[], opts?: { maxTokens?: number; temperature?: number }) => Promise<string>
+      desligar: () => Promise<void>
+      onEstado: (cb: (e: CerebroEstado) => void) => () => void
+    }
     onUpdateError?: (cb: (msg: string) => void) => void
     restart: () => void
     onQuick: (cb: () => void) => void
@@ -41,3 +50,5 @@ interface Window {
     fetch: (req: { url: string; method?: string; headers?: Record<string, string>; body?: string; bodyBase64?: string; wantBase64?: boolean }) => Promise<{ ok: boolean; status: number; text: string; base64?: string }>
   }
 }
+
+interface CerebroEstado { pronto: boolean; arquivo: string; bytes: number; baixando: { feito: number; total: number } | null; carregado: boolean; erro: string }

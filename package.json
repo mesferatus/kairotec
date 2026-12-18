@@ -38,6 +38,7 @@
     "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
     "framer-motion": "^14.14.0",
+    "node-llama-cpp": "^3.22.4",
     "pdfjs-dist": "^4.10.38",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
@@ -78,7 +79,18 @@
     "files": [
       "dist/**",
       "electron/**",
-      "package.json"
+      "package.json",
+      "!node_modules/node-llama-cpp/llama/gitRelease.bundle",
+      "!node_modules/@node-llama-cpp/*cuda*/**",
+      "!node_modules/@node-llama-cpp/*vulkan*/**",
+      "!node_modules/@node-llama-cpp/linux-*/**",
+      "!node_modules/@node-llama-cpp/mac-*/**",
+      "!node_modules/@node-llama-cpp/win-arm64/**"
+    ],
+    "asarUnpack": [
+      "node_modules/node-llama-cpp/bins/**",
+      "node_modules/node-llama-cpp/llama/**",
+      "node_modules/@node-llama-cpp/**"
     ],
     "win": {
       "target": [

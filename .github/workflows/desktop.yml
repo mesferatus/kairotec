@@ -6,7 +6,7 @@ on:
     branches: [main]
   # em PR só compila o instalador (confere o Electron antes de entrar), sem publicar
   pull_request:
-    paths: ['electron/**', '.github/workflows/desktop.yml', 'package.json', 'package-lock.json']
+    paths: ['electron/**', '.github/workflows/desktop.yml', 'package.json', 'package-lock.json', 'src/lib/llm.ts']
   workflow_dispatch:
 permissions:
   contents: write
@@ -44,10 +44,29 @@ jobs:
           test -f "release/Kairotec-Setup-$V.exe"
           test -f "release/Kairotec-Setup-$V.exe.blockmap"
           grep -q "version: $V" release/latest.yml
-      # Abre o .exe de verdade numa pasta de dados vazia, confere se a tela carregou sem erro e fecha.
-      - name: Testar o .exe (abre, carrega a tela e fecha)
+      # Cérebro da Kai para o teste: do Release cerebro-v1 (ou do Hugging Face, se ainda não foi publicado)
+      - uses: actions/cache@v5
+        id: cache-cerebro
+        with:
+          path: cerebro-teste.gguf
+          key: cerebro-v1
+      - name: Baixar o cérebro para o teste
+        if: steps.cache-cerebro.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          for u in \
+            https://github.com/${{ github.repository }}/releases/download/cerebro-v1/kai-cerebro.gguf \
+            https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf \
+            https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf; do
+            if curl -fL --retry 3 -o cerebro-teste.gguf "$u"; then echo "baixado de $u"; break; fi
+          done
+          ls -la cerebro-teste.gguf
+      # Abre o .exe de verdade numa pasta de dados vazia, confere se a tela carregou sem erro,
+      # se o cérebro (node-llama-cpp) abre e responde, e fecha.
+      - name: Testar o .exe (abre, carrega a tela, testa o cérebro e fecha)
         shell: pwsh
         run: |
+          $env:KAIROTEC_CEREBRO_TESTE = (Resolve-Path 'cerebro-teste.gguf').Path
           $out = Join-Path $env:RUNNER_TEMP 'fumaca.txt'
           $p = Start-Process -FilePath 'release\win-unpacked\Kairotec.exe' -ArgumentList "--teste-fumaca=$out" -PassThru -Wait
           if (Test-Path $out) { Get-Content $out } else { Write-Output 'sem resultado' }

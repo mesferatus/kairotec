@@ -10,6 +10,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const { execFile } = require('node:child_process')
+const cerebro = require('./cerebro.cjs')
 
 // No Windows o app abre sem terminal: escrever no console dá "EPIPE: broken pipe" e uma janela de erro.
 // Ignora falhas de escrita no console e nunca mostra erro por isso.
@@ -22,7 +23,7 @@ if (FUMACA) {
   app.setPath('userData', path.join(require('node:os').tmpdir(), 'kairotec-teste-' + process.pid))
   const fim = (ok, msg) => { try { fs.writeFileSync(FUMACA, (ok ? 'OK ' : 'FALHOU ') + msg) } catch { /* ignore */ } app.exit(ok ? 0 : 1) }
   process.on('uncaughtException', e => fim(false, String(e?.stack || e)))
-  setTimeout(() => fim(false, 'a tela não carregou em 60 s'), 60000)
+  setTimeout(() => fim(false, 'o teste passou de 4 min'), 240000)
   module.exports.fumaca = fim
 }
 process.on('uncaughtException', e => { if (FUMACA) return; if (e && (e.code === 'EPIPE' || /EPIPE|broken pipe/i.test(String(e.message)))) return; try { require('electron').dialog.showErrorBox('Kairotec', String(e?.stack || e)) } catch { /* ignore */ } })
@@ -81,8 +82,10 @@ app.whenReady().then(() => {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
       try {
         const r = await win.webContents.executeJavaScript(`({ filhos: document.getElementById('root')?.children.length ?? 0, erro: /Tentar de novo/.test(document.body.innerText), texto: document.body.innerText.slice(0, 200) })`)
-        const ok = r.filhos > 0 && !r.erro
-        module.exports.fumaca(ok, JSON.stringify({ ...r, erros: erros.slice(0, 5) }))
+        let cer
+        try { cer = await cerebro.teste() } catch (e) { cer = { falhou: String(e?.message || e) } }
+        const ok = r.filhos > 0 && !r.erro && !cer.falhou
+        module.exports.fumaca(ok, JSON.stringify({ ...r, erros: erros.slice(0, 5), cerebro: cer }))
       } catch (e) { module.exports.fumaca(false, String(e)) }
     }, 6000))
     return
@@ -359,6 +362,12 @@ ipcMain.handle('kairotec:fetch', async (_e, { url, method = 'GET', headers = {},
 // ---------- atualização automática (GitHub Releases) ----------
 // botão "Atualizar o app" em Ajustes: procura agora, baixa e avisa; se já baixou, reinicia
 let atualizador = null, baixada = null
+// cérebro da Kai rodando no próprio PC (ver cerebro.cjs)
+ipcMain.handle('kairotec:cerebro-estado', () => cerebro.estado())
+ipcMain.handle('kairotec:cerebro-baixar', () => cerebro.baixar())
+ipcMain.handle('kairotec:cerebro-arquivo', () => cerebro.escolherArquivo())
+ipcMain.handle('kairotec:cerebro-conversar', (_e, msgs, opts) => cerebro.conversar(Array.isArray(msgs) ? msgs : [], opts || {}))
+ipcMain.handle('kairotec:cerebro-desligar', () => cerebro.descarregar())
 ipcMain.handle('kairotec:procurar-update', async () => {
   const atual = app.getVersion()
   if (!atualizador) return { estado: 'dev', atual }

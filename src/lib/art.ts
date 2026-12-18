@@ -34,6 +34,39 @@ const rose = (x: number, y: number, s: number, c: string, l: string) =>
 const pumpkin = (x: number, y: number, s: number, c: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})'><ellipse cx='-5' rx='6' ry='8' fill='${c}'/><ellipse cx='5' rx='6' ry='8' fill='${c}'/><ellipse rx='6' ry='8.5' fill='${c}' stroke='rgba(0,0,0,.15)'/><rect x='-1.2' y='-12' width='2.4' height='5' rx='1' fill='#5c7a3a'/></g>`
 const sparkle = (x: number, y: number, s: number, c: string) => star(x, y, s, c)
+const leaf = (x: number, y: number, s: number, c: string, r = 0) =>
+  `<path transform='translate(${x} ${y}) rotate(${r}) scale(${s})' d='M0 12C-9 4-8-8 0-12C8-8 9 4 0 12Z' fill='${c}'/>`
+const wave = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M-20 0Q-15-6-10 0T0 0T10 0T20 0' stroke='${c}' stroke-width='2.4' fill='none' stroke-linecap='round'/>`
+const fish = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M-10 0C-5-7 6-7 10 0C6 7-5 7-10 0ZM10 0L17-6L17 6Z' fill='${c}'/>`
+const cherry = (x: number, y: number, s: number, c: string, st: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})'><path d='M0-12Q-2-2-6 4M0-12Q3-2 6 6' stroke='${st}' stroke-width='1.6' fill='none'/><circle cx='-6' cy='6' r='5' fill='${c}'/><circle cx='6' cy='8' r='5' fill='${c}'/></g>`
+const grape = (x: number, y: number, s: number, c: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'>${[[-5, -4], [0, -4], [5, -4], [-2.5, 1], [2.5, 1], [0, 6]].map(([a, b]) => `<circle cx='${a}' cy='${b}' r='3.2'/>`).join('')}</g>`
+const planet = (x: number, y: number, s: number, c: string, ring: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})'><circle r='8' fill='${c}'/><ellipse rx='15' ry='4' fill='none' stroke='${ring}' stroke-width='2' transform='rotate(-20)'/></g>`
+const bolt = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M3-12L-6 2H0L-3 12L6-2H0Z' fill='${c}'/>`
+const drop = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M0-10C5-3 7 1 7 4A7 7 0 0 1-7 4C-7 1-5-3 0-10Z' fill='${c}'/>`
+const flame = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M0-12C6-5 8 0 6 5C5 9 2 11 0 11C-4 11-7 8-7 4C-7 0-4-2-3-6C-1-3 0-1 1-1C2-4 1-8 0-12Z' fill='${c}'/>`
+const lemon = (x: number, y: number, s: number, c: string, l: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})'><circle r='9' fill='${c}'/><circle r='6.5' fill='${l}'/>${[0, 60, 120].map(a => `<path d='M0-6.5V6.5' stroke='${c}' stroke-width='1' transform='rotate(${a})'/>`).join('')}</g>`
+const sun = (x: number, y: number, s: number, c: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})'><circle r='6' fill='${c}'/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d='M0-9V-12' stroke='${c}' stroke-width='2' stroke-linecap='round' transform='rotate(${a})'/>`).join('')}</g>`
+const starfish = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M0-11L3-3L11-3L5 2L7 10L0 5L-7 10L-5 2L-11-3L-3-3Z' fill='${c}'/>`
+const tree = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M0-14L8-3H4L10 6H-10L-4-3H-8Z' fill='${c}'/>`
+const cup = (x: number, y: number, s: number, c: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><path d='M-8-4H8L6 7H-6Z'/><path d='M8-1C12-1 12 4 7 4' stroke='${c}' stroke-width='1.8' fill='none'/></g>`
+const plane = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' d='M-10 2L12-8L2 10L0 3Z' fill='none' stroke='${c}' stroke-width='1.4' stroke-linejoin='round'/>`
+const candy = (x: number, y: number, s: number, c: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><circle r='5'/><path d='M-5 0L-10-4V4Z M5 0L10-4V4Z'/></g>`
+
 
 export interface Cover { id: string; name: string; bg: string }
 
@@ -59,8 +92,35 @@ export const coverBg = (id?: string) => COVERS.find(c => c.id === id)?.bg
 
 /** Doodles de fundo dos temas (bem sutis). */
 export const DOODLES: Record<string, string> = {
-  bruxinha: uri(tile(260, 240, hat(50, 50, 1.3, 'rgba(201,167,255,.08)', 'rgba(184,242,138,.12)') + moon(190, 60, 1, 'rgba(255,243,176,.1)', '#1b1428') + potion(190, 180, 1, 'rgba(201,167,255,.08)', 'rgba(184,242,138,.12)') + star(80, 190, .6, 'rgba(255,243,176,.12)'))),
-  gotico: uri(tile(260, 240, bat(60, 50, 1.4, 'rgba(192,48,74,.12)') + rose(190, 170, 1.1, 'rgba(192,48,74,.12)', 'rgba(120,160,110,.08)') + moon(200, 50, .8, 'rgba(255,231,194,.07)', '#0c0a0d') + bat(80, 180, .8, 'rgba(192,48,74,.08)'))),
+  // temas novos
+  meianoite: uri(tile(240, 220, moon(50, 50, 1.1, 'rgba(255,233,168,.22)', '#070a14') + star(170, 60, .7, 'rgba(207,224,255,.31)') + star(120, 170, .5, 'rgba(207,224,255,.22)') + dot(200, 180, 2, 'rgba(255,255,255,.26)'))),
+  aurora: uri(tile(260, 200, wave(60, 50, 1.6, 'rgba(124,240,197,.22)') + wave(170, 140, 1.4, 'rgba(192,139,255,.22)') + star(200, 40, .5, 'rgba(255,255,255,.26)') + dot(40, 160, 2, 'rgba(124,240,197,.31)'))),
+  grafite: uri(tile(200, 200, dot(40, 40, 2, 'rgba(255,255,255,.11)') + dot(140, 120, 2, 'rgba(255,255,255,.11)') + plane(150, 40, 1, 'rgba(255,255,255,.13)'))),
+  floresta: uri(tile(240, 220, tree(50, 60, 1.6, 'rgba(143,214,148,.18)') + tree(180, 160, 1.2, 'rgba(143,214,148,.15)') + leaf(170, 50, .9, 'rgba(230,194,106,.18)', 30) + dot(60, 180, 2, 'rgba(143,214,148,.26)'))),
+  cereja: uri(tile(240, 220, cherry(50, 50, 1.3, 'rgba(255,122,150,.26)', 'rgba(143,209,163,.26)') + heart(170, 140, .8, 'rgba(255,122,150,.20)', 12) + dot(190, 50, 2.4, 'rgba(255,208,138,.26)'))),
+  ambar: uri(tile(240, 220, drop(50, 50, 1.4, 'rgba(255,181,71,.22)') + sun(180, 150, 1.1, 'rgba(255,181,71,.18)') + dot(180, 50, 2.4, 'rgba(255,138,106,.22)'))),
+  galaxia: uri(tile(260, 240, planet(60, 60, 1.2, 'rgba(199,155,255,.22)', 'rgba(255,211,107,.26)') + star(190, 70, .8, 'rgba(255,214,245,.31)') + star(80, 190, .5, 'rgba(255,255,255,.26)') + dot(210, 190, 2, 'rgba(127,224,224,.31)'))),
+  neon: uri(tile(220, 220, bolt(50, 50, 1.6, 'rgba(0,229,255,.20)') + bolt(170, 160, 1.1, 'rgba(255,79,216,.20)') + dot(170, 50, 2.4, 'rgba(182,255,92,.26)'))),
+  chocolate: uri(tile(220, 220, bean(40, 40, 1.1, 'rgba(224,173,136,.13)', -20) + heart(150, 140, .8, 'rgba(224,48,79,.15)', 10) + dot(170, 40, 2, 'rgba(240,194,122,.22)'))),
+  petroleo: uri(tile(260, 220, fish(60, 60, 1.4, 'rgba(95,216,198,.20)') + wave(180, 160, 1.3, 'rgba(95,216,198,.18)') + drop(200, 50, .8, 'rgba(166,200,255,.20)') + dot(60, 170, 2, 'rgba(255,179,122,.22)'))),
+  vulcao: uri(tile(240, 220, flame(50, 60, 1.5, 'rgba(255,138,85,.20)') + flame(180, 160, 1, 'rgba(255,211,107,.18)') + dot(180, 50, 2.4, 'rgba(255,138,85,.26)'))),
+  uva: uri(tile(240, 220, grape(50, 50, 1.4, 'rgba(229,138,222,.22)') + leaf(180, 150, 1, 'rgba(159,224,176,.18)', -30) + dot(180, 50, 2.4, 'rgba(143,209,255,.26)'))),
+  pessego: uri(tile(240, 220, heart(40, 40, 1, 'rgba(194,85,42,.15)', -10) + leaf(170, 150, 1, 'rgba(111,191,90,.26)', 20) + dot(180, 50, 3, 'rgba(240,138,93,.31)'))),
+  limao: uri(tile(240, 220, lemon(50, 50, 1.4, 'rgba(168,196,58,.35)', 'rgba(255,246,168,.40)') + leaf(180, 150, 1, 'rgba(92,122,12,.22)', -20) + dot(180, 40, 3, 'rgba(230,160,74,.31)'))),
+  ceu: uri(tile(260, 200, cloud(20, 30, 1.2, 'rgba(255,255,255,.40)') + cloud(150, 120, .9, 'rgba(255,255,255,.40)') + sun(210, 40, .9, 'rgba(255,211,107,.40)'))),
+  areia: uri(tile(240, 220, starfish(50, 50, 1.2, 'rgba(201,154,95,.35)') + wave(170, 150, 1.3, 'rgba(95,168,200,.35)') + sun(190, 40, .8, 'rgba(255,211,107,.40)'))),
+  algodao: uri(tile(240, 220, cloud(30, 40, 1, 'rgba(255,179,217,.40)') + candy(170, 150, 1.2, 'rgba(201,167,255,.40)') + star(190, 50, .6, 'rgba(255,143,181,.40)') + dot(60, 180, 3, 'rgba(127,200,230,.40)'))),
+  coral: uri(tile(240, 220, starfish(50, 50, 1.2, 'rgba(194,60,50,.22)') + fish(170, 150, 1.2, 'rgba(79,168,184,.31)') + dot(190, 50, 3, 'rgba(230,176,74,.40)'))),
+  papel: uri(tile(240, 220, plane(60, 60, 1.6, 'rgba(43,43,43,.20)') + plane(180, 160, 1, 'rgba(43,43,43,.15)') + dot(190, 50, 2, 'rgba(43,43,43,.18)'))),
+  matcha: uri(tile(240, 220, leaf(50, 50, 1.3, 'rgba(74,122,42,.22)', -20) + cup(170, 150, 1.4, 'rgba(74,122,42,.20)') + dot(190, 50, 3, 'rgba(143,191,106,.35)'))),
+  // temas antigos que ainda não tinham
+  oceano: uri(tile(260, 220, fish(60, 60, 1.4, 'rgba(79,209,224,.20)') + wave(180, 160, 1.3, 'rgba(79,209,224,.18)') + starfish(200, 50, .8, 'rgba(255,159,181,.18)') + dot(60, 180, 2, 'rgba(255,207,107,.22)'))),
+  sakura: uri(tile(240, 220, flower(50, 50, 1, 'rgba(245,179,211,.40)', 'rgba(217,98,158,.40)') + flower(180, 160, .7, 'rgba(245,179,211,.40)', 'rgba(217,98,158,.40)') + dot(190, 50, 3, 'rgba(217,98,158,.31)'))),
+  menta: uri(tile(240, 220, leaf(50, 50, 1.2, 'rgba(47,158,131,.22)', -20) + star(170, 150, .7, 'rgba(47,158,131,.26)') + dot(190, 50, 3, 'rgba(255,179,161,.40)'))),
+  vinho: uri(tile(240, 220, grape(50, 50, 1.3, 'rgba(224,96,126,.18)') + star(180, 150, .6, 'rgba(226,180,106,.22)') + dot(180, 50, 2, 'rgba(226,180,106,.26)'))),
+  oliva: uri(tile(240, 220, leaf(50, 50, 1.2, 'rgba(216,227,165,.15)', 30) + leaf(170, 150, 1, 'rgba(216,227,165,.13)', -30) + dot(180, 50, 2.4, 'rgba(216,227,165,.22)'))),
+  bruxinha: uri(tile(260, 240, hat(50, 50, 1.3, 'rgba(201,167,255,.18)', 'rgba(184,242,138,.26)') + moon(190, 60, 1, 'rgba(255,243,176,.22)', '#1b1428') + potion(190, 180, 1, 'rgba(201,167,255,.18)', 'rgba(184,242,138,.26)') + star(80, 190, .6, 'rgba(255,243,176,.26)'))),
+  gotico: uri(tile(260, 240, bat(60, 50, 1.4, 'rgba(192,48,74,.26)') + rose(190, 170, 1.1, 'rgba(192,48,74,.26)', 'rgba(120,160,110,.18)') + moon(200, 50, .8, 'rgba(255,231,194,.15)', '#0c0a0d') + bat(80, 180, .8, 'rgba(192,48,74,.18)'))),
   lavanda: uri(tile(220, 200, sparkle(40, 40, .9, 'rgba(155,110,230,.15)') + heart(150, 120, .7, 'rgba(240,140,200,.14)', 12) + dot(170, 40, 3, 'rgba(155,110,230,.12)') + sparkle(60, 160, .5, 'rgba(240,140,200,.15)'))),
   abobora: uri(tile(250, 220, pumpkin(50, 50, 1.4, 'rgba(242,140,56,.12)') + bat(180, 60, 1, 'rgba(201,167,255,.1)') + cat(170, 170, 1.1, 'rgba(201,167,255,.08)') + star(70, 180, .6, 'rgba(255,243,176,.12)'))),
   kai: uri(tile(240, 220, moon(50, 50, 1, 'rgba(255,217,138,.12)', '#0d0f22') + star(170, 60, .7, 'rgba(185,195,255,.16)') + star(60, 170, .45, 'rgba(255,217,138,.14)') + dot(190, 170, 2.2, 'rgba(185,195,255,.2)') + dot(120, 110, 1.4, 'rgba(255,255,255,.14)'))),
