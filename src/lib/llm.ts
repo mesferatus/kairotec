@@ -24,13 +24,14 @@ export type LlmMode = 'off' | 'local' | 'servidor'
 export const SERVER_URL = 'http://localhost:11434'
 export const SERVER_MODEL = 'gemma3:4b'
 export const LOCAL_MODELS = [
-  { id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 · leve (~400 MB) · celular', mb: 400 },
+  { id: 'Qwen3.5-2B-q4f16_1-MLC', nome: 'Qwen 3.5 2B · recomendado, ótimo português (~1,5 GB)', mb: 1500 },
+  { id: 'Qwen3.5-4B-q4f16_1-MLC', nome: 'Qwen 3.5 4B · mais esperto (~2,8 GB) · PC bom', mb: 2800 },
+  { id: 'Qwen3.5-0.8B-q4f16_1-MLC', nome: 'Qwen 3.5 0.8B · leve (~600 MB) · celular', mb: 600 },
+  { id: 'Qwen3-4B-q4f16_1-MLC', nome: 'Qwen 3 4B · raciocínio (~2,5 GB)', mb: 2500 },
+  { id: 'Phi-4-mini-instruct-q4f16_1-MLC', nome: 'Phi 4 mini · raciocínio (~2,5 GB)', mb: 2500 },
+  { id: 'gemma-2-2b-it-q4f16_1-MLC', nome: 'Gemma 2 2B (~1,5 GB)', mb: 1500 },
+  { id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 3B (~2,2 GB)', mb: 2200 },
   { id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 1B · rápido (~800 MB)', mb: 800 },
-  { id: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 · equilibrado (~1 GB) · PC', mb: 1000 },
-  { id: 'gemma-2-2b-it-q4f16_1-MLC', nome: 'Gemma 2 2B · bom português (~1,5 GB)', mb: 1500 },
-  { id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', nome: 'Qwen 2.5 3B · esperto (~2 GB) · PC bom', mb: 2000 },
-  { id: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', nome: 'Llama 3.2 3B · esperto (~2,2 GB)', mb: 2200 },
-  { id: 'Phi-3.5-mini-instruct-q4f16_1-MLC', nome: 'Phi 3.5 mini · raciocínio (~2,5 GB)', mb: 2500 },
 ]
 const K = { mode: 'kairotec:llm-mode', model: 'kairotec:llm-model', key: 'kairotec:llm-key', url: 'kairotec:llm-url', srvModel: 'kairotec:llm-srv-model' }
 const get = (k: string) => { if (k === 'kairotec:llm-key') return lerSegredo(k) ?? ''; try { return localStorage.getItem(k) ?? '' } catch { return '' } }
@@ -40,7 +41,7 @@ export const llmMode = (): LlmMode => {
   if (m === 'nuvem') { set(K.mode, ''); set(K.key, '') } // modo antigo (nuvem paga) → desliga e apaga a chave velha
   return m === 'local' ? 'local' : m === 'servidor' ? 'servidor' : 'off'
 }
-export const llmModel = () => get(K.model) || LOCAL_MODELS[1].id
+export const llmModel = () => { const m = get(K.model); return m && LOCAL_MODELS.some(x => x.id === m) ? m : LOCAL_MODELS[0].id }
 export const serverUrl = () => get(K.url) || SERVER_URL
 export const serverModel = () => get(K.srvModel) || SERVER_MODEL
 export const hasKey = () => !!get(K.key)
@@ -67,7 +68,14 @@ export function loadLocal(onProg?: (p: number, txt: string) => void): Promise<En
   const id = llmModel()
   if (engine && engineId === id) return engine
   engineId = id
-  engine = import('@mlc-ai/web-llm').then(m => m.CreateMLCEngine(id, { initProgressCallback: r => onProg?.(r.progress, r.text) }) as unknown as Promise<Engine>)
+  // placas sem shader-f16 (comum em PC de empresa) não rodam os modelos q4f16: usa a versão q4f32 do mesmo modelo
+  engine = (async () => {
+    const gpu = (navigator as unknown as { gpu?: { requestAdapter: () => Promise<{ features: Set<string> } | null> } }).gpu
+    const ad = await gpu?.requestAdapter().catch(() => null)
+    const real = ad && !ad.features.has('shader-f16') ? id.replace('q4f16_1', 'q4f32_1') : id
+    const m = await import('@mlc-ai/web-llm')
+    return m.CreateMLCEngine(real, { initProgressCallback: r => onProg?.(r.progress, r.text) }) as unknown as Engine
+  })()
   engine.catch(() => { engine = null })
   return engine
 }
@@ -92,7 +100,7 @@ export function contextOf(d: Data, now = new Date()): string {
   ].filter(Boolean).join('\n\n')
 }
 
-const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Use os dados abaixo para responder sobre o dia, prazos, prioridades e planejamento. Pode responder perguntas gerais também (explicar, escrever, resumir, dar ideias). Nunca invente tarefas ou eventos que não estão nos dados.
+const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Você responde QUALQUER pergunta, como um assistente de IA completo: conhecimento geral, explicar conceitos, escrever e revisar textos e e-mails, traduzir, resumir, fazer contas, dar ideias, ajudar no trabalho (logística, Excel, indicadores) e conversar. Use os dados abaixo quando a pergunta for sobre o dia, prazos, prioridades e planejamento dela. Nunca invente tarefas ou eventos que não estão nos dados; se não souber algo com certeza, diga.
 
 ${mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
 \`\`\`acoes
@@ -128,6 +136,7 @@ export function cleanActions(xs: unknown, d: Data): Action[] {
 }
 /** Separa o texto das ações (bloco ```acoes``` ou JSON {resposta, acoes}) e valida o que veio. */
 export function parseReply(raw: string, d: Data): { texto: string; acoes: Action[] } {
+  raw = raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim()
   const j = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
   if (j.startsWith('{')) { try { const o = JSON.parse(j) as { resposta?: string; acoes?: unknown }; if (typeof o.resposta === 'string') { const acoes = cleanActions(o.acoes, d); return { texto: o.resposta.trim() || (acoes.length ? 'Preparei isso para você 👇' : '…'), acoes } } } catch { /* segue */ } }
   const m = raw.match(/```(?:acoes|json)?\s*(\[[\s\S]*?\])\s*```/)
@@ -173,9 +182,10 @@ export async function askLlm(d: Data, hist: ChatMsg[], onProg?: (p: number, txt:
   }
   if (mode === 'local') {
     const e = await loadLocal(onProg)
-    const r = await e.chat.completions.create({ messages: [{ role: 'system', content: SYSTEM(d, 'json', notas) }, ...msgs], temperature: .3, max_tokens: 800,
+    const semPensar = /qwen3/i.test(llmModel()) ? { extra_body: { enable_thinking: false } } : {}
+    const r = await e.chat.completions.create({ ...semPensar, messages: [{ role: 'system', content: SYSTEM(d, 'json', notas) }, ...msgs], temperature: .3, max_tokens: 1200,
       response_format: { type: 'json_object', schema: JSON.stringify(REPLY_SCHEMA) } })
-      .catch(() => e.chat.completions.create({ messages: [{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], temperature: .4, max_tokens: 700 }))
+      .catch(() => e.chat.completions.create({ ...semPensar, messages: [{ role: 'system', content: SYSTEM(d, 'texto', notas) }, ...msgs], temperature: .4, max_tokens: 1200 }))
     return { ...parseReply(r.choices[0]?.message.content ?? '', d), fontes }
   }
   throw new Error('Cérebro grande desligado')

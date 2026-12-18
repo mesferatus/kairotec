@@ -9,7 +9,7 @@ import { play } from '../lib/sound'
 import { Btn, Card, Icon, Page, Seg, spring } from '../components/ui'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { Receipt } from '../components/Receipt'
-import { KaiFace, kaiLevel, KAI_LEVELS, OutfitPreview, type Mood } from '../components/Kai'
+import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview, type Mood } from '../components/Kai'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, whenSilent } from '../lib/speech'
@@ -17,7 +17,7 @@ import { styleProfile } from '../lib/plano'
 import { pushAccuracy } from '../lib/kaiplus'
 import { brainAccuracy, routineHints, INTENTS, kai, norm, runIntent, type KaiReply } from '../lib/kai'
 
-type Msg = { role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string; ml?: boolean; voto?: 'bom' | 'ruim' }
+type Msg = { role: 'user' | 'assistant'; content: string; acoes?: Action[]; applied?: boolean; sugestoes?: KaiReply['sugestoes']; pergunta?: string; intent?: string; ml?: boolean; voto?: 'bom' | 'ruim'; cerebro?: string }
 const CHIPS = ['Me lembra de beber água em 1 hora', 'O que tenho hoje?', 'Por onde eu começo?', 'O que está atrasado?', 'Planeja minha semana', 'Resumo pro gestor', 'Como estou indo?']
 
 /** Kai: assistente por regras que aprende com você e evolui com o uso. */
@@ -96,7 +96,7 @@ export default function Assistant() {
     if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
     if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
     setTyping(true); setMood('think')
-    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
+    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
   }
 
   const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
@@ -116,12 +116,15 @@ export default function Assistant() {
       const hs = keywordSearch(chunksOf(data.notes), pedido, 3).filter(h => h.score > 1.2)
       if (hs.length) return answer({ acoes: [], intent: 'notas', texto: `Achei isso nas suas notas 📚\n\n${hs.map(h => `• 📄 ${h.title}: ${h.text.slice(0, 220)}${h.text.length > 220 ? '…' : ''}`).join('\n')}` }, pedido)
     }
-    const big = llmMode() !== 'off' && (r.naoEntendi || (/\?\s*$/.test(pedido) && r.ml) || (r.ml && (r.confianca ?? 1) < .7) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && pedido.split(/\s+/).length > 4) || /^(por ?que|como|o que [eé]|explica|escreve|resume|me ajuda|qual a diferen|d[aá] ideias?)/i.test(pedido.trim()))
+    // com o cérebro ligado ela responde como um GPT: qualquer pergunta aberta, conversa ou pedido que as regras não têm certeza vai para o modelo
+    const palavras = pedido.trim().split(/\s+/).length
+    const aberta = /^(por ?que|porque|como|o que|qual|quais|quem|quando|onde|quanto|explica|escreve|escreva|resume|resuma|traduz|traduza|me ajuda|me fala|me conta|d[aá] ideias?|sugere|sugira|cria um texto|faz um|fa[çc]a um|compare|analise|me ensina|voc[eê] (acha|sabe|pode))/i.test(pedido.trim())
+    const big = llmMode() !== 'off' && (r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
     if (big) {
       setTyping(true); setMood('think')
       const hist = [...msgs.filter(m => m.content).map(m => ({ role: m.role, content: m.content })), { role: 'user' as const, content: pedido }]
       askLlm(data, hist, (p, t) => setProg(p < 1 ? `Baixando o cérebro da Kai… ${Math.round(p * 100)}%` : t ? '' : ''))
-        .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1)
+        .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1); kaiDo('nod')
           push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm' })
           if (voz !== 'off' || convRef.current) speak(x.texto, voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) })
         .catch(e => { setProg(''); setTyping(false); logErro('cérebro grande', e); toast(`🧠 ${erroAmigavel(e)} Respondi do jeito simples.`); continuar(r, pedido) })
@@ -140,6 +143,15 @@ export default function Assistant() {
     lastMiss.current = null
     gain(1)
     answer(r, pedido)
+  }
+  /** liga o modelo de linguagem (no aparelho, ou o servidor se já configurado) e refaz a pergunta */
+  const ligarCerebro = (mi: number) => {
+    const q = msgs[mi]?.cerebro; if (!q) return
+    if (!webgpuOk()) { setAba('config'); toast('🧠 Este navegador não roda o cérebro no aparelho. Use o app do PC (Edge/Chrome) ou ligue um servidor local em Configurar a Kai.'); return }
+    setLlm({ mode: 'local' })
+    setMsgs(all => all.map((x, i) => i === mi ? { ...x, cerebro: undefined } : x))
+    toast('🧠 Cérebro ligado. Na primeira vez ele baixa uma vez (~1,5 GB) e depois funciona sem internet.')
+    ask(q)
   }
   const teach = (mi: number, intent: string) => {
     const m = msgs[mi]; if (!m.pergunta) return
@@ -224,6 +236,7 @@ export default function Assistant() {
             <div className="ai-col">
               <div className="ai-bubble">{m.content}</div>
               {m.role === 'assistant' && m.intent && m.pergunta && !m.voto && <div className="ai-vote"><button onClick={() => vote(mi, true)} title="Acertou">👍</button><button onClick={() => vote(mi, false)} title="Não era isso">👎</button>{m.ml && <small>palpite do modelo 🧠</small>}</div>}
+              {m.cerebro && llmMode() === 'off' && <div className="ai-teach"><motion.button className="chip on" whileTap={{ scale: .95 }} onClick={() => ligarCerebro(mi)}>🧠 Ligar o cérebro e responder isso</motion.button></div>}
               {!!m.sugestoes?.length && <div className="ai-teach">{m.sugestoes.map(s => <motion.button key={s.id} className="chip" whileTap={{ scale: .95 }} onClick={() => teach(mi, s.id)}>{s.label}</motion.button>)}</div>}
               {!!m.acoes?.length && <div className={`ai-acts ${m.applied ? 'done' : ''}`}>
                 {m.acoes.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" disabled={m.applied} checked={checked[`${mi}:${i}`] !== false} onChange={e => setChecked(c => ({ ...c, [`${mi}:${i}`]: e.target.checked }))} /><span>{describe(data, a)}</span></label>)}
