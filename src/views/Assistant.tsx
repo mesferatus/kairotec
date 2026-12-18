@@ -208,16 +208,6 @@ export default function Assistant() {
                   {xs.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="var(--accent)"><title>{hist[i].d}: {hist[i].a}%</title></circle>)}</> })()}
             </svg>}
         </Card>
-        <Card title="Como a Kai aprende" sub="regras + aprendizado de máquina">
-          <div className="ai-steps"><p className="muted">Entende pelas palavras e, quando não sabe, um modelo de ML aqui no aparelho decide. Nada muda sem você confirmar — e cada 👍 ensina ela.</p>
-            <details><summary className="muted" style={{ cursor: 'pointer' }}>Tudo o que ela sabe fazer</summary><ul className="muted" style={{ fontSize: 13, paddingLeft: 18 }}>{INTENTS.filter(i => !['oi', 'valeu'].includes(i.id)).map(i => <li key={i.id}>{i.label}: “{i.exemplo}”</li>)}</ul></details>
-          </div>
-        </Card>
-        <Card title="O que a Kai aprendeu" sub={taught.length ? `${taught.length} ${taught.length === 1 ? 'frase' : 'frases'}` : ''}>
-          {!taught.length ? <div className="muted" style={{ fontSize: 13 }}>Nada ainda. As frases que ela aprender aparecem aqui.</div> :
-            <div className="ai-learned">{taught.map(t => <div key={t.frase} className="list-row"><span style={{ flex: 1 }}>“{t.frase}” → <b>{INTENTS.find(i => i.id === t.intent)?.label}</b></span>
-              <button className="btn ghost icon sm" title="Esquecer" onClick={() => setSettings({ kai: taught.filter(x => x.frase !== t.frase) })}><Icon n="x" s={14} /></button></div>)}</div>}
-        </Card>
     </div> : <div className="ai">
       <div className="ai-chat card">
         <div className="ai-topo"><KaiFace size={38} mood={typing ? 'think' : 'happy'} level={xp} /><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>

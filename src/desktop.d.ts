@@ -3,6 +3,8 @@ interface Window {
   kairotecDesktop?: {
     isDesktop: true
     onUpdateReady: (cb: (version: string) => void) => void
+    /** botão "Atualizar o app": procura versão nova agora */
+    procurarUpdate?: () => Promise<{ estado: 'nova' | 'pronta' | 'atual' | 'erro' | 'dev'; versao?: string; atual: string; erro?: string }>
     onUpdateError?: (cb: (msg: string) => void) => void
     restart: () => void
     onQuick: (cb: () => void) => void

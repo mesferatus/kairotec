@@ -57,6 +57,33 @@ function Sec({ id, icon, title, sub, open, setOpen, pane, children }: { id: stri
   </div>
 }
 
+/** Botão "Atualizar o app": no PC procura a versão nova agora (e reinicia se já baixou); no navegador/celular busca a versão nova do site. */
+function Atualizar() {
+  const { toast } = useStore()
+  const [ocupado, setOcupado] = useState(false)
+  const desk = window.kairotecDesktop
+  const ir = async () => {
+    setOcupado(true)
+    try {
+      if (desk?.procurarUpdate) {
+        const r = await desk.procurarUpdate()
+        if (r.estado === 'pronta') { toast(`Instalando a versão ${r.versao}…`); desk.restart(); return }
+        if (r.estado === 'nova') toast(`Baixando a versão ${r.versao} ⬇️ Aviso quando estiver pronta para reiniciar.`)
+        else if (r.estado === 'atual') toast(`Você já está na versão mais nova (${r.atual}) ✨`)
+        else if (r.estado === 'erro') toast('Não consegui procurar agora. Veja se a internet está ok e tente de novo.')
+        else toast(`Versão ${r.atual} (modo de teste, sem atualização automática)`)
+        return
+      }
+      // site/celular: o app busca sempre os arquivos novos com internet; atualiza o service worker e recarrega
+      toast('Buscando a versão mais nova…')
+      await (await navigator.serviceWorker?.getRegistration())?.update().catch(() => {})
+      setTimeout(() => location.reload(), 600)
+    } catch { toast('Não consegui procurar agora. Tente de novo em instantes.') }
+    finally { setOcupado(false) }
+  }
+  return <Btn variant="sm" onClick={ir} disabled={ocupado}>{ocupado ? 'Procurando…' : '⟳ Atualizar o app'}</Btn>
+}
+
 function Backups() {
   const { data, replaceAll, toast } = useStore()
   const [list, setList] = useState<Backup[] | null>(null)
@@ -115,7 +142,7 @@ export default function Settings() {
   const cur = s.theme === 'meu' ? { id: 'meu', name: 'Meu tema', c: [meu.fundo, mix(meu.fundo, meu.destaque, .3), meu.destaque] } : THEMES.find(t => t.id === s.theme) ?? THEMES[0]
   const p = { open, setOpen, pane: mobile ? null : pane }
   return <Page>
-    <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div></div>
+    <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div><Atualizar /></div>
     <div className={mobile ? '' : 'aj'}>
     <div className="settings-list" role={mobile ? undefined : 'tablist'} aria-orientation={mobile ? undefined : 'vertical'}>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.00 }}>
