@@ -9,7 +9,7 @@ import type { Data } from './types'
 import { addDays, iso, toMin } from './date'
 import { eventsOn } from './recur'
 
-export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' }
+export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' }
 
 const lista = (xs: string[]) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`
 
@@ -33,6 +33,22 @@ export function avisosKai(d: Data, now: Date, vistos: Set<string>): AvisoKai[] {
   if (now.getHours() >= 11 && !vistos.has(`atraso:${hoje}`)) {
     const atr = abertas.filter(t => t.due && t.due < hoje)
     if (atr.length) out.push({ id: `atraso:${hoje}`, tipo: 'atraso', texto: `${atr.length === 1 ? 'Tem 1 coisa atrasada' : `Tem ${atr.length} coisas atrasadas`}: ${lista(atr.slice(0, 2).map(t => t.title))}${atr.length > 2 ? '…' : ''}. Quer que eu ajude a remarcar?` })
+  }
+  // brecha de 15–45 min antes do próximo compromisso: sugere uma tarefa rápida
+  const evs = eventsOn(d.events, hoje).map(e => ({ e, ini: toMin(e.start), fim: toMin(e.end) })).sort((a, b) => a.ini - b.ini)
+  const agora = evs.find(x => x.ini <= m && x.fim > m), prox = evs.find(x => x.ini > m)
+  if (!agora && prox && prox.ini - m >= 15 && prox.ini - m <= 45 && now.getHours() >= 8 && !vistos.has(`brecha:${prox.e.id}:${hoje}`)) {
+    const PR = { alta: 0, media: 1, baixa: 2 } as const
+    const rapida = abertas.filter(t => (t.estimate ?? 1) <= 1 && t.status !== 'backlog').sort((a, b) => PR[a.priority] - PR[b.priority] || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]
+    if (rapida) out.push({ id: `brecha:${prox.e.id}:${hoje}`, tipo: 'brecha', texto: `Você tem ${prox.ini - m} minutos livres antes de ${prox.e.title}. Dá para adiantar “${rapida.title}” 💪` })
+  }
+  // ritmo: comemora dia produtivo
+  const feitasHoje = d.tasks.filter(t => t.doneAt?.slice(0, 10) === hoje).length
+  if (feitasHoje >= 5 && !vistos.has(`ritmo:${hoje}`)) out.push({ id: `ritmo:${hoje}`, tipo: 'ritmo', texto: `${feitasHoje} tarefas concluídas hoje! Que dia 🎉 Lembra de fazer uma pausa.` })
+  // fim do expediente: resumo do dia e o que vem amanhã
+  if (now.getHours() >= 18 && now.getHours() < 22 && !vistos.has(`fim:${hoje}`) && (feitasHoje || abertas.length)) {
+    const am = iso(addDays(now, 1)), amT = abertas.filter(t => t.due === am).length, amE = eventsOn(d.events, am).length
+    out.push({ id: `fim:${hoje}`, tipo: 'fim', texto: `Fim do dia: você concluiu ${feitasHoje} ${feitasHoje === 1 ? 'tarefa' : 'tarefas'}. Amanhã tem ${amT} ${amT === 1 ? 'entrega' : 'entregas'} e ${amE} ${amE === 1 ? 'compromisso' : 'compromissos'}. Bom descanso 🌙` })
   }
   return out
 }

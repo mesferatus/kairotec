@@ -56,3 +56,12 @@ export function resumoSimples(ms: Msg[], agora = new Date()): string | null {
   const feitas = ms.filter(m => m.applied && m.acoes?.length).length
   return `${dia}: você falou sobre ${itens.map(i => `“${i}”`).join('; ')}${feitas ? ` (e aprovou ${feitas} ${feitas === 1 ? 'ação' : 'ações'})` : ''}`
 }
+
+/** Pergunta vinda de fora da conversa (texto selecionado, botão "Perguntar à Kai"): abre a conversa e envia. */
+let pendente: string | undefined
+export function pedirKai(texto: string) {
+  pendente = texto
+  window.dispatchEvent(new CustomEvent('kairotec:kai-perguntar'))
+  if (!document.querySelector('.ai-chat')) window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' }))
+}
+export const pegarPendente = () => { const p = pendente; pendente = undefined; return p }

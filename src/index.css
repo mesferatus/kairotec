@@ -2242,3 +2242,10 @@ input[type=checkbox]:checked { animation: ck-pop .32s cubic-bezier(.2,1.6,.4,1);
 .ai-bubble.escrevendo { animation: none; }
 .ai-bubble.escrevendo .md > :last-child::after { content: ''; display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: var(--accent); animation: cursor-pisca .8s steps(2) infinite; }
 @keyframes cursor-pisca { 50% { opacity: 0; } }
+
+/* ---------- balãozinho da Kai no texto selecionado ---------- */
+.sel-kai { position: fixed; z-index: 120; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0,0,0,.28); font-size: 12.5px; white-space: nowrap; }
+.sel-kai-oi { padding: 0 8px 0 6px; font-weight: 700; color: var(--accent); }
+.sel-kai button { border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; padding: 6px 9px; border-radius: 10px; cursor: pointer; }
+.sel-kai button:hover { background: var(--accent-soft); }
+@media (max-width: 600px) { .sel-kai { font-size: 13px; } .sel-kai-oi { display: none; } .sel-kai button { padding: 8px 9px; } }

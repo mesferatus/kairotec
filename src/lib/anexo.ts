@@ -44,9 +44,16 @@ export async function lerAnexo(file: File): Promise<Anexo> {
     const trecho = limpo.slice(0, 500)
     return { nome, texto: limpo.slice(0, LIMITE), previa: `📄 Li **${nome}** (${pages} ${pages === 1 ? 'página' : 'páginas'}). Começa assim:\n\n> ${trecho.replace(/\n+/g, ' ')}${limpo.length > 500 ? '…' : ''}` }
   }
+  if (/^(png|jpe?g|webp|bmp)$/.test(ext) || file.type.startsWith('image/')) {
+    // foto de quadro, papel ou print: lê o texto (OCR) no próprio aparelho
+    const { ocrImages } = await import('./pdf')
+    const t = (await ocrImages([file])).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, LIMITE)
+    if (!t) return { nome, texto: '', previa: `🖼️ Não consegui ler texto em **${nome}**. Tente uma foto mais reta e com boa luz.` }
+    return { nome, texto: t, previa: `🖼️ Li o texto de **${nome}**:\n\n> ${t.slice(0, 600).replace(/\n+/g, ' ')}${t.length > 600 ? '…' : ''}\n\nPosso transformar em tarefas (mande "tarefas") ou salvar como nota.` }
+  }
   if (/^(txt|md|json|log|xml|html?)$/.test(ext) || file.type.startsWith('text/')) {
     const t = (await file.text()).slice(0, LIMITE)
     return { nome, texto: t, previa: `📝 Li **${nome}** (${t.split('\n').length} linhas).` }
   }
-  throw new Error('Esse tipo de arquivo eu ainda não leio. Mande Excel (.xlsx), CSV, PDF ou texto.')
+  throw new Error('Esse tipo de arquivo eu ainda não leio. Mande Excel (.xlsx), CSV, PDF, foto ou texto.')
 }
