@@ -171,6 +171,8 @@ function Shell() {
   }, [])
   const [compact, setCompact] = useState(() => { try { return localStorage.getItem('kairotec:compact') === '1' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('kairotec:compact', compact ? '1' : '0') } catch { /* ignore */ } }, [compact])
+  const [projAberto, setProjAberto] = useState(() => { try { return localStorage.getItem('kairotec:projetos-menu') !== '0' } catch { return true } })
+  useEffect(() => { try { localStorage.setItem('kairotec:projetos-menu', projAberto ? '1' : '0') } catch { /* ignore */ } }, [projAberto])
   // luz que segue o cursor nos cartões
   useEffect(() => {
     const h = (e: PointerEvent) => {
@@ -375,8 +377,11 @@ function Shell() {
         <span className="ico"><Icon n={n.i} s={18} /></span><span className="lbl">{n.l}</span>
         {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
       </motion.button></Fragment>)}
-      <div className="side-sec">Projetos</div>
-      {data.projects.map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}
+      {data.projects.length > 0 && <button className="side-sec side-sec-btn" onClick={() => setProjAberto(a => !a)} aria-expanded={projAberto} title={projAberto ? 'Recolher projetos' : 'Mostrar projetos'}>
+        <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.length}</span></button>}
+      {projAberto && <div className="side-projs">{data.projects.map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
+      <button className="nav side-recolher" onClick={() => setCompact(c => !c)} title={compact ? 'Abrir o menu (Ctrl B)' : 'Recolher o menu (Ctrl B)'} aria-label={compact ? 'Abrir o menu' : 'Recolher menu'}>
+        <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
     <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Cur /></motion.div></AnimatePresence></main>

@@ -53,7 +53,7 @@ export default function Dashboard() {
   const habitos = (data.habitos ?? []).filter(h => !h.archived)
   const ir = (v: string) => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: v }))
   const abrirNota = (id: string) => { ir('notas'); setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:open-note', { detail: id })), 350) }
-  const COLORS = { todo: 'var(--c3)', doing: 'var(--c4)', review: 'var(--c2)', done: 'var(--c1)' }
+  const COLORS = { backlog: 'var(--faint)', todo: 'var(--c3)', doing: 'var(--c4)', review: 'var(--c2)', done: 'var(--c1)' }
   const mob = useIsMobile()
   // no PC a tela é fixa: no máximo 6 cartões (2 fileiras), na ordem de importância; no celular mostra tudo
   const cartoes: [string, boolean, ReactNode][] = [

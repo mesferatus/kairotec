@@ -9,8 +9,8 @@ import { STATUS_LABEL } from '../lib/types'
 import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
 import { clicavel } from '../lib/clicavel'
 
-const COLS: Status[] = ['todo', 'doing', 'review', 'done']
-const CC: Record<Status, string> = { todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
+const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
+const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
 const PR = { alta: 'var(--bad)', media: 'var(--warn)', baixa: 'var(--muted)' }
 
 export default function Board() {

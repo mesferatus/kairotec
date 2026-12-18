@@ -24,7 +24,7 @@ export function metrics(d: Data) {
     const pt = tasks.filter(x => x.projectId === p.id)
     return { ...p, total: pt.length, done: pt.filter(x => x.status === 'done').length, late: pt.filter(x => x.status !== 'done' && x.due && x.due < t).length }
   })
-  const byStatus = (['todo', 'doing', 'review', 'done'] as const).map(s => ({ status: s, n: tasks.filter(x => x.status === s).length }))
+  const byStatus = (['backlog', 'todo', 'doing', 'review', 'done'] as const).map(s => ({ status: s, n: tasks.filter(x => x.status === s).length }))
   // 8 weeks of throughput: created vs completed
   const ws0 = startOfWeek(new Date(), d.settings.weekStart)
   const weeks = Array.from({ length: 8 }, (_, i) => {
