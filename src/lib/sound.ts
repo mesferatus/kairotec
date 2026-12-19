@@ -2,8 +2,12 @@
  * Sons fofinhos do Kairotec, sintetizados na hora (Web Audio) — nenhum arquivo, nada pesado.
  * Liga/desliga em Ajustes → Você. Volume baixinho de propósito.
  */
-type Name = 'pop' | 'tap' | 'chime' | 'fanfare' | 'boing' | 'whoosh' | 'tick' | 'ding' | 'send' | 'coin' | 'danca'
+export type Name = 'pop' | 'tap' | 'chime' | 'fanfare' | 'boing' | 'whoosh' | 'tick' | 'ding' | 'send' | 'coin' | 'danca'
 let on = true
+/** som de concluir tarefa (a loja da Kai troca) */
+let somConcluir: Name = 'pop'
+export const setSomConcluir = (n?: string) => { somConcluir = (n as Name) || 'pop' }
+export const playConcluir = () => play(somConcluir)
 let ctx: AudioContext | null = null
 export const setSoundOn = (v: boolean) => { on = v }
 

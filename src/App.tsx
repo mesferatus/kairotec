@@ -1,4 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ACOES_ATALHO, atalhoDe, combo, mostrar, precisaForaDoTexto, type AcaoAtalho } from './lib/atalhos'
+import { metaDoMes } from './lib/insights'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { StoreProvider, useStore, useAcoes } from './lib/store'
 import { Toasts, SyncRodape, SyncDica, SeloOffline } from './components/Barra'
@@ -27,7 +29,7 @@ import { Novidades } from './components/Novidades'
 import { requestNote } from './lib/nav'
 import { mandarArquivoKai } from './lib/kaiConversa'
 import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, takeShortcut } from './lib/native'
-import { play, setSoundOn } from './lib/sound'
+import { play, setSoundOn, setSomConcluir } from './lib/sound'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
 import { speak } from './lib/speech'
@@ -229,10 +231,24 @@ function Shell() {
   useEffect(() => { try { localStorage.setItem('kairotec:view', view) } catch { /* ignore */ } }, [view])
   // Android: botão voltar fecha janelas → volta ao Início → só então minimiza
   const viewRef = useRef(view); viewRef.current = view
+  // celular: quando o teclado abre, rola o campo para o meio da tela (não fica escondido atrás do teclado)
+  useEffect(() => {
+    if (!matchMedia('(max-width: 899px)').matches) return
+    let t: ReturnType<typeof setTimeout>
+    const foco = (e: FocusEvent) => { const el = e.target as HTMLElement; if (!el.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]')) return
+      clearTimeout(t); t = setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 320) }
+    const vv = window.visualViewport, rs = () => { const el = document.activeElement as HTMLElement | null; if (el && el !== document.body && el.matches?.('input, textarea, [contenteditable="true"]')) el.scrollIntoView({ block: 'center' }) }
+    document.addEventListener('focusin', foco); vv?.addEventListener('resize', rs)
+    return () => { document.removeEventListener('focusin', foco); vv?.removeEventListener('resize', rs); clearTimeout(t) }
+  }, [])
+  // histórico das telas: o voltar do Android volta para a tela anterior (não direto para o Início)
+  const hist = useRef<string[]>([]), voltando = useRef(false)
+  useEffect(() => { if (voltando.current) { voltando.current = false; return } const h = hist.current; if (h[h.length - 1] !== view) { h.push(view); if (h.length > 20) h.shift() } }, [view])
   useEffect(() => onBackButton(() => {
     if (document.querySelector('.kai-janela')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true } // fecha a conversa flutuante
     const ov = [...document.querySelectorAll<HTMLElement>('.overlay, .sheet-bg, .pal-bg, .rc-bg')].pop()
     if (ov) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); ov.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true }
+    if (hist.current.length > 1) { hist.current.pop(); voltando.current = true; setView(hist.current[hist.current.length - 1] as typeof view); return true }
     if (viewRef.current !== 'inicio') { setView('inicio'); return true }
     return false
   }), [])
@@ -241,10 +257,16 @@ function Shell() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (!live.current.settings.onboarded) return // boas-vindas aberta: sem atalhos
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal(p => !p) }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setCompact(c => !c) }
+      const c = combo(e), meus = live.current.settings.atalhos
+      const typingA = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
+      const bate = (a: AcaoAtalho) => { const k = atalhoDe(meus, a); return !!c && c === k && !(typingA && precisaForaDoTexto(k)) }
+      if (bate('busca')) { e.preventDefault(); setPal(p => !p) }
+      if (bate('menu')) { e.preventDefault(); setCompact(x => !x) }
+      if (bate('novoEvento')) { e.preventDefault(); quick({ kind: 'event' }) }
+      if (bate('novaPagina')) { e.preventDefault(); setView('notas'); setTimeout(() => window.dispatchEvent(new Event('kairotec:new-page')), 300) }
+      if (bate('kai')) { e.preventDefault(); setKaiAberta(true) }
       // modo apresentação: borra títulos, textos e nomes para compartilhar a tela em reunião
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); const on = document.documentElement.classList.toggle('apresentacao'); toast(on ? '🙈 Modo apresentação: dados borrados (passe o mouse para ver). Ctrl+Shift+H desliga' : '👀 Modo apresentação desligado') }
+      if (bate('apresentacao')) { e.preventDefault(); const on = document.documentElement.classList.toggle('apresentacao'); toast(on ? '🙈 Modo apresentação: dados borrados (passe o mouse para ver). Ctrl+Shift+H desliga' : '👀 Modo apresentação desligado') }
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
       if ((e.ctrlKey || e.metaKey) && !typing && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
         e.preventDefault()
@@ -258,8 +280,8 @@ function Shell() {
       const step = (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '[' || e.key === ']')) ? (e.key === ']' ? 1 : -1)
         : (e.ctrlKey && (e.key === 'PageDown' || e.key === 'PageUp')) ? (e.key === 'PageDown' ? 1 : -1) : 0
       if (step) { e.preventDefault(); setView(v => NAV[(NAV.findIndex(n => n.id === v) + step + NAV.length) % NAV.length].id) }
-      if (e.key === '?' && !typing) { e.preventDefault(); setKeys(k => !k) }
-      if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { e.preventDefault(); quick() }
+      if (bate('ajuda')) { e.preventDefault(); setKeys(k => !k) }
+      if (bate('novaTarefa') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { e.preventDefault(); quick() }
     }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,6 +359,12 @@ function Shell() {
   const [party, setParty] = useState(0)
   const isMob = useIsMobile()
   const [partyIcon, setPartyIcon] = useState<string>()
+  useEffect(() => { setSomConcluir(itemEmUso(data, 'som')?.id.slice(4)) }, [data.settings.lojaUso?.som, data.settings.lojaItens]) // eslint-disable-line react-hooks/exhaustive-deps
+  // meta do mês batida (com pelo menos 5 entregas): festa uma vez por mês
+  const metaMes = data.settings.metaPrazo ? metaDoMes(data, data.settings.metaPrazo) : null
+  useEffect(() => { const mes = new Date().toISOString().slice(0, 7)
+    if (metaMes?.bateu && metaMes.total >= 5 && data.settings.metaFesta !== mes) { setSettings({ metaFesta: mes }); setPartyIcon('🎯'); setParty(p => p + 1); play('fanfare'); toast(`🎯 Meta do mês batida: ${metaMes.pct}% no prazo! A Kai está dançando 💃`); kaiDo('dance') }
+  }, [metaMes?.bateu, metaMes?.total]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = new Date().toISOString().slice(0, 10), a = data.settings.aniversario
     if (a && t.slice(5) === a && data.settings.aniversarioFesta !== t) { setSettings({ aniversarioFesta: t }); setTimeout(() => { setPartyIcon('🎂'); setParty(p => p + 1); play('fanfare'); toast(`🎂 Feliz aniversário${data.settings.userName ? ', ' + data.settings.userName : ''}! A Kai preparou uma festa 🎉`) }, 1500) }
   }, [data.settings.aniversario]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -351,7 +379,9 @@ function Shell() {
     if (h >= 22 || h < 6) return { mood: 'sleep' as const, tip: 'zzz… hora de descansar 🌙' }
     if (data.settings.aniversario && t.slice(5) === data.settings.aniversario) return { mood: 'love' as const, tip: `Feliz aniversário${data.settings.userName ? ', ' + data.settings.userName : ''}! 🎂🎉` }
     if (hoje.length && feitas.length === hoje.length) return { mood: 'happy' as const, tip: 'Tudo de hoje feito! 🎉' }
+    if (overdue >= 6) return { mood: 'brava' as const, tip: `${overdue} entregas atrasadas! 😤 bora resolver juntas?` }
     if (overdue >= 3) return { mood: 'sad' as const, tip: `${overdue} entregas atrasadas… bora resolver juntas? 🥺` }
+    if (h >= 19) return { mood: 'sonolenta' as const, tip: 'Fim do dia… 🥱 que tal fechar por hoje?' }
     const fer = feriadoBrasil(t)
     if (fer) return { mood: 'happy' as const, tip: `Hoje é ${fer} 🎉` }
     if (overdue) return { mood: 'wow' as const, tip: `${overdue} ${overdue === 1 ? 'entrega atrasada' : 'entregas atrasadas'} 👀` }
@@ -412,6 +442,7 @@ function Shell() {
     <ImportSheet />
     <SelecaoKai />
     <Meeting />
+    {itemEmUso(data, 'fundo') && <FundoAnimado tipo={itemEmUso(data, 'fundo')!.id.slice(6)} />}
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
       <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}
@@ -427,11 +458,12 @@ function Shell() {
     <Tour open={!!data.settings.onboarded && !data.settings.tourKai} onDone={() => replaceAll({ ...live.current, settings: { ...live.current.settings, tourKai: true } })} />
     <Modal open={keys} onClose={() => setKeys(false)} title="⌨️ Atalhos de teclado">
       <div className="keys">{[
-        ['Ctrl K', 'Buscar ou executar qualquer coisa'], ['N', 'Criar (tarefa, evento ou página)'], ['Ctrl B', 'Recolher / abrir o menu'],
+        ...ACOES_ATALHO.map(a => [mostrar(atalhoDe(data.settings.atalhos, a.id)), a.nome]),
         ['Alt 1…0', 'Ir direto para uma aba'], ['[  ]', 'Aba anterior / próxima'], ['Ctrl Z / Ctrl Y', 'Desfazer / refazer'],
         ['Esc', 'Fechar janela'], ['← → (no cartão)', 'Mudar a coluna da tarefa'], ['Espaço (no cartão)', 'Concluir'], ['Enter (no cartão)', 'Abrir'],
-        ['/ (nas notas)', 'Inserir bloco'], ['Ctrl Alt K', 'Criação rápida (app de PC, de qualquer lugar)'], ['?', 'Esta tela'],
-      ].map(([k, l]) => <div key={k} className="key-row"><kbd>{k}</kbd><span>{l}</span></div>)}</div>
+        ['/ (nas notas)', 'Inserir bloco'], ['Ctrl Alt K', 'Criação rápida (app de PC, de qualquer lugar)'],
+      ].map(([k, l]) => <div key={k + l} className="key-row"><kbd>{k}</kbd><span>{l}</span></div>)}</div>
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Troque os atalhos em Ajustes → Atalhos.</p>
     </Modal>
     <nav className="side">
       <div className="side-top">
@@ -484,6 +516,13 @@ function Confetti({ done, icon }: { done: () => void; icon?: string }) {
     {CONF.map((c, i) => <motion.i key={i} style={{ left: `${c.x}%`, width: c.s, height: c.round ? c.s : c.s * .45, background: c.c, borderRadius: c.round ? '50%' : 2 }}
       initial={{ y: -30, rotate: 0, opacity: 1 }} animate={{ y: '105vh', rotate: c.r, x: [0, 20, -14, 8], opacity: [1, 1, .8, 0] }} transition={{ duration: 2.2 + c.d, delay: c.d, ease: 'easeIn' }} />)}
   </motion.div>
+}
+
+/** Fundo animado da loja da Kai: partículas leves atrás de tudo (some com "reduzir movimento"). */
+const PART = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 100, d: 9 + (i * 7) % 11, a: -((i * 13) % 17), s: .6 + ((i * 5) % 7) / 10 }))
+function FundoAnimado({ tipo }: { tipo: string }) {
+  const ch = tipo === 'neve' ? '❄' : tipo === 'estrelas' ? '✦' : tipo === 'folhas' ? '🍃' : '○'
+  return <div className={`fundo-anim fa-${tipo}`} aria-hidden>{PART.map((p, i) => <span key={i} style={{ left: `${p.x}%`, animationDuration: `${p.d}s`, animationDelay: `${p.a}s`, fontSize: `${p.s}rem` }}>{ch}</span>)}</div>
 }
 
 export default function App() {

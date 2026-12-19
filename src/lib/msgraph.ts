@@ -87,13 +87,13 @@ async function graph(path: string, init: { method?: string; headers?: Record<str
 export async function msSyncCalendar(d: Data): Promise<{ data: Data; count: number }> {
   const a = new Date(Date.now() - 7 * 864e5).toISOString(), b = new Date(Date.now() + 60 * 864e5).toISOString()
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-  let url: string | undefined = `/me/calendarView?startDateTime=${a}&endDateTime=${b}&$top=200&$select=id,subject,start,end,location,isAllDay,showAs,isCancelled`
+  let url: string | undefined = `/me/calendarView?startDateTime=${a}&endDateTime=${b}&$top=200&$select=id,subject,start,end,location,isAllDay,showAs,isCancelled,onlineMeeting`
   const items: OutlookItem[] = []
   for (let page = 0; url && page < 10; page++) {
     const j = await graph(url, { headers: { Prefer: `outlook.timezone="${tz}"` } })
     for (const e of j.value ?? []) {
       if (e.isCancelled) continue
-      items.push({ id: e.id, subject: e.subject ?? '(sem título)', start: e.start.dateTime, end: e.end.dateTime, location: e.location?.displayName || undefined, allDay: e.isAllDay, busy: e.showAs === 'free' ? 0 : 2 })
+      items.push({ id: e.id, subject: e.subject ?? '(sem título)', start: e.start.dateTime, end: e.end.dateTime, location: e.location?.displayName || undefined, allDay: e.isAllDay, busy: e.showAs === 'free' ? 0 : 2, link: e.onlineMeeting?.joinUrl || undefined })
     }
     url = j['@odata.nextLink']?.replace(GRAPH, '')
   }

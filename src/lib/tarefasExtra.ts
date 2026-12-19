@@ -14,7 +14,7 @@ export interface FiltroSalvo { nome: string; q: string; proj: string }
 
 /** Texto de busca de uma tarefa: título, responsável, área, tags e campos extras. */
 export function textoBusca(t: Task): string {
-  return [t.title, t.resp, t.area, ...(t.tags ?? []), ...Object.values(t.campos ?? {})].filter(Boolean).join(' ').toLowerCase()
+  return [t.title, t.resp, t.area, ...(t.tags ?? []), ...Object.values(t.campos ?? {}), ...(t.anexos ?? []).map(a => `${a.nome} ${a.texto ?? ''}`)].filter(Boolean).join(' ').toLowerCase()
 }
 /** Filtro: palavras soltas precisam aparecer todas (em qualquer campo). */
 export const passaFiltro = (t: Task, q: string) => q.trim().toLowerCase().split(/\s+/).filter(Boolean).every(w => textoBusca(t).includes(w))

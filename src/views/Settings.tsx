@@ -1,4 +1,5 @@
 import { hashPin } from '../lib/pin'
+import { ACOES_ATALHO, atalhoDe, combo, mostrar, quemUsa, type AcaoAtalho } from '../lib/atalhos'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { listBackups, makeBackup, type Backup } from '../lib/backup'
@@ -235,7 +236,10 @@ export default function Settings() {
               <Seg value={String(s.zoomPc ?? 100)} onChange={v => setSettings({ zoomPc: v === '100' ? undefined : Number(v) })} options={['90', '100', '110', '125'].map(v => ({ v, l: `${v}%` }))} /></>}
             {!window.kairotecDesktop && <small className="muted">Tamanho do texto: Ctrl + / Ctrl − no navegador (no celular segue o tamanho de fonte do aparelho).</small>}
           </div>
+          {!mobile && <div className="row wrap" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}><span className="muted" style={{ fontSize: 13 }}>Abrir tarefa</span>
+            <Seg value={s.tarefaJanela ? 'janela' : 'lado'} onChange={v => setSettings({ tarefaJanela: v === 'janela' || undefined })} options={[{ v: 'lado', l: 'Painel do lado' }, { v: 'janela', l: 'Janela no meio' }]} /></div>}
         </Sec>
+        {!mobile && <Sec id="atalhos" {...p} icon="⌨️" title="Atalhos" sub="escolha as teclas"><Atalhos /></Sec>}
         <Sec id="diag" {...p} icon="🩺" title="Diagnóstico" sub="erros guardados neste aparelho"><Diagnostico /></Sec>
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.06 }}>
@@ -390,5 +394,31 @@ function Instalar() {
     <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Se o TI bloquear o .exe, instale pelo navegador: vira um app com ícone, janela própria e funciona offline. Os dados ficam neste computador.</p>
     {pode ? <button className="btn sm" onClick={async () => { const e = w.kInstall; if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); w.kInstall = undefined; setPode(false) }}>💻 Instalar agora</button>
       : <div className="muted" style={{ fontSize: 12.5 }}>No Edge: menu <b>⋯</b> → <b>Aplicativos</b> → <b>Instalar este site como aplicativo</b>. No Chrome: ícone de instalar na barra de endereço.</div>}
+  </div>
+}
+
+/** Ajustes → Atalhos: clique em "trocar" e aperte a tecla nova. */
+function Atalhos() {
+  const { data, setSettings, toast } = useStore()
+  const meus = data.settings.atalhos
+  const [gravando, setGravando] = useState<AcaoAtalho | null>(null)
+  useEffect(() => {
+    if (!gravando) return
+    const h = (e: KeyboardEvent) => {
+      e.preventDefault(); e.stopPropagation()
+      if (e.key === 'Escape') { setGravando(null); return }
+      const c = combo(e); if (!c) return
+      const outro = quemUsa(meus, c, gravando)
+      if (outro) { toast(`${mostrar(c)} já é de “${outro.nome}”`); return }
+      setSettings({ atalhos: { ...meus, [gravando]: c } }); toast(`Pronto: ${mostrar(c)}`); setGravando(null)
+    }
+    window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true)
+  }, [gravando, meus, setSettings, toast])
+  return <div className="atalhos">
+    {ACOES_ATALHO.map(a => <div key={a.id} className="list-row"><span style={{ flex: 1 }}>{a.nome}</span>
+      <kbd className={gravando === a.id ? 'grav' : ''}>{gravando === a.id ? 'aperte a tecla…' : mostrar(atalhoDe(meus, a.id))}</kbd>
+      <Btn variant="sm" onClick={() => setGravando(g => g === a.id ? null : a.id)}>{gravando === a.id ? 'Cancelar' : 'Trocar'}</Btn>
+      {meus?.[a.id] && <Btn variant="sm ghost" onClick={() => { const { [a.id]: _, ...resto } = meus; void _; setSettings({ atalhos: resto }) }}>Padrão</Btn>}</div>)}
+    <small className="muted">Teclas sozinhas (como N) só valem fora dos campos de texto. Com Ctrl ou Alt valem em qualquer lugar.</small>
   </div>
 }

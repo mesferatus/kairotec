@@ -1,4 +1,5 @@
 import { eventsOn } from '../lib/recur'
+import { linkReuniao, nomeReuniao } from '../lib/outlook'
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
@@ -16,11 +17,12 @@ import { applyActions } from '../lib/ai'
 import { printMd } from '../lib/printreport'
 import { clicavel } from '../lib/clicavel'
 import { minhas3 } from '../lib/tarefasExtra'
+import { routineHints } from '../lib/kai'
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
 export default function Dashboard() {
-  const { data, upsertTask, toast, replaceAll } = useStore(); const { editTask, editEvent, quick } = useEditors()
+  const { data, upsertTask, toast, replaceAll, setSettings } = useStore(); const { editTask, editEvent, quick } = useEditors()
   const m = useMemo(() => metrics(data), [data])
   const t = today()
   const nowHM = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
@@ -37,6 +39,9 @@ export default function Dashboard() {
   const selEvents = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
   const selTasks = data.tasks.filter(x => x.due === sel && x.status !== 'done' && !(sel === t && x.estrelaDia === t))
   const tres = minhas3(data.tasks, t)
+  // a Kai lembra o que você costuma fazer neste dia da semana (e ainda não está na lista de hoje)
+  const doDia = useMemo(() => { const wd = new Date().getDay(), abertos = new Set(data.tasks.filter(x => x.status !== 'done' && x.due === t).map(x => x.title.toLowerCase()))
+    return routineHints(data, data.settings.kaiDismissed ?? []).filter(h => h.weekday === wd && !abertos.has(h.title.toLowerCase())).slice(0, 2) }, [data, t])
   const upcoming = data.tasks.filter(x => x.status !== 'done' && x.due && x.due >= t && x.due <= iso(addDays(new Date(), 14))).sort((a, b) => a.due!.localeCompare(b.due!))
 
   // Burndown: open estimated hours over next 14 days vs ideal
@@ -129,6 +134,7 @@ export default function Dashboard() {
         </div>}
       </Card>],
   ]
+  const fechados = data.settings.inicioFechados ?? []
   const ordem = ['proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
   const visiveis = cartoes.filter(c => c[1]).sort((x, y) => mob ? 0 : ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
   return <Page>
@@ -150,6 +156,9 @@ export default function Dashboard() {
           <motion.button className="rc-open" whileTap={{ scale: .9 }} whileHover={{ y: -2 }} onClick={() => setRc(true)} title="Recibo do dia: a impressorinha imprime seu resumo" aria-label="Recibo do dia">
             <span className="mini-pr"><i className="mp-paper" /><i className="mp-body" /><i className="mp-led" /></span><span className="rc-l">Recibo</span></motion.button></div>
         <div className="scroll pl-body">
+          {sel === t && doDia.map(h => <div key={h.key} className="kai-lembra"><span>🌙 {['Todo domingo', 'Toda segunda', 'Toda terça', 'Toda quarta', 'Toda quinta', 'Toda sexta', 'Todo sábado'][h.weekday]} você faz <b>{h.title}</b>.</span>
+            <button className="btn sm" onClick={() => { upsertTask({ title: h.title, due: t, start: t, projectId: h.projectId, priority: 'media', status: 'todo' }); toast('Coloquei em hoje ✓') }}>Pôr em hoje</button>
+            <button className="btn sm ghost icon" aria-label="Não lembrar mais" onClick={() => setSettings({ kaiDismissed: [...(data.settings.kaiDismissed ?? []), h.key] })}>✕</button></div>)}
           {sel === t && tres.length > 0 && <div className="tres" aria-label="Minhas 3 de hoje"><small>⭐ Minhas 3 de hoje</small>
             {tres.map(x => <div key={x.id} className="tres-i"><DoneToggle done={false} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: 'done' }); toast('Concluída ✓') }} /><span {...clicavel(() => editTask(x))}>{x.title}</span></div>)}</div>}
           {selEvents.length + selTasks.length === 0 ? <Empty icon="cal" text={sel === t ? 'Dia livre — bom momento para foco' : 'Nada marcado neste dia'} action="Evento" onAction={() => quick({ kind: 'event', date: sel })} /> :
@@ -162,8 +171,9 @@ export default function Dashboard() {
                 const past = sel < t || (sel === t && e.end < nowHM), live = sel === t && e.start <= nowHM && nowHM < e.end
                 return <motion.div key={e.id} className={`tl-i ${past ? 'past' : ''} ${live ? 'live' : ''}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }}>
                   <span className="tl-t mono">{e.start}</span><span className="tl-d" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)', borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }} />
-                  <div className="tl-c" {...clicavel(() => editEvent(e))}><b>{e.title}</b><small>{e.start}–{e.end}{live ? ' · agora' : ''}{e.location ? ` · ${e.location}` : ''}</small></div>
-                  {sel === t && !past && <button className="meet-go" title="Começar reunião" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: e.title } }))}>▶ Reunião</button>}
+                  <div className="tl-c" {...clicavel(() => editEvent(e))}><b>{e.title}</b><small>{e.start}–{e.end}{live ? ' · agora' : ''}{e.location && !linkReuniao(e) ? ` · ${e.location}` : ''}</small></div>
+                  {sel === t && !past && <div className="tl-acts">{linkReuniao(e) && <a className="meet-go entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" title={`Entrar no ${nomeReuniao(linkReuniao(e)!)}`}>🎥 Entrar</a>}
+                  <button className="meet-go" title="Começar reunião" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: e.title } }))}>▶ Reunião</button></div>}
                 </motion.div>
               })}
             </div>}
@@ -189,7 +199,9 @@ export default function Dashboard() {
     </div>
 
     <div className={`dash n${visiveis.length}`}>
-      {visiveis.map(([k, , el]) => <Fragment key={k}>{el}</Fragment>)}
+      {visiveis.map(([k, , el]) => mob ? <div key={k} className={`dob ${fechados.includes(k) ? 'fechado' : ''}`}>{el}
+        <button className="dob-b" aria-expanded={!fechados.includes(k)} aria-label={fechados.includes(k) ? 'Abrir cartão' : 'Recolher cartão'} onClick={() => setSettings({ inicioFechados: fechados.includes(k) ? fechados.filter(x => x !== k) : [...fechados, k] })}>›</button></div>
+        : <Fragment key={k}>{el}</Fragment>)}
     </div>
   </Page>
 }

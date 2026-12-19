@@ -1,7 +1,7 @@
 import type { CalEvent, Data } from './types'
 
 /** Item como o PowerShell devolve do Outlook (COM). */
-export interface OutlookItem { id: string; subject: string; start: string; end: string; location?: string; allDay?: boolean; busy?: number }
+export interface OutlookItem { id: string; subject: string; start: string; end: string; location?: string; allDay?: boolean; busy?: number; link?: string }
 
 /** Converte itens do Outlook em eventos do Kairotec (cada ocorrência de série vira um evento). */
 export function fromOutlook(items: OutlookItem[]): CalEvent[] {
@@ -11,6 +11,7 @@ export function fromOutlook(items: OutlookItem[]): CalEvent[] {
       id: `ol-${hash(i.id + i.start)}`, extId: i.id, source: 'outlook' as const, title: i.subject.trim(), date,
       start: i.allDay ? '00:00' : i.start.slice(11, 16), end: i.allDay || endDate !== date ? '23:59' : i.end.slice(11, 16),
       ...(i.location ? { location: i.location } : {}),
+      ...(i.link ? { link: i.link } : {}),
     }
   })
 }
@@ -23,3 +24,11 @@ export function mergeOutlook(d: Data, fresh: CalEvent[], source: 'outlook' | 'ic
 }
 
 function hash(s: string) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
+
+/** Link para entrar na reunião (Teams, Zoom, Meet, Webex): do Outlook ou achado no local. */
+export function linkReuniao(e: { link?: string; location?: string }): string | undefined {
+  if (e.link) return e.link
+  const m = e.location?.match(/https:\/\/[^\s<>"]*(teams\.microsoft\.com|teams\.live\.com|zoom\.us|meet\.google\.com|webex\.com)[^\s<>"]*/i)
+  return m?.[0]
+}
+export const nomeReuniao = (u: string) => /teams/i.test(u) ? 'Teams' : /zoom/i.test(u) ? 'Zoom' : /meet\.google/i.test(u) ? 'Meet' : 'reunião'

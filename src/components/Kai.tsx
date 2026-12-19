@@ -9,7 +9,7 @@ import { roupaDoTema } from '../lib/temasRoupa'
  * Kai — o mascote do Kairotec: uma bolinha-lua com antena de estrelinha.
  * As cores vêm do tema (--kai-body, --kai-ink, --kai-cheek), então ela combina com tudo.
  */
-export type Mood = 'idle' | 'happy' | 'think' | 'sleep' | 'wow' | 'sad' | 'love'
+export type Mood = 'idle' | 'happy' | 'think' | 'sleep' | 'wow' | 'sad' | 'love' | 'brava' | 'sonolenta'
 /** Gestos/animações da Kai. */
 export type KaiAct = 'wave' | 'hop' | 'spin' | 'look' | 'yawn' | 'cheer' | 'fly' | 'loop' | 'heart' | 'special'
   | 'dance' | 'jelly' | 'float' | 'shake' | 'flip' | 'peek' | 'sneeze' | 'sing' | 'stretch' | 'nod'
@@ -138,6 +138,8 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
     : mood === 'sleep' ? <path d={`M${cx - 4} 36 q4 4 8 0`} stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       : mood === 'wow' ? <circle cx={cx + ex} cy={36 + ey} r="4" fill="var(--kai-ink)" />
       : mood === 'love' ? <path transform={`translate(${cx} 36.5) scale(.55)`} d="M0 5C-9-2-6-9 0-5 6-9 9-2 0 5z" fill="#ff5d8f" />
+      : mood === 'brava' ? <g><ellipse cx={cx + ex * .5} cy={38 + ey * .5} rx="3" ry="3.2" fill="var(--kai-ink)" /><path d={`M${cx - 5} ${cx < 32 ? 31 : 34} L${cx + 5} ${cx < 32 ? 34 : 31}`} stroke="var(--kai-ink)" strokeWidth="2.2" strokeLinecap="round" /></g>
+      : mood === 'sonolenta' ? <g><path d={`M${cx - 4} 37 h8`} stroke="var(--kai-ink)" strokeWidth="2.4" strokeLinecap="round" /><path d={`M${cx - 4} 37 q4 3.4 8 0`} fill="var(--kai-ink)" /></g>
       : mood === 'sad' ? <g><ellipse cx={cx + ex * .5} cy={37.5 + ey * .5} rx="3" ry="3.6" fill="var(--kai-ink)" /><path d={`M${cx - 5} ${cx < 32 ? 31 : 32.5} l10 ${cx < 32 ? 1.5 : -1.5}`} stroke="var(--kai-ink)" strokeWidth="1.8" strokeLinecap="round" /></g>
         : <motion.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
   return <svg width={size} height={size} viewBox="0 0 64 64" className="kai-face" aria-hidden>
@@ -160,6 +162,8 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
     {mood === 'think' ? <circle cx="32" cy="46" r="1.8" fill="var(--kai-ink)" />
       : mood === 'sleep' ? <path d="M30 46h4" stroke="var(--kai-ink)" strokeWidth="2" strokeLinecap="round" />
         : mood === 'wow' ? <ellipse cx="32" cy="47" rx="2.6" ry="3.2" fill="var(--kai-ink)" />
+          : mood === 'brava' ? <path d="M28 47.5q4 -2.4 8 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          : mood === 'sonolenta' ? <ellipse cx="32" cy="46.5" rx="2" ry="2.6" fill="var(--kai-ink)" />
           : mood === 'sad' ? <path d="M28.5 47.5q3.5 -3 7 0" stroke="var(--kai-ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           : <path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />}
     <Extra form={form} />

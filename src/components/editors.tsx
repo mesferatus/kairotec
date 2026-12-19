@@ -1,4 +1,5 @@
 import { estimateBias } from '../lib/projetos'
+import { linkReuniao, nomeReuniao } from '../lib/outlook'
 import { msConnected, msCreateEvent } from '../lib/msgraph'
 import { shareList } from '../lib/life'
 import { canShareLive, createShared, shareUrl, stopShared, WEB_URL } from '../lib/sharelist'
@@ -8,7 +9,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useStore, useAcoes, uid } from '../lib/store'
 import type { Task, CalEvent } from '../lib/types'
 import { STATUS_LABEL, PRIORITY_LABEL, REPEAT_LABEL, type Repeat } from '../lib/types'
-import { Btn, Icon, Modal } from './ui'
+import { Btn, Icon, Modal, useIsMobile } from './ui'
 import { today, parse } from '../lib/date'
 import { QuickAdd } from './QuickAdd'
 import { Anexos, arrumarAnexos } from './Anexos'
@@ -57,6 +58,7 @@ function ProjectSelect({ value, onChange }: { value?: string; onChange: (v?: str
 
 function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void }) {
   const { upsertTask, removeTask, toast, startTimer, data, setSettings } = useStore()
+  const painelLado = !useIsMobile() && data.settings.tarefaJanela !== true
   const hoje = today()
   const bias = estimateBias(data)
   const [f, setF] = useState<Partial<Task>>({})
@@ -66,7 +68,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
   // anexos: ao salvar, apaga os removidos; ao cancelar, apaga os que foram anexados agora
   const cancel = () => { arrumarAnexos(f.anexos, t?.anexos); close() }
   const save = () => { if (!f.title?.trim()) return; arrumarAnexos(t?.anexos, f.anexos); upsertTask({ ...f, title: f.title.trim() }); toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada'); close() }
-  return <Modal open={!!t} onClose={cancel} title={f.id ? 'Editar tarefa' : 'Nova tarefa'} footer={<>
+  return <Modal open={!!t} onClose={cancel} lado={painelLado && !!f.id} title={f.id ? 'Editar tarefa' : 'Nova tarefa'} footer={<>
     {f.id && <Btn variant="ghost" onClick={() => { removeTask(f.id!); close() }} style={{ color: 'var(--bad)' }}><Icon n="trash" /> Excluir</Btn>}
     {f.id && f.status !== 'done' && <Btn variant="ghost" onClick={() => { arrumarAnexos(t?.anexos, f.anexos); upsertTask({ ...f, title: f.title?.trim() || 'Tarefa' }); startTimer(f.id!); close() }} style={{ marginRight: 'auto' }}>▶ Foco 25 min</Btn>}
     {f.id && f.status === 'done' && <span style={{ marginRight: 'auto' }} />}
@@ -157,7 +159,7 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
     </div>
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 10 }}>
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
-      <div className="field"><label>Local / link</label><input className="input" value={f.location ?? ''} onChange={x => s({ location: x.target.value })} /></div>
+      <div className="field"><label>Local / link</label><input className="input" value={f.location ?? ''} onChange={x => s({ location: x.target.value })} />{linkReuniao(f) && <a className="ev-entrar" href={linkReuniao(f)} target="_blank" rel="noreferrer">🎥 Entrar no {nomeReuniao(linkReuniao(f)!)}</a>}</div>
     </div>
     {!f.id && msConnected() && <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={noOutlook} onChange={x => setNoOutlook(x.target.checked)} /> 📤 Criar também no Outlook</label>}
     <div className="field"><label>🚗 Deslocamento até lá</label><div className="row wrap" style={{ gap: 6 }}>{[0, 10, 20, 30, 45, 60].map(n =>

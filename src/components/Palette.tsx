@@ -39,7 +39,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Aba anterior', h: '[', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '[' })) },
       ...nav.map(n => ({ l: `Ir para ${n.l}`, h: n.k ? `Alt+${n.k}` : '', tipo: 'tela' as const, run: () => go(n.id) })),
       ...THEMES.map(t => ({ l: `Tema: ${t.name}`, h: 'tema', tipo: 'tema' as const, run: () => setSettings({ theme: t.id }) })),
-      ...data.tasks.map(t => ({ l: t.title, h: ['tarefa', proj(t.projectId), t.due?.slice(5).split('-').reverse().join('/')].filter(Boolean).join(' · '), tipo: 'tarefa' as const, task: t, tags: t.tags, proj: proj(t.projectId), run: () => editTask(t) })),
+      ...data.tasks.map(t => ({ l: t.title, h: ['tarefa', proj(t.projectId), t.due?.slice(5).split('-').reverse().join('/')].filter(Boolean).join(' · '), tipo: 'tarefa' as const, task: t, tags: t.tags, proj: proj(t.projectId), body: t.anexos?.some(a => a.texto) ? fold(t.anexos.map(a => a.texto ?? '').join(' ')) : undefined, run: () => editTask(t) })),
       ...data.events.map(e => ({ l: e.title, h: `evento ${e.date.slice(5).split('-').reverse().join('/')}`, tipo: 'evento' as const, proj: proj(e.projectId), run: () => editEvent(e) })),
       ...data.notes.filter(n => !n.trashed && !n.privada).map(n => ({ l: `${n.icon ?? '📄'} ${n.title}`, h: 'página', tipo: 'pagina' as const, tags: n.tags, body: fold(n.body.slice(0, 4000)), run: () => { requestNote(n.id); go('notas') } })),
     ]
@@ -62,7 +62,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       if (filtrando && !passa(o)) continue
       const at = s ? o.k.indexOf(s) : 0
       const score = !s ? 1 : at === 0 ? 3 : at > 0 ? (o.k[at - 1] === ' ' ? 2 : 1) : o.body?.includes(s) ? .5 : 0
-      if (score) { out.push({ ...o, score, h: score === .5 ? `${o.h} · no texto` : o.h }); if (out.length > 200) break }
+      if (score) { out.push({ ...o, score, h: score === .5 ? `${o.h} · ${o.tipo === 'tarefa' ? 'no PDF anexado' : 'no texto'}` : o.h }); if (out.length > 200) break }
     }
     return out.sort((a, b) => b.score - a.score).slice(0, filtrando ? 30 : 9)
   }, [f, index, data.projects])

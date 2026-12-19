@@ -27,7 +27,14 @@ export function Anexos({ value, onChange }: { value: Anexo[]; onChange: (v: Anex
   const add = async (files: (File | Blob)[], nomes?: string[]) => {
     const novos: Anexo[] = []
     for (const [i, f] of files.entries()) {
-      try { novos.push(await guardarAnexo(f, nomes?.[i] ?? (f as File).name ?? 'print.png')) } catch (e) { logErro('anexo', e); toast(e instanceof Error ? e.message : 'Não deu para anexar') }
+      try {
+        const a = await guardarAnexo(f, nomes?.[i] ?? (f as File).name ?? 'print.png')
+        // PDF: guarda o texto (até 8 mil letras) para a busca (Ctrl+K) achar o que está dentro dele
+        if (f.type === 'application/pdf' || /\.pdf$/i.test(a.nome)) {
+          try { const { pdfText } = await import('../lib/pdf'); const { text } = await pdfText(await f.arrayBuffer(), 30); const t = text.replace(/\s+/g, ' ').trim().slice(0, 8000); if (t) a.texto = t } catch { /* PDF só de imagem: sem texto */ }
+        }
+        novos.push(a)
+      } catch (e) { logErro('anexo', e); toast(e instanceof Error ? e.message : 'Não deu para anexar') }
     }
     if (novos.length) { onChange([...value, ...novos]); toast(novos.length === 1 ? '📎 Anexado' : `📎 ${novos.length} anexos`) }
   }
