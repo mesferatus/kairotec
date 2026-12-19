@@ -2503,3 +2503,52 @@ html.densa .titem { min-height: 26px; }
 .col-abas .chip b { font-size: 11.5px; }
 .col-abas .chip.on { background: var(--card); color: var(--text); border: 1.5px solid var(--accent); font-weight: 700; }
 .col-abas .dot { width: 8px; height: 8px; border-radius: 50%; }
+.meet-go.entrar { text-decoration: none; background: var(--accent); color: var(--accent-ink); }
+.ev-entrar { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.ev-entrar:hover { text-decoration: underline; }
+/* fundo animado (loja da Kai) */
+.fundo-anim { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+.fundo-anim span { position: absolute; top: -8%; color: var(--accent); opacity: .35; animation: fa-cai linear infinite; }
+.fa-neve span { color: #fff; opacity: .5; }
+.fa-estrelas span { animation-name: fa-pisca; top: auto; }
+.fa-estrelas span:nth-child(odd) { top: 20%; } .fa-estrelas span:nth-child(3n) { top: 55%; } .fa-estrelas span:nth-child(4n) { top: 80%; }
+.fa-folhas span { animation-name: fa-vento; opacity: .45; }
+.fa-bolhas span { top: auto; bottom: -8%; animation-name: fa-sobe; color: var(--accent); }
+@keyframes fa-cai { to { transform: translate(30px, 115vh) rotate(200deg); } }
+@keyframes fa-vento { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(60px, 55vh) rotate(160deg); } 100% { transform: translate(-20px, 115vh) rotate(320deg); } }
+@keyframes fa-sobe { to { transform: translate(-20px, -115vh); } }
+@keyframes fa-pisca { 0%, 100% { opacity: .1; transform: scale(.7); } 50% { opacity: .6; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .fundo-anim { display: none; } }
+.kai-lembra { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; }
+.kai-lembra > span { flex: 1; min-width: 0; }
+/* Início no celular: cartões recolhíveis */
+.dob { position: relative; min-width: 0; }
+.dob-b { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: 22px; cursor: pointer; transform: rotate(90deg); transition: transform .2s; }
+.dob.fechado .dob-b { transform: rotate(0deg); }
+.dob .card-h { padding-right: 52px; }
+.dob.fechado .card-b { display: none; }
+.dob.fechado .card { min-height: 0 !important; }
+.atalhos kbd { font-family: var(--f-mono); font-size: 12px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card-2); min-width: 64px; text-align: center; }
+.atalhos kbd.grav { border-color: var(--accent); color: var(--accent); }
+/* PC: bandeja de tarefas no calendário */
+.bandeja-b { position: fixed; right: 24px; bottom: 96px; z-index: 40; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 99px; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.bandeja { position: fixed; right: 24px; top: 110px; bottom: 96px; width: 250px; z-index: 40; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+.bandeja-h { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.bandeja-l { overflow: auto; padding: 8px 10px; display: grid; gap: 10px; align-content: start; }
+.bandeja-l small { display: block; margin-bottom: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.bandeja-i { display: flex; align-items: center; gap: 8px; padding: 7px 9px; margin-bottom: 4px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--line); font-size: 12.5px; cursor: grab; }
+.bandeja-i:active { cursor: grabbing; }
+.bandeja-i .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+/* PC: tarefa em painel lateral (estilo Notion) */
+@media (min-width: 900px) {
+  .overlay.lado { justify-content: flex-end; align-items: stretch; padding: 0 !important; background: rgba(0,0,0,.28); backdrop-filter: none; }
+  .overlay.lado .modal { width: min(560px, 46vw); max-width: none; height: 100dvh; max-height: none; border-radius: 22px 0 0 22px; border: 1px solid var(--line); border-right: 0; display: flex; flex-direction: column; }
+  .overlay.lado .modal-b { flex: 1; overflow: auto; }
+}
+/* celular: botões do caderno grandes o bastante para o dedo */
+@media (max-width: 899px) {
+  .tadd, .tcaret { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
+  .titem { min-height: 44px; }
+}
+.tl-acts { grid-column: 3; display: flex; gap: 6px; flex-wrap: wrap; padding: 0 10px 6px; }
+.tl-acts .meet-go { white-space: nowrap; }

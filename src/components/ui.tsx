@@ -1,7 +1,7 @@
 import { AnimatePresence, animate, motion, type HTMLMotionProps } from 'framer-motion'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { play } from '../lib/sound'
+import { playConcluir } from '../lib/sound'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 32, mass: .7 } as const
 
@@ -39,12 +39,12 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
     </button>))}</div>
 }
 
-export function Modal({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+export function Modal({ open, onClose, title, children, footer, lado }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; /** PC: abre como painel lateral à direita */ lado?: boolean }) {
   useEffect(() => { if (!open) return; const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [open, onClose])
   // portal: a página tem transform/filtro na animação, e isso prenderia a janela dentro dela (no celular aparecia lá embaixo)
   return createPortal(<AnimatePresence>{open && (
-    <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
-      <motion.div className="modal" initial={{ opacity: 0, y: 16, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
+    <motion.div className={`overlay ${lado ? 'lado' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
+      <motion.div className="modal" initial={lado ? { opacity: 0, x: 60 } : { opacity: 0, y: 16, scale: .97 }} animate={lado ? { opacity: 1, x: 0 } : { opacity: 1, y: 0, scale: 1 }} exit={lado ? { opacity: 0, x: 40 } : { opacity: 0, y: 8, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
         <div className="modal-h">{title}<button className="btn ghost icon" onClick={onClose}><Icon n="x" /></button></div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
@@ -74,7 +74,7 @@ export function Empty({ icon, text, action, onAction }: { icon: string; text: st
 const BURST = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return { x: Math.cos(a) * 22, y: Math.sin(a) * 22, c: ['var(--accent)', 'var(--ok)', 'var(--warn)', 'var(--info)', 'var(--c2)'][i % 5] } })
 export function DoneToggle({ done, onToggle, color = 'var(--accent)' }: { done: boolean; onToggle: () => void; color?: string }) {
   const [pop, setPop] = useState(0)
-  return <motion.button className={`done-t ${done ? 'on' : ''}`} aria-label={done ? 'Reabrir' : 'Concluir'} onClick={e => { e.stopPropagation(); if (!done) { setPop(p => p + 1); navigator.vibrate?.(18); play('pop') } onToggle() }}
+  return <motion.button className={`done-t ${done ? 'on' : ''}`} aria-label={done ? 'Reabrir' : 'Concluir'} onClick={e => { e.stopPropagation(); if (!done) { setPop(p => p + 1); navigator.vibrate?.(18); playConcluir() } onToggle() }}
     whileTap={{ scale: .8 }} animate={done ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={{ duration: .3 }} style={{ borderColor: color, background: done ? color : 'transparent', position: 'relative', overflow: 'visible' }}>
     <AnimatePresence>{done && <motion.svg key="c" width="12" height="12" viewBox="0 0 24 24" initial={{ pathLength: 0, opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.path d="M5 12l5 5 9-10" fill="none" stroke="var(--accent-ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .25 }} />

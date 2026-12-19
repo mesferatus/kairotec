@@ -30,6 +30,21 @@ export const PROJ_TEMPLATES: ProjTemplate[] = [
   { id: 'kaizen', name: 'Melhoria contínua (Kaizen)', icon: '♻️', color: '#a9d18e', tasks: [
     { title: 'Escolher o problema e medir o hoje', dia: 0, horas: 2 }, { title: 'Causa raiz (5 porquês / Ishikawa)', dia: 2, horas: 2 }, { title: 'Testar a melhoria', dia: 5, horas: 3 },
     { title: 'Medir o resultado', dia: 12, horas: 1 }, { title: 'Padronizar e compartilhar', dia: 14, horas: 1 }] },
+  { id: 'frete', name: 'Cotação de frete / transportadora', icon: '🚛', color: '#9fc4e8', tasks: [
+    { title: 'Levantar volumes e rotas', dia: 0, horas: 2 }, { title: 'Pedir cotação para 3 transportadoras', dia: 1, horas: 1, prioridade: 'alta' },
+    { title: 'Comparar preço, prazo e OTIF histórico', dia: 4, horas: 2 }, { title: 'Aprovar com o gestor', dia: 5, horas: .5 }, { title: 'Formalizar contrato e tabela', dia: 7, horas: 1 }] },
+  { id: 'obsoletos', name: 'Revisão de estoque parado', icon: '🧊', color: '#b8d8e0', tasks: [
+    { title: 'Extrair itens sem giro há 180 dias', dia: 0, horas: 1 }, { title: 'Classificar: usar, vender, sucatear', dia: 2, horas: 3 },
+    { title: 'Validar com engenharia e compras', dia: 4, horas: 1, prioridade: 'alta' }, { title: 'Executar baixas e ajustes', dia: 7, horas: 2 }, { title: 'Registrar economia no relatório', dia: 8, horas: 1 }] },
+  { id: 'layout', name: 'Mudança de layout do armazém', icon: '🗺️', color: '#d9c3a0', tasks: [
+    { title: 'Mapear fluxo atual e gargalos', dia: 0, horas: 3 }, { title: 'Desenhar layout novo', dia: 3, horas: 4 }, { title: 'Validar segurança (rotas e extintores)', dia: 5, horas: 1, prioridade: 'alta' },
+    { title: 'Planejar a mudança por etapas', dia: 6, horas: 2 }, { title: 'Atualizar endereços no sistema', dia: 10, horas: 2 }, { title: 'Medir produtividade depois', dia: 20, horas: 1 }] },
+  { id: 'treinamento', name: 'Treinamento da equipe', icon: '🎓', color: '#f0b7c9', tasks: [
+    { title: 'Definir o que treinar e para quem', dia: 0, horas: 1 }, { title: 'Preparar material (POP / slides)', dia: 2, horas: 3 },
+    { title: 'Agendar turmas', dia: 3, horas: .5 }, { title: 'Aplicar treinamento', dia: 7, horas: 2, prioridade: 'alta' }, { title: 'Registrar lista de presença e avaliação', dia: 8, horas: .5 }] },
+  { id: 'onboarding', name: 'Novo colaborador', icon: '👋', color: '#a8d8b9', tasks: [
+    { title: 'Pedir acessos (sistemas, e-mail, crachá)', dia: 0, horas: .5, prioridade: 'alta' }, { title: 'Preparar plano da primeira semana', dia: 1, horas: 1 },
+    { title: 'Apresentar a equipe e o processo', dia: 5, horas: 1 }, { title: 'Acompanhar na operação', dia: 7, horas: 2 }, { title: 'Conversa de 30 dias', dia: 35, horas: .5 }] },
   { id: 'viagem', name: 'Viagem / evento', icon: '✈️', color: '#c9a7ff', tasks: [
     { title: 'Reservar passagem e hotel', dia: 0, horas: 1 }, { title: 'Preparar materiais', dia: 3, horas: 2 }, { title: 'Confirmar agenda', dia: 5, horas: .5 }, { title: 'Relatório da viagem', dia: 9, horas: 1 }] },
 ]

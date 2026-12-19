@@ -1,4 +1,5 @@
 import { eventsOn } from '../lib/recur'
+import { linkReuniao, nomeReuniao } from '../lib/outlook'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
@@ -27,7 +28,7 @@ function lanes(evs: CalEvent[]) {
 const HOURS = Array.from({ length: 24 }, (_, i) => i), PX = 48
 
 export default function Agenda({ switcher }: { switcher?: ReactNode }) {
-  const { data, upsertEvent, upsertTask } = useStore(); const { editEvent, editTask, quick } = useEditors()
+  const { data, upsertEvent, upsertTask, toast } = useStore(); const { editEvent, editTask, quick } = useEditors()
   const [anchor, setAnchor] = useState(new Date())
   const [now, setNow] = useState(new Date())
   const scroller = useRef<HTMLDivElement>(null)
@@ -44,7 +45,9 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     const st = `${pad(h)}:${pad(m % 60)}`; editEvent({ date: ds, start: st, end: plusHour(st) })
   }
   const onDrop = (ds: string, e: React.DragEvent<HTMLDivElement>) => {
-    const id = e.dataTransfer.getData('text'); const ev = data.events.find(x => x.id === id); if (!ev) return
+    const id = e.dataTransfer.getData('text')
+    if (id.startsWith('t:')) { upsertTask({ id: id.slice(2), due: ds }); toast('Prazo movido 📅'); return }
+    const ev = data.events.find(x => x.id === id); if (!ev) return
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top - Number(e.dataTransfer.getData('off') || 0)
     const start = Math.max(0, Math.round((y / PX) * 4) * 15), dur = toMin(ev.end) - toMin(ev.start)
     const f = (m: number) => `${pad(Math.floor(Math.min(m, 1439) / 60))}:${pad(Math.min(m, 1439) % 60)}`
@@ -113,7 +116,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
               return <motion.div key={e.id} className="ev" draggable={false} initial={{ opacity: 0, scale: .95 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ scale: 1.02, zIndex: 5 }}
                 style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}>
                 <div draggable onDragStart={x => { x.dataTransfer.setData('text', e.id); x.dataTransfer.setData('off', String(x.clientY - (x.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top)) }} style={{ height: '100%' }}>
-                  <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}
+                  <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}>🎥 Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
                 </div>
                 <div className="ev-resize" title="Arraste para mudar a duração" onClick={x => x.stopPropagation()} onPointerDown={x => {
                   x.stopPropagation(); x.preventDefault()
