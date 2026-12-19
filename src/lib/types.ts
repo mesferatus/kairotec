@@ -13,8 +13,14 @@ export interface Task {
   checklist?: { id: string; text: string; done: boolean }[]
   /** quem faz (quando divide com a equipe) */
   resp?: string
-  /** ⭐ prioridade do dia: aparece primeiro */
+  /** 📌 fixada no topo das listas */
   estrela?: boolean
+  /** ⭐ uma das "minhas 3 do dia" (data AAAA-MM-DD em que foi marcada) */
+  estrelaDia?: string
+  /** área ou setor (para dividir com a equipe) */
+  area?: string
+  /** campos personalizados (id do campo em settings.camposTarefa → valor) */
+  campos?: Record<string, string>
   timeLog?: { start: string; end: string }[]
   /** lista compartilhada ao vivo (id do Gist) */
   shareId?: string
@@ -31,6 +37,8 @@ export interface Anexo { id: string; nome: string; tipo: string; tam: number; at
 export interface CalEvent {
   id: string; title: string; date: string; start: string; end: string
   projectId?: string; location?: string; color?: string
+  /** minutos de deslocamento até o local (a Kai avisa a hora de sair) */
+  deslocamento?: number
   repeat?: Repeat; until?: string
   source?: 'outlook' | 'ics' | 'google'; extId?: string
   editadoEm?: string
@@ -74,7 +82,7 @@ export interface ModeloProjeto { id: string; name: string; icon: string; color: 
 /** modelo de página feito por você (a partir de uma nota) */
 interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
-export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiJeito?: 'auto' | 'trabalho' | 'divertida'; /** meta do mês de entregas no prazo (%) */ metaPrazo?: number; kaiLembraPausa?: boolean; densidade?: 'compacta'; zoomPc?: number; bloqueioMin?: number
+export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiJeito?: 'auto' | 'trabalho' | 'divertida'; /** meta do mês de entregas no prazo (%) */ metaPrazo?: number; kaiLembraPausa?: boolean; densidade?: 'compacta'; zoomPc?: number; bloqueioMin?: number; feriadosDE?: boolean; camposTarefa?: import('./tarefasExtra').CampoTarefa[]; filtrosSalvos?: import('./tarefasExtra').FiltroSalvo[]; /** MM-DD */ aniversario?: string; aniversarioFesta?: string; lojaGasto?: number; lojaItens?: string[]; lojaUso?: Partial<Record<'festa' | 'pet' | 'aura', string>>
   limiteAndamento?: number; kaiAvisaPrazos?: boolean; kaiAvisoDia?: string; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string; widgets?: WidgetCfg[]; pastasNotas?: PastaNota[] }
 
 export interface Data {

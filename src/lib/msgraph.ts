@@ -13,7 +13,7 @@ import { logErro } from './diag'
 import { lerSegredo, gravarSegredo } from './segredo'
 
 const K_CLIENT = 'kairotec:ms-client', K_TOKEN = 'kairotec:ms-token', K_ETAG = 'kairotec:ms-xlsx-etag'
-const SCOPE = 'offline_access User.Read Calendars.Read Files.ReadWrite'
+const SCOPE = 'offline_access User.Read Calendars.ReadWrite Files.ReadWrite'
 const AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0', GRAPH = 'https://graph.microsoft.com/v1.0'
 const XLSX_PATH = 'Kairotec/Kairotec.xlsx'
 
@@ -99,6 +99,15 @@ export async function msSyncCalendar(d: Data): Promise<{ data: Data; count: numb
   }
   const fresh = fromOutlook(items)
   return { data: { ...mergeOutlook(d, fresh, 'outlook'), settings: { ...d.settings, lastOutlookSync: new Date().toISOString() } }, count: fresh.length }
+}
+
+/** Cria o compromisso também no Outlook (mão dupla). Devolve o id do Outlook. */
+export async function msCreateEvent(ev: { title: string; date: string; start: string; end: string; location?: string }): Promise<string | undefined> {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const j = await graph('/me/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    subject: ev.title, start: { dateTime: `${ev.date}T${ev.start}:00`, timeZone: tz }, end: { dateTime: `${ev.date}T${ev.end}:00`, timeZone: tz },
+    ...(ev.location ? { location: { displayName: ev.location } } : {}) }) })
+  return j.id
 }
 
 // ---------------- Excel no OneDrive (ao vivo) ----------------

@@ -38,7 +38,6 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
   const icsEvents = data.events.filter(e => e.source === 'ics').length
 
   return <>
-    <details className="adv"><summary>Avançado: conta Microsoft</summary><MsAccount /></details>
     <Card title="Outlook" sub={desk ? (s.outlookAuto ? `automático · ${ago(s.lastOutlookSync)}` : '') : 'no app de desktop'}>
       {desk ? <>
         <div className="list-row"><span className="cx-ic">📅</span><div style={{ flex: 1 }}><b>Agenda do Outlook deste computador</b>
@@ -60,6 +59,7 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
           {s.googleIcs && <Btn variant="sm ghost" onClick={() => { replaceAll({ ...data, events: data.events.filter(e => e.source !== 'google'), settings: { ...s, googleIcs: undefined } }); setGIcs(''); toast('Google Agenda removida') }}>Remover</Btn>}
         </div></div></div>
     </Card>
+    <MsAccount />
 
     {parte !== 'resto' && <Card title="Celular" sub={syncConnected() ? '● sincronização ligada' : ''}>
       {syncConnected() ? <>

@@ -10,6 +10,8 @@ import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
+import { temaDaRoupa } from '../lib/temasRoupa'
+import { ITENS_LOJA, NOMES_CAT, comprar, estrelinhas, itemEmUso, temItem, type CategoriaLoja } from '../lib/loja'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking } from '../lib/speech'
 import { styleProfile } from '../lib/plano'
@@ -107,15 +109,29 @@ export default function Assistant() {
           </div>
           <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, um acessório novo: {KAI_LEVELS.slice(1).map(l => l.item).join(', ')}.</div>
         </Card>
-        <Card title="👗 Guarda-roupa da Kai" sub={`${achs.filter(a => a.got).length}/${achs.length} conquistas`}>
+        <Card title="👗 Guarda-roupa da Kai" sub="Tudo liberado ✨">
           <div className="kai-ward">
             <button className={`kai-outfit ${data.settings.kaiOutfit === 'nenhuma' || (!data.settings.kaiOutfit && !season()) ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: 'nenhuma' })}><span className="ko-face"><OutfitPreview o="nenhuma" /></span><small>Sem roupa</small></button>
             {season() && <button className={`kai-outfit ${data.settings.kaiOutfit === season() || !data.settings.kaiOutfit ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: season() })} title="Roupinha da estação — só nesta época!"><span className="ko-face"><OutfitPreview o={season()!} /></span><small>{OUTFITS[season()!]}</small><i>da estação ✨</i></button>}
-            {achs.map(a => <button key={a.id} disabled={!a.got} title={a.got ? OUTFITS[a.outfit] : `${a.desc} (${a.progress})`} className={`kai-outfit ${data.settings.kaiOutfit === a.outfit ? 'on' : ''} ${a.got ? '' : 'locked'}`}
-              onClick={() => { setSettings({ kaiOutfit: a.outfit }); play('pop') }}>
-              <span className="ko-face">{a.got ? <OutfitPreview o={a.outfit} /> : <span className="ko-lock">🔒</span>}</span>
-              <small>{a.got ? OUTFITS[a.outfit].replace(/ \S+$/, '') : a.progress}</small><i>{a.icon} {a.title}</i></button>)}
+            {achs.map(a => { const tm = temaDaRoupa(a.outfit); return <div key={a.id} className="ko-wrap">
+              <button title={`${OUTFITS[a.outfit]} · ${a.got ? 'conquista feita!' : `${a.desc} (${a.progress})`}`} className={`kai-outfit ${data.settings.kaiOutfit === a.outfit ? 'on' : ''}`}
+                onClick={() => { setSettings({ kaiOutfit: a.outfit }); play('pop') }}>
+                <span className="ko-face"><OutfitPreview o={a.outfit} /></span>
+                <small>{OUTFITS[a.outfit].replace(/ \S+$/, '')}</small><i>{a.got ? '🏆' : a.icon} {a.title}</i></button>
+              {tm && <button className={`ko-tema-b ${data.settings.theme === tm.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: tm.id, kaiOutfit: a.outfit, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${tm.name} (a Kai já vem vestida)`}>🎨 {tm.name}</button>}
+            </div> })}
           </div>
+        </Card>
+        <Card title="🛍️ Loja da Kai" sub={`${estrelinhas(data)} ⭐ estrelinhas · ganhe conversando com a Kai e concluindo tarefas`}>
+          {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => <div key={cat} className="loja-cat">
+            <div className="loja-ct"><b>{NOMES_CAT[cat]}</b>{itemEmUso(data, cat) && <button className="link" onClick={() => setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: undefined } })}>tirar</button>}</div>
+            <div className="loja-g">{ITENS_LOJA.filter(i => i.cat === cat).map(i => { const tem = temItem(data, i.id), uso = data.settings.lojaUso?.[cat] === i.id, pode = estrelinhas(data) >= i.preco
+              return <button key={i.id} className={`loja-i ${uso ? 'on' : ''} ${!tem && !pode ? 'caro' : ''}`} title={i.desc}
+                onClick={() => { if (tem) { setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: uso ? undefined : i.id } }); play('pop'); return }
+                  const m = comprar(data, i.id); if (!m) { toast(`Faltam ${i.preco - estrelinhas(data)} ⭐ para ${i.nome}`); return }
+                  setSettings(m); play('fanfare'); toast(`${i.icone} ${i.nome} é seu!`) }}>
+                <span className="loja-e">{i.icone}</span><small>{i.nome}</small><i>{tem ? (uso ? 'usando' : 'usar') : `${i.preco} ⭐`}</i></button> })}</div>
+          </div>)}
         </Card>
       </div>
     </div>}

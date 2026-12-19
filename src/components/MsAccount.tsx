@@ -29,9 +29,10 @@ export function MsAccount() {
   }
   const syncNow = async () => { setBusy(true); try { const r = await msSyncCalendar(data); replaceAll(r.data); toast(`Outlook: ${r.count} compromissos ✓`) } catch (e) { toast((e as Error).message) } finally { setBusy(false) } }
 
-  return <Card title="Conta Microsoft" sub={on ? (msUser() ?? 'conectada') : 'Outlook + Excel no OneDrive'}>
+  return <Card title="📅 Outlook em qualquer aparelho (conta Microsoft)" sub={on ? (msUser() ?? 'conectada') : id ? 'pronto para conectar' : 'esperando o ID do app da TI'}>
     {!on ? <>
-      <div className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>Conecta direto na sua conta (pessoal ou do trabalho) e funciona no PC, no site e no celular: a agenda do Outlook entra no Calendário e a planilha do Kairotec fica <b>sempre atualizada no seu OneDrive</b> — e o que você mudar no Excel volta para o app.</div>
+      <div className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>Conecta direto na sua conta (pessoal ou do trabalho) e funciona no PC, no site e no celular: a agenda do Outlook entra no Calendário e a planilha do Kairotec fica <b>sempre atualizada no seu OneDrive</b> — e o que você mudar no Excel volta para o app. Conectado, você também pode <b>criar compromissos no Outlook direto do app</b> (mão dupla).</div>
+      {!id && <div className="ms-espera">⏳ Falta só o <b>ID do aplicativo</b> que a TI vai te passar. Quando chegar, cole aqui embaixo e toque em Conectar.</div>}
       <details className="ms-how"><summary>Passo a passo (5 min, grátis, uma vez só)</summary><ol>
         <li>Abra <b>portal.azure.com</b> e entre com a mesma conta.</li>
         <li>Procure <b>“Registros de aplicativo”</b> → <b>Novo registro</b>. Nome: Kairotec. Tipo de conta: <b>“Contas em qualquer diretório organizacional e contas pessoais”</b>. Registrar.</li>
@@ -48,7 +49,7 @@ export function MsAccount() {
       </motion.div>}</AnimatePresence>
     </> : <>
       <label className="list-row"><input type="checkbox" checked={!!s.msOutlook} onChange={e => setSettings({ msOutlook: e.target.checked })} />
-        <div style={{ flex: 1 }}><b>📅 Agenda do Outlook</b><div className="muted" style={{ fontSize: 12 }}>A cada 15 minutos, de 7 dias atrás até 60 à frente.</div></div>
+        <div style={{ flex: 1 }}><b>📅 Agenda do Outlook</b><div className="muted" style={{ fontSize: 12 }}>A cada 15 minutos, de 7 dias atrás até 60 à frente. Ao criar um evento, marque “Criar também no Outlook”.</div></div>
         <Btn variant="sm" disabled={busy} onClick={syncNow}>{busy ? '…' : 'Agora'}</Btn></label>
       <label className="list-row"><input type="checkbox" checked={!!s.msExcel} onChange={e => setSettings({ msExcel: e.target.checked })} />
         <div style={{ flex: 1 }}><b>📊 Excel ao vivo no OneDrive</b><div className="muted" style={{ fontSize: 12 }}>OneDrive/Kairotec/Kairotec.xlsx se atualiza sozinho. Mudou status, prazo ou criou linha na aba Tarefas? Volta para o app em até 5 min.</div></div>

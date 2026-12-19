@@ -9,7 +9,7 @@ import type { Data } from './types'
 import { addDays, iso, toMin } from './date'
 import { eventsOn } from './recur'
 
-export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' | 'maratona' | 'pausa' }
+export interface AvisoKai { id: string; texto: string; tipo: 'evento' | 'prazo' | 'atraso' | 'brecha' | 'fim' | 'ritmo' | 'maratona' | 'pausa' | 'saida' }
 
 const lista = (xs: string[]) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`
 
@@ -18,6 +18,9 @@ export function avisosKai(d: Data, now: Date, vistos: Set<string>): AvisoKai[] {
   const out: AvisoKai[] = []
   const hoje = iso(now), m = now.getHours() * 60 + now.getMinutes()
   for (const e of eventsOn(d.events, hoje)) {
+    // com deslocamento: avisa a hora de sair (5 min antes de precisar sair)
+    const desl = e.deslocamento ?? 0, ids = `saida:${e.id}:${hoje}`, paraSair = toMin(e.start) - desl - m
+    if (desl > 0 && paraSair >= 0 && paraSair <= 5 && !vistos.has(ids)) out.push({ id: ids, tipo: 'saida', texto: `Hora de sair 🚗 ${e.title} começa às ${e.start}${e.location ? ` em ${e.location}` : ''} e você leva uns ${desl} min para chegar.` })
     const falta = toMin(e.start) - m, id = `ev:${e.id}:${hoje}`
     if (falta >= 0 && falta <= 10 && !vistos.has(id)) out.push({ id, tipo: 'evento', texto: falta <= 1 ? `Tá começando: ${e.title} ⏰` : `Daqui a ${falta} minutos: ${e.title} (${e.start})${e.location ? ` em ${e.location}` : ''} ⏰` })
   }

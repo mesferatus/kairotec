@@ -5,7 +5,7 @@ import { useStore, uid } from '../lib/store'
 import { dependencyIssues, procrastinated } from '../lib/projetos'
 import { splitSteps } from '../lib/texto'
 import { metrics } from '../lib/metrics'
-import { Card, Page, Icon, Empty, CountUp, plural, useIsMobile } from '../components/ui'
+import { Card, Page, Icon, Empty, CountUp, plural, useIsMobile, DoneToggle } from '../components/ui'
 import { Donut, Area, Burndown } from '../components/charts'
 import { useEditors } from '../components/editors'
 import { Receipt } from '../components/Receipt'
@@ -15,6 +15,7 @@ import { planText, planWeek, plainReport, projectRisk, weeklyReport } from '../l
 import { applyActions } from '../lib/ai'
 import { printMd } from '../lib/printreport'
 import { clicavel } from '../lib/clicavel'
+import { minhas3 } from '../lib/tarefasExtra'
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
@@ -34,7 +35,8 @@ export default function Dashboard() {
   const email = () => { const r = rel(); location.href = `mailto:?subject=${encodeURIComponent(r.title)}&body=${encodeURIComponent(plainReport(r.body))}` }
   const week = useMemo(() => { const d = new Date(); const back = (d.getDay() - data.settings.weekStart + 7) % 7; return Array.from({ length: 7 }, (_, i) => addDays(d, i - back)) }, [data.settings.weekStart])
   const selEvents = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
-  const selTasks = data.tasks.filter(x => x.due === sel && x.status !== 'done')
+  const selTasks = data.tasks.filter(x => x.due === sel && x.status !== 'done' && !(sel === t && x.estrelaDia === t))
+  const tres = minhas3(data.tasks, t)
   const upcoming = data.tasks.filter(x => x.status !== 'done' && x.due && x.due >= t && x.due <= iso(addDays(new Date(), 14))).sort((a, b) => a.due!.localeCompare(b.due!))
 
   // Burndown: open estimated hours over next 14 days vs ideal
@@ -148,6 +150,8 @@ export default function Dashboard() {
           <motion.button className="rc-open" whileTap={{ scale: .9 }} whileHover={{ y: -2 }} onClick={() => setRc(true)} title="Recibo do dia: a impressorinha imprime seu resumo" aria-label="Recibo do dia">
             <span className="mini-pr"><i className="mp-paper" /><i className="mp-body" /><i className="mp-led" /></span><span className="rc-l">Recibo</span></motion.button></div>
         <div className="scroll pl-body">
+          {sel === t && tres.length > 0 && <div className="tres" aria-label="Minhas 3 de hoje"><small>⭐ Minhas 3 de hoje</small>
+            {tres.map(x => <div key={x.id} className="tres-i"><DoneToggle done={false} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: 'done' }); toast('Concluída ✓') }} /><span {...clicavel(() => editTask(x))}>{x.title}</span></div>)}</div>}
           {selEvents.length + selTasks.length === 0 ? <Empty icon="cal" text={sel === t ? 'Dia livre — bom momento para foco' : 'Nada marcado neste dia'} action="Evento" onAction={() => quick({ kind: 'event', date: sel })} /> :
             <div className="tl">
               {selTasks.map(x => <motion.div key={x.id} className="tl-i" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}>
