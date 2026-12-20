@@ -1,4 +1,5 @@
 import { hashPin } from '../lib/pin'
+import { corEtiqueta } from '../lib/tarefasExtra'
 import { ACOES_ATALHO, atalhoDe, combo, mostrar, quemUsa, type AcaoAtalho } from '../lib/atalhos'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -224,8 +225,9 @@ export default function Settings() {
             <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b>🌗 Trocar sozinho pelo horário</b></label>
             {s.temaAuto && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <span className="muted">☀️ Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
-              <span className="muted">das</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.de ?? 7} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, de: Number(e.target.value) } })} />
-              <span className="muted">às</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.ate ?? 19} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, ate: Number(e.target.value) } })} />
+              <Seg value={s.temaAuto.sistema ? 'aparelho' : 'hora'} onChange={v => setSettings({ temaAuto: { ...s.temaAuto!, sistema: v === 'aparelho' || undefined } })} options={[{ v: 'hora', l: 'Pelo horário' }, { v: 'aparelho', l: 'Igual ao aparelho' }]} />
+              {!s.temaAuto.sistema && <><span className="muted">das</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.de ?? 7} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, de: Number(e.target.value) } })} />
+              <span className="muted">às</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.ate ?? 19} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, ate: Number(e.target.value) } })} /></>}
               <span className="muted">· 🌙 Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
             </div>}
           </div>
@@ -236,6 +238,7 @@ export default function Settings() {
               <Seg value={String(s.zoomPc ?? 100)} onChange={v => setSettings({ zoomPc: v === '100' ? undefined : Number(v) })} options={['90', '100', '110', '125'].map(v => ({ v, l: `${v}%` }))} /></>}
             {!window.kairotecDesktop && <small className="muted">Tamanho do texto: Ctrl + / Ctrl − no navegador (no celular segue o tamanho de fonte do aparelho).</small>}
           </div>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> 🐢 Menos animação (deixa mais leve em PC fraco)</label>
           {!mobile && <div className="row wrap" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}><span className="muted" style={{ fontSize: 13 }}>Abrir tarefa</span>
             <Seg value={s.tarefaJanela ? 'janela' : 'lado'} onChange={v => setSettings({ tarefaJanela: v === 'janela' || undefined })} options={[{ v: 'lado', l: 'Painel do lado' }, { v: 'janela', l: 'Janela no meio' }]} /></div>}
         </Sec>
@@ -288,7 +291,11 @@ export default function Settings() {
           <span className="muted" style={{ fontSize: 12, width: 80 }}>{data.tasks.filter(t => t.projectId === p.id).length} tarefas</span>
           <Btn variant="ghost icon" onClick={async () => { if (await confirmar(`Remover projeto "${p.name}"?`, { ok: 'Remover', perigo: true })) removeProject(p.id) }}><Icon n="trash" /></Btn></div>)}
         <Btn variant="sm" style={{ marginTop: 10 }} onClick={() => upsertProject({ name: 'Novo projeto', color: ['#5b8def', '#e0a458', '#6fbf8e', '#c97b9b', '#9b7fd1', '#4fb3b3', '#d0705a'][data.projects.length % 7] })}><Icon n="plus" /> Projeto</Btn>
-        </Sec>
+        
+          {(() => { const tags = [...new Set(data.tasks.flatMap(t => t.tags ?? []))].filter(Boolean).sort(); return tags.length > 0 && <div style={{ marginTop: 14 }}><b style={{ fontSize: 13 }}>🏷 Cores das etiquetas</b>
+            <div className="row wrap" style={{ gap: 8, marginTop: 6 }}>{tags.map(g => <label key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, s.coresEtiquetas), cursor: 'pointer' } as React.CSSProperties}>
+              <input type="color" value={corEtiqueta(g, s.coresEtiquetas)} onChange={e => setSettings({ coresEtiquetas: { ...s.coresEtiquetas, [g]: e.target.value } })} aria-label={`Cor da etiqueta ${g}`} style={{ width: 18, height: 18, border: 0, padding: 0, background: 'none' }} />#{g}</label>)}</div></div> })()}
+</Sec>
         <Sec id="avisos" {...p} icon="🔔" title="Lembretes e calendário" sub={s.reminders ? 'lembretes ligados' : 'importar .ics, lembretes'}>
           <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.feriadosDE} onChange={e => setSettings({ feriadosDE: e.target.checked || undefined })} />
             <div style={{ flex: 1 }}><b>🇩🇪 Feriados e horário da Alemanha</b><div className="muted" style={{ fontSize: 12 }}>Mostra os feriados nacionais alemães no calendário e a hora de lá no topo do Calendário (bom para falar com a matriz).</div></div></label>

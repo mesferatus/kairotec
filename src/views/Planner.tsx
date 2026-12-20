@@ -1,7 +1,7 @@
 import { eventsOn } from '../lib/recur'
 import type { ReactNode } from 'react'
 import { feriado } from '../lib/feriados'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Btn, Icon, Seg, Empty, useIsMobile } from '../components/ui'
@@ -20,6 +20,7 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
   const ws = data.settings.weekStart
   const grid = monthGrid(cur.y, cur.m, ws)
   const order = ws === 1 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]
+  const toque = useRef<{ x: number; y: number; t: number } | null>(null)
   const go = (n: number) => { setDir(n); setCur(c => { const d = new Date(c.y, c.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } }) }
   const proj = (id?: string) => data.projects.find(p => p.id === id)
   const t = today()
@@ -71,7 +72,8 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
       </div>
       <Btn onClick={async () => { download(await buildWorkbook(data), `Kairotec-${MONTHS[cur.m]}-${cur.y}.xlsx`); toast('Planilha gerada') }}><Icon n="sheet" /> Exportar .xlsx</Btn>
     </div>
-    <div className="card planner-card" style={{ overflow: 'hidden' }}>
+    <div className="card planner-card" style={{ overflow: 'hidden' }} onTouchStart={e => { const p = e.touches[0]; toque.current = { x: p.clientX, y: p.clientY, t: Date.now() } }}
+      onTouchEnd={e => { const s0 = toque.current; toque.current = null; if (!s0) return; const p = e.changedTouches[0], dx = p.clientX - s0.x, dy = p.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6 && Date.now() - s0.t < 600) go(dx < 0 ? 1 : -1) }}>
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
         <motion.table key={`${cur.y}-${cur.m}`} className="xl" custom={dir}
           initial={{ opacity: 0, x: dir * 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -30 }} transition={{ duration: .25, ease: [.2, .8, .2, 1] }}>

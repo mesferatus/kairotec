@@ -229,6 +229,17 @@ export default function Notes() {
     upsertNote({ id, pasta, parentId: undefined })
     toast(pasta ? `Movida para a pasta ${pastas.find(p => p.id === pasta)?.nome ?? ''}` : 'Movida para fora das pastas')
   }
+  const paginaDeHoje = () => {
+    const d = new Date(); const dd = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const titulo = `Diário · ${dd}`
+    const ja = data.notes.find(n => !n.trashed && n.title === titulo)
+    if (ja) { open(ja.id); return }
+    let pasta = pastas.find(p => p.nome === 'Diário')
+    if (!pasta) { pasta = { id: uid(), nome: 'Diário' }; setSettings({ pastasNotas: [...pastas, pasta] }) }
+    const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    create({ title: titulo, icon: '📔', pasta: pasta.id, body: `_${dia}_\n\n**Como estou:** \n\n**O que rolou hoje:**\n- \n\n**Aprendi:**\n- \n\n**Amanhã eu quero:**\n- [ ] ` })
+    toast('📔 Página de hoje criada na pasta Diário')
+  }
   const novaPasta = async () => {
     const nome = (await perguntar('Nome da nova pasta', { ok: 'Criar', placeholder: 'Ex.: Trabalho, Pessoal, Estudos' }))?.trim(); if (!nome) return
     const p = { id: uid(), nome: nome.slice(0, 60) }
@@ -307,6 +318,7 @@ export default function Notes() {
           {pastas.length > 0 && drag && <div data-pasta="_raiz" className={`titem tpasta-raiz ${drag.pasta === '_raiz' ? 'drop-dentro' : ''}`}><span className="tcaret" /><span className="ticon">⌂</span><span className="tt">Solte aqui para tirar da pasta</span></div>}
           <Tree depth={0} />
         </>}
+        <button className="titem ghost" onClick={paginaDeHoje}><span className="tcaret" /><span className="ticon">📔</span><span className="tt">Página de hoje (diário)</span></button>
         <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon">✨</span><span className="tt">Começar de um modelo</span></button>
         <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon">▦</span><span className="tt">Novo banco de dados</span></button>
         <button className="titem ghost" onClick={() => setTrashOpen(o => !o)}><span className="tcaret" /><span className="ticon">🗑</span><span className="tt">Lixeira {trash.length ? `(${trash.length})` : ''}</span></button>

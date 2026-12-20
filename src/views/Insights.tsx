@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
-import { FAIXAS, insights, mapaCalor, metaDoMes } from '../lib/insights'
+import { FAIXAS, insights, mapaCalor, mesAMes, metaDoMes } from '../lib/insights'
 import { perguntar } from '../components/Dialogo'
 import { pctDelta } from '../lib/kpi'
 import { printMonthReport } from '../lib/printreport'
@@ -13,6 +13,8 @@ export default function Insights() {
   const { data, setSettings } = useStore()
   const [days, setDays] = useState<'7' | '30' | '90' | '365'>('30')
   const [calor, setCalor] = useState(false)
+  const [mesVer, setMesVer] = useState(false)
+  const mam = useMemo(() => mesVer ? mesAMes(data) : null, [data, mesVer])
   const heat = useMemo(() => mapaCalor(data, Number(days) < 30 ? 30 : Number(days)), [data, days])
   const maxHeat = Math.max(1, ...heat.flat())
   const meta = data.settings.metaPrazo, mm = useMemo(() => meta ? metaDoMes(data, meta) : null, [data, meta])
@@ -57,8 +59,16 @@ export default function Insights() {
         <div className="row" style={{ gap: 14, fontSize: 12, marginTop: 8 }}><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--accent)' }} />entregas</span><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--c4)' }} />horas de foco</span><span className="row" style={{ gap: 6 }}><span className="ins-late" style={{ position: 'static' }}>n</span>com atraso</span></div>
       </Card>
 
-      <Card title="Por projeto" sub="horas · entregas · prazo · lead time" delay={.14}>
-        <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
+      <Card title="Por projeto" sub={<>{mam ? `${mam.mes} × ${mam.mesAnt} · ` : 'horas · entregas · prazo · '}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
+        {mam ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
+          <div className="mam-tot"><span><b>{mam.total.agora.h}h</b> de foco {dl(mam.total.agora.h, mam.total.antes.h)}</span><span><b>{mam.total.agora.n}</b> {mam.total.agora.n === 1 ? 'entrega' : 'entregas'} {dl(mam.total.agora.n, mam.total.antes.n)}</span><small className="muted">em {mam.mesAnt}: {mam.total.antes.h}h · {mam.total.antes.n}</small></div>
+          {!mam.linhas.length && <Empty icon="board" text="Sem horas nem entregas nestes dois meses" />}
+          {mam.linhas.map(p => { const mx = Math.max(1, ...mam.linhas.map(x => Math.max(x.agora.h, x.antes.h))); return <div key={p.name} className="ins-p mam">
+            <div className="row" style={{ fontSize: 14 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600, flex: 1 }}>{p.name}</b>{dl(p.agora.h, p.antes.h)}</div>
+            <div className="mam-b" title={`${mam.mes}: ${p.agora.h}h`}><i style={{ width: `${p.agora.h / mx * 100}%`, background: p.color }} /><small>{p.agora.h}h · {plural(p.agora.n, 'entrega', 'entregas')}</small></div>
+            <div className="mam-b ant" title={`${mam.mesAnt}: ${p.antes.h}h`}><i style={{ width: `${p.antes.h / mx * 100}%`, background: p.color }} /><small>{mam.mesAnt}: {p.antes.h}h · {p.antes.n}</small></div>
+          </div> })}
+        </div> : <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           {!r.byProject.length && <Empty icon="board" text="Sem dados no período" />}
           {r.byProject.map((p, i) => <div key={p.name} className="ins-p">
             <div className="row" style={{ fontSize: 14 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600, flex: 1 }}>{p.name}</b>
@@ -66,7 +76,7 @@ export default function Insights() {
             <div className="bar" style={{ marginTop: 6 }}><motion.i style={{ background: p.color }} initial={{ width: 0 }} animate={{ width: `${(p.hours / maxH) * 100}%` }} transition={{ delay: .2 + i * .05, duration: .7 }} /></div>
             <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{p.hours}h de foco{p.est ? ` · ${p.est}h estimadas em aberto` : ''}</div>
           </div>)}
-        </div>
+        </div>}
       </Card>
 
       <Card title="Seus dias mais produtivos" sub={<>{!calor && best.n ? `pico: ${best.day} · ` : ''}<button className="link-btn" onClick={() => setCalor(c => !c)}>{calor ? '◂ por dia' : 'dia × hora ▸'}</button></>} delay={.18}>

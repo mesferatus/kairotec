@@ -2,7 +2,8 @@ import { test, expect, type Page, type BrowserContext } from '@playwright/test'
 
 // Mais fluxos: busca com filtros, quadro pelo teclado, PIN com as janelas do app e sincronização entre dois aparelhos.
 const T = (id: string, title: string, x: Record<string, unknown> = {}) => ({ id, title, status: 'todo', priority: 'media', tags: [], createdAt: '2026-01-01', ...x })
-const ontem = (() => { const d = new Date(Date.now() - 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
+// "ontem" no fuso do navegador do teste (São Paulo), não no fuso da máquina
+const ontem = new Date(Date.now() - 86400000 * 2).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const dados = () => ({ version: 1, updatedAt: '2026-01-01T00:00:00Z',
   projects: [{ id: 'p1', name: 'BI Logística', color: '#e6a87c' }, { id: 'p2', name: 'Pessoal', color: '#8fb8ff' }],
   tasks: [T('a', 'Atualizar painel OTIF', { projectId: 'p1', due: ontem }), T('b', 'Revisar lead time', { projectId: 'p1' }), T('c', 'Comprar presente', { projectId: 'p2', due: ontem })],

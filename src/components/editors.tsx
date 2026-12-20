@@ -161,6 +161,7 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
       <div className="field"><label>Local / link</label><input className="input" value={f.location ?? ''} onChange={x => s({ location: x.target.value })} />{linkReuniao(f) && <a className="ev-entrar" href={linkReuniao(f)} target="_blank" rel="noreferrer">🎥 Entrar no {nomeReuniao(linkReuniao(f)!)}</a>}</div>
     </div>
+    <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={!!f.contagem} onChange={x => s({ contagem: x.target.checked || undefined })} /> ⏳ Contagem regressiva no Início</label>
     {!f.id && msConnected() && <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={noOutlook} onChange={x => setNoOutlook(x.target.checked)} /> 📤 Criar também no Outlook</label>}
     <div className="field"><label>🚗 Deslocamento até lá</label><div className="row wrap" style={{ gap: 6 }}>{[0, 10, 20, 30, 45, 60].map(n =>
       <button key={n} type="button" className={`chip ${(f.deslocamento ?? 0) === n ? 'on' : ''}`} onClick={() => s({ deslocamento: n || undefined })}>{n ? `${n} min` : 'Nenhum'}</button>)}</div>

@@ -20,7 +20,7 @@ export function insights(d: Data, days: number, now = new Date()) {
     const ts = d.tasks.filter(t => t.projectId === p.id)
     const dn = done.filter(t => t.projectId === p.id), dl = dn.filter(t => t.due), ot = dl.filter(t => t.doneAt! <= t.due!)
     const ld = dn.map(t => daysBetween(t.createdAt.slice(0, 10), t.doneAt!)).filter(n => n >= 0)
-    return { ...p, hours: Math.round(ts.reduce((s, t) => s + hoursOf(t, fromIso), 0) * 10) / 10, done: dn.length,
+    return { ...p, hours: Math.round(ts.reduce((s, t) => s + hoursOf(t, fromIso, now.toISOString()), 0) * 10) / 10, done: dn.length,
       onTime: dl.length ? Math.round((ot.length / dl.length) * 100) : null, lead: ld.length ? Math.round(ld.reduce((a, b) => a + b, 0) / ld.length * 10) / 10 : null,
       est: ts.filter(t => t.status !== 'done').reduce((s, t) => s + (t.estimate ?? 0), 0) }
   }).filter(p => p.hours || p.done || p.est)
@@ -66,4 +66,22 @@ export function metaDoMes(d: Data, meta: number, now = new Date()) {
   const ok = feitas.filter(t => t.doneAt!.slice(0, 10) <= t.due!).length
   const pct = feitas.length ? Math.round(ok / feitas.length * 100) : null
   return { pct, total: feitas.length, ok, bateu: pct !== null && pct >= meta }
+}
+
+/** Este mês × mês passado: horas de foco e entregas por projeto. */
+export function mesAMes(d: Data, now = new Date()) {
+  const ini = new Date(now.getFullYear(), now.getMonth(), 1), iniAnt = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const fim = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+  const faixa = (a: Date, b: Date) => ({ a: a.toISOString(), b: b.toISOString(), da: iso(a), db: iso(addDays(b, -1)) + '\uffff' })
+  const este = faixa(ini, fim), ant = faixa(iniAnt, ini)
+  const conta = (f: ReturnType<typeof faixa>, pid?: string | null) => {
+    const ts = pid === null ? d.tasks : d.tasks.filter(t => t.projectId === (pid ?? undefined))
+    return { h: Math.round(ts.reduce((s, t) => s + hoursOf(t, f.a, f.b), 0) * 10) / 10, n: ts.filter(t => t.status === 'done' && t.doneAt && t.doneAt >= f.da && t.doneAt <= f.db).length }
+  }
+  const nomeMes = (x: Date) => x.toLocaleDateString('pt-BR', { month: 'long' })
+  const linhas = [...d.projects.map(p => ({ id: p.id as string | undefined, name: p.name, color: p.color })), { id: undefined as string | undefined, name: 'Sem projeto', color: 'var(--faint)' }]
+    .map(p => ({ ...p, agora: conta(este, p.id), antes: conta(ant, p.id) }))
+    .filter(p => p.agora.h || p.agora.n || p.antes.h || p.antes.n)
+    .sort((a, b) => b.agora.h - a.agora.h || b.agora.n - a.agora.n)
+  return { mes: nomeMes(ini), mesAnt: nomeMes(iniAnt), total: { agora: conta(este, null), antes: conta(ant, null) }, linhas }
 }
