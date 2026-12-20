@@ -21,9 +21,12 @@ export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
   useEffect(() => {
     const tick = () => { const a = live.current.settings.temaAuto; if (!a) return
       const h = new Date().getHours(), de = a.de ?? 7, ate = a.ate ?? 19
-      const want = (de <= ate ? h >= de && h < ate : h >= de || h < ate) ? a.dia : a.noite
+      const escuro = a.sistema ? matchMedia('(prefers-color-scheme: dark)').matches : !(de <= ate ? h >= de && h < ate : h >= de || h < ate)
+      const want = escuro ? a.noite : a.dia
       if (live.current.settings.theme !== want) setSettings({ theme: want }) }
-    tick(); const i = setInterval(tick, 60000); return () => clearInterval(i)
+    tick(); const i = setInterval(tick, 60000)
+    const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', tick)
+    return () => { clearInterval(i); mq.removeEventListener?.('change', tick) }
   }, [data.settings.temaAuto]) // eslint-disable-line react-hooks/exhaustive-deps
   // revisão semanal automática: a partir de sexta, uma vez por semana
   useEffect(() => {

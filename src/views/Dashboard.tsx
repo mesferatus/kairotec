@@ -18,6 +18,7 @@ import { printMd } from '../lib/printreport'
 import { clicavel } from '../lib/clicavel'
 import { minhas3 } from '../lib/tarefasExtra'
 import { routineHints } from '../lib/kai'
+import { menuTarefa } from '../lib/menuTarefa'
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
@@ -63,7 +64,11 @@ export default function Dashboard() {
   const COLORS = { backlog: 'var(--faint)', todo: 'var(--c3)', doing: 'var(--c4)', review: 'var(--c2)', done: 'var(--c1)' }
   const mob = useIsMobile()
   // no PC a tela é fixa: no máximo 6 cartões (2 fileiras), na ordem de importância; no celular mostra tudo
+  const contagens = data.events.filter(e => e.contagem && e.date >= t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4)
   const cartoes: [string, boolean, ReactNode][] = [
+    ['contagem', contagens.length > 0, <Card title="⏳ Contagem regressiva" sub="eventos marcados" delay={.08}>
+      <div className="contagem">{contagens.map(e => { const n = daysBetween(t, e.date); return <div key={e.id} className="cont-i" {...clicavel(() => editEvent(e))}>
+        <b className="cont-n">{n === 0 ? 'Hoje!' : n}</b><span>{n === 0 ? '' : n === 1 ? 'dia para' : 'dias para'} <b>{e.title}</b><small className="muted">{fmt(e.date)}</small></span></div> })}</div></Card>],
     ['ritmo', data.tasks.length > 0, <Card title="Ritmo de entregas" sub="últimas 8 semanas" delay={.1}><Area data={m.weeks.map(w => ({ label: w.label, a: w.onTime, b: w.done }))} /></Card>],
     ['status', data.tasks.length > 0, <Card title="Status" sub={`${data.tasks.length} tarefas`} delay={.14}>
         <Donut parts={m.byStatus.map(s => ({ v: s.n, c: COLORS[s.status], l: STATUS_LABEL[s.status] }))} label={`${data.tasks.length ? Math.round((m.done / data.tasks.length) * 100) : 0}%`} sub="concluído" />
@@ -135,7 +140,7 @@ export default function Dashboard() {
       </Card>],
   ]
   const fechados = data.settings.inicioFechados ?? []
-  const ordem = ['proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
+  const ordem = ['contagem', 'proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
   const visiveis = cartoes.filter(c => c[1]).sort((x, y) => mob ? 0 : ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
@@ -160,12 +165,12 @@ export default function Dashboard() {
             <button className="btn sm" onClick={() => { upsertTask({ title: h.title, due: t, start: t, projectId: h.projectId, priority: 'media', status: 'todo' }); toast('Coloquei em hoje ✓') }}>Pôr em hoje</button>
             <button className="btn sm ghost icon" aria-label="Não lembrar mais" onClick={() => setSettings({ kaiDismissed: [...(data.settings.kaiDismissed ?? []), h.key] })}>✕</button></div>)}
           {sel === t && tres.length > 0 && <div className="tres" aria-label="Minhas 3 de hoje"><small>⭐ Minhas 3 de hoje</small>
-            {tres.map(x => <div key={x.id} className="tres-i"><DoneToggle done={false} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: 'done' }); toast('Concluída ✓') }} /><span {...clicavel(() => editTask(x))}>{x.title}</span></div>)}</div>}
+            {tres.map(x => <div key={x.id} className="tres-i"><DoneToggle done={false} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: 'done' }); toast('Concluída ✓') }} /><span {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}>{x.title}</span></div>)}</div>}
           {selEvents.length + selTasks.length === 0 ? <Empty icon="cal" text={sel === t ? 'Dia livre — bom momento para foco' : 'Nada marcado neste dia'} action="Evento" onAction={() => quick({ kind: 'event', date: sel })} /> :
             <div className="tl">
               {selTasks.map(x => <motion.div key={x.id} className="tl-i" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}>
                 <span className="tl-t mono">entrega</span><span className="tl-d" style={{ borderColor: proj(x.projectId)?.color ?? 'var(--accent)' }} />
-                <div className="tl-c" {...clicavel(() => editTask(x))}><b>{x.title}</b><small>{proj(x.projectId)?.name ?? 'sem projeto'}{x.estimate ? ` · ${x.estimate}h` : ''}</small></div>
+                <div className="tl-c" {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}><b>{x.title}</b><small>{proj(x.projectId)?.name ?? 'sem projeto'}{x.estimate ? ` · ${x.estimate}h` : ''}</small></div>
               </motion.div>)}
               {selEvents.map((e, i) => {
                 const past = sel < t || (sel === t && e.end < nowHM), live = sel === t && e.start <= nowHM && nowHM < e.end

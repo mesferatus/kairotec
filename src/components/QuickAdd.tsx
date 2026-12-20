@@ -6,6 +6,7 @@ import { addDays, iso, fmt, WD, parse as parseDate, plusHour } from '../lib/date
 import type { Priority } from '../lib/types'
 import { Btn, Icon, Seg, spring } from './ui'
 import { play } from '../lib/sound'
+import { tarefaParecida } from '../lib/tarefasExtra'
 
 const KINDS: { v: Kind; l: string }[] = [{ v: 'task', l: 'Tarefa' }, { v: 'event', l: 'Evento' }, { v: 'note', l: 'Nota' }]
 const nextWd = (wd: number) => { const b = new Date(); let d = (wd - b.getDay() + 7) % 7; if (d === 0) d = 7; return iso(addDays(b, d)) }
@@ -46,6 +47,16 @@ export function QuickAdd({ n = 0, open, preset, close, more }: {
     : k === 'event' ? { title: p.title, date: fDate, start: fStart, end: fEnd, projectId: fProj }
       : { title: p.title, body: `# ${p.title}\n\n`, tags: p.tags, folder: project?.name ?? 'Geral' }
 
+  const parecida = useMemo(() => k === 'task' && p.title.length >= 4 ? tarefaParecida(p.title, data.tasks) : undefined, [k, p.title, data.tasks])
+  const PESO: Record<Priority, number> = { baixa: 0, media: 1, alta: 2 }
+  const juntar = () => {
+    if (!parecida) return
+    const f = fields() as { due?: string; priority: Priority; tags?: string[] }
+    const due = [parecida.due, f.due].filter(Boolean).sort()[0]
+    upsertTask({ id: parecida.id, due, priority: PESO[f.priority] > PESO[parecida.priority] ? f.priority : parecida.priority, tags: [...new Set([...(parecida.tags ?? []), ...(f.tags ?? [])])] })
+    play('send'); toast(`Juntei com “${parecida.title}” ✓`); close()
+  }
+
   const save = () => {
     if (!p.title) { ref.current?.focus(); return }
     const f = fields()
@@ -68,6 +79,7 @@ export function QuickAdd({ n = 0, open, preset, close, more }: {
         <div className="modal-b">
           <input ref={ref} autoFocus className="qa-input" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') close() }}
             placeholder={k === 'event' ? 'Reunião com fornecedor amanhã 14h #bi' : k === 'note' ? 'Ideias para o modelo de estoque' : 'Entregar dashboard sexta !alta ~4h'} />
+          {parecida && <div className="qa-dup" role="status"><span>⚠️ Você já tem “<b>{parecida.title}</b>”{parecida.due ? ` (${label(parecida.due)})` : ''}.</span><button className="btn sm" onClick={juntar}>Juntar com ela</button></div>}
           <div className="qa-preview">
             <AnimatePresence initial={false}>
               {k !== 'note' && <motion.span layout key="d" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Icon n="cal" s={13} />{label(fDate)}</motion.span>}

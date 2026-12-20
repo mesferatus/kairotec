@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { MenuTarefa } from './components/MenuTarefa'
 import { ACOES_ATALHO, atalhoDe, combo, mostrar, precisaForaDoTexto, type AcaoAtalho } from './lib/atalhos'
 import { metaDoMes } from './lib/insights'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
@@ -241,6 +242,8 @@ function Shell() {
     document.addEventListener('focusin', foco); vv?.addEventListener('resize', rs)
     return () => { document.removeEventListener('focusin', foco); vv?.removeEventListener('resize', rs); clearTimeout(t) }
   }, [])
+  useEffect(() => { document.documentElement.classList.toggle('menos-anim', !!data.settings.menosAnimacao) }, [data.settings.menosAnimacao])
+  const larguraMenu = data.settings.larguraMenu ?? 240
   // histórico das telas: o voltar do Android volta para a tela anterior (não direto para o Início)
   const hist = useRef<string[]>([]), voltando = useRef(false)
   useEffect(() => { if (voltando.current) { voltando.current = false; return } const h = hist.current; if (h[h.length - 1] !== view) { h.push(view); if (h.length > 20) h.shift() } }, [view])
@@ -418,7 +421,7 @@ function Shell() {
   useEffect(() => { prev.current = order }, [order])
   const hello = (() => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' })()
 
-  return <div className={`app ${compact ? 'compact' : ''}`}>
+  return <MotionConfig reducedMotion={data.settings.menosAnimacao ? 'always' : 'user'}><div className={`app ${compact ? 'compact' : ''}`} style={{ '--side-w': `${larguraMenu}px` } as React.CSSProperties}>
     {!locked && <Evening />}
     <AnimatePresence>{locked && data.settings.pinHash && <Lock hash={data.settings.pinHash} onOpen={() => setLocked(false)} onForget={() => { setSettings({ pinHash: undefined }); setLocked(false) }} />}</AnimatePresence>
     <AnimatePresence>{splash && <motion.div className="splash" exit={{ opacity: 0, transition: { duration: .35 } }} onClick={() => setSplash(false)}>
@@ -465,6 +468,10 @@ function Shell() {
       ].map(([k, l]) => <div key={k + l} className="key-row"><kbd>{k}</kbd><span>{l}</span></div>)}</div>
       <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Troque os atalhos em Ajustes → Atalhos.</p>
     </Modal>
+    {!compact && <div className="side-puxa" role="separator" aria-orientation="vertical" aria-label="Largura do menu" style={{ left: larguraMenu }} onDoubleClick={() => setSettings({ larguraMenu: undefined })}
+      onPointerDown={e => { e.preventDefault(); const el = e.currentTarget; el.classList.add('ativo'); const mv = (ev: PointerEvent) => { const w = Math.round(Math.min(380, Math.max(190, ev.clientX))); document.querySelector<HTMLElement>('.app')?.style.setProperty('--side-w', `${w}px`); el.style.left = `${w}px` }
+        const up = (ev: PointerEvent) => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); el.classList.remove('ativo'); setSettings({ larguraMenu: Math.round(Math.min(380, Math.max(190, ev.clientX))) }) }
+        addEventListener('pointermove', mv); addEventListener('pointerup', up) }} title="Arraste para mudar a largura (duplo clique volta ao normal)" />}
     <nav className="side">
       <div className="side-top">
         <button className="nav search" onClick={() => setPal(true)}><span className="ico"><Icon n="search" /></span><span className="lbl">Buscar</span><kbd>Ctrl K</kbd></button>
@@ -488,7 +495,8 @@ function Shell() {
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
     <Toasts isMob={isMob} />
     <SeloOffline />
-  </div>
+    <MenuTarefa />
+  </div></MotionConfig>
 }
 
 const SLIDE = {

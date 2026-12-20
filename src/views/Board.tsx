@@ -4,6 +4,8 @@ import { useStore } from '../lib/store'
 import { Page, Icon, Seg, spring, Empty, DoneToggle, useIsMobile } from '../components/ui'
 import { useEditors } from '../components/editors'
 import { Projects } from '../components/Projects'
+import { menuTarefa } from '../lib/menuTarefa'
+import { corEtiqueta } from '../lib/tarefasExtra'
 import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
 import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
@@ -19,7 +21,7 @@ export default function Board() {
   const { data, upsertTask, removeTask, toast, startTimer, setSettings } = useStore(); const { editTask, quick } = useEditors()
   const [over, setOver] = useState<Status>()
   const [pf, setPf] = useState<string>('all')
-  const [view, setView] = useState<'quadro' | 'lista' | 'projetos'>('quadro')
+  const [view, setView] = useState<'quadro' | 'lista' | 'projetos' | 'matriz'>('quadro')
   const [q, setQ] = useState('')
   const t = today()
   const mobile = useIsMobile()
@@ -51,12 +53,6 @@ export default function Board() {
     else if (e.key.toLowerCase() === 'f' && s !== 'done') { e.preventDefault(); startTimer(x.id); toast('Foco iniciado 🍅') }
   }
 
-  const Due = ({ due, done }: { due?: string; done: boolean }) => {
-    if (!due) return null
-    const d = daysBetween(t, due), late = !done && d < 0
-    return <span className="chip" style={{ color: late ? 'var(--bad)' : d <= 2 && !done ? 'var(--warn)' : undefined }}>{late ? `${-d}d atrasada` : d === 0 ? 'hoje' : fmt(due)}</span>
-  }
-
   return <Page wide>
     <div className="head"><div><h1>Entregas</h1><p>Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui</p></div><div className="sp" />
       <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 200 }} />
@@ -72,12 +68,12 @@ export default function Board() {
       </select>
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
-      <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Lista' }, { v: 'projetos', l: 'Projetos' }]} />
+      <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Lista' }, { v: 'matriz', l: 'Matriz' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 
     {view === 'quadro' && mobile && <div className="col-abas" role="tablist" aria-label="Colunas">{COLS.map(c => <button key={c} role="tab" aria-selected={colVista === c} className={`chip ${colVista === c ? 'on' : ''}`} onClick={() => irCol(c)}>
       <span className="dot" style={{ background: CC[c] }} />{STATUS_LABEL[c]} <b>{tasks.filter(x => x.status === c).length}</b></button>)}</div>}
-    <div className="fill">{view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
+    <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
       const items = tasks.filter(x => x.status === s).sort((a, b) => pesoTopo(b, t) - pesoTopo(a, t) || (a.due ?? '9').localeCompare(b.due ?? '9'))
       const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
       return <div key={s} data-status={s} className={`col ${over === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
@@ -91,7 +87,7 @@ export default function Board() {
             if (i.offset.x > 90) { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); toast(s === 'done' ? 'Reaberta' : 'Concluída ✓') }
             else if (i.offset.x < -90) { const nd = iso(addDays(parse(x.due ?? today()), 1)); upsertTask({ id: x.id, due: nd }); toast(`Adiada para ${fmt(nd)}`) }
           } } : {})}>
-          <div className="tcard" data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
+          <div className="tcard" {...menuTarefa(x.id)} data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={() => editTask(x)} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />
             <div className="body">
@@ -101,6 +97,7 @@ export default function Board() {
               <Due due={x.due} done={s === 'done'} />
               {x.resp && <span className="chip" title="Responsável">👤 {x.resp}</span>}
               {x.area && <span className="chip" title="Área">🏷 {x.area}</span>}
+              {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>#{g}</span>)}
               {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
               {x.repeat && <span title="Repete">↻</span>}
               {x.checklist?.length ? <span className="chip">☑ {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
@@ -113,7 +110,7 @@ export default function Board() {
     })}</div> :
       <div className="card" style={{ height: '100%' }}><div className="card-b scroll">
         <div className="list-row muted" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em' }}><span style={{ width: 22 }} /><span style={{ flex: 1 }}>Tarefa</span><span style={{ width: 150 }}>Projeto</span><span style={{ width: 110 }}>Status</span><span style={{ width: 100 }}>Prazo</span><span style={{ width: 50 }}>Horas</span></div>
-        {[...tasks].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).map(x => <motion.div layout key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}>
+        {[...tasks].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).map(x => <motion.div layout key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}>
           <input type="checkbox" checked={x.status === 'done'} onClick={e => e.stopPropagation()} onChange={e => upsertTask({ id: x.id, status: e.target.checked ? 'done' : 'todo' })} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} />
           <span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span>
           <span style={{ width: 150 }} className="row"><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--line)' }} />{proj(x.projectId)?.name ?? '—'}</span>
@@ -122,4 +119,29 @@ export default function Board() {
         </motion.div>)}
       </div></div>}</div>
   </Page>
+}
+
+/** Matriz urgente × importante (Eisenhower). Urgente = vence em até 2 dias; importante = prioridade alta ou fixada. */
+function Due({ due, done }: { due?: string; done: boolean }) {
+  if (!due) return null
+  const d = daysBetween(today(), due), late = !done && d < 0
+  return <span className="chip" style={{ color: late ? 'var(--bad)' : d <= 2 && !done ? 'var(--warn)' : undefined }}>{late ? `${-d}d atrasada` : d === 0 ? 'hoje' : fmt(due)}</span>
+}
+
+function Matriz({ tasks }: { tasks: Task[] }) {
+  const { data, upsertTask, toast } = useStore(); const { editTask } = useEditors()
+  const t = today(), lim = iso(addDays(new Date(), 2))
+  const abertas = tasks.filter(x => x.status !== 'done')
+  const urg = (x: Task) => !!x.due && x.due <= lim, imp = (x: Task) => x.priority === 'alta' || !!x.estrela || x.estrelaDia === t
+  const Q: [string, string, string, (x: Task) => boolean][] = [
+    ['agora', '🔥 Fazer agora', 'urgente e importante', x => urg(x) && imp(x)],
+    ['agendar', '📅 Agendar', 'importante, sem pressa', x => !urg(x) && imp(x)],
+    ['delegar', '🤝 Delegar ou resolver rápido', 'urgente, menos importante', x => urg(x) && !imp(x)],
+    ['depois', '🧺 Depois (ou nunca)', 'nem urgente nem importante', x => !urg(x) && !imp(x)],
+  ]
+  return <div className="matriz">{Q.map(([k, nome, sub, f]) => { const xs = abertas.filter(f).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
+    return <div key={k} className={`mq mq-${k}`}><div className="mq-h"><b>{nome}</b><small className="muted">{sub} · {xs.length}</small></div>
+      <div className="scroll">{xs.length === 0 && <small className="muted">Nada aqui ✨</small>}{xs.map(x => <div key={x.id} className="mq-i" {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}>
+        <DoneToggle done={false} color={data.projects.find(p => p.id === x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: 'done' }); toast('Concluída ✓') }} />
+        <span className="mq-t">{x.title}</span>{x.due && <Due due={x.due} done={false} />}</div>)}</div></div> })}</div>
 }
