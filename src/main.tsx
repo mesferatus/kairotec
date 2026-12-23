@@ -30,7 +30,11 @@ pronto.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>{rapida ? <Rapida /> : widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : pagina ? <NoteViewer id={pagina} /> : solo ? <NotaSolo id={solo} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
-))
+)).then(() => requestAnimationFrame(() => setTimeout(async () => {
+  // tempo até a 1ª tela: se piorar muito numa versão nova, fica registrado no diagnóstico
+  const { registrarAbertura } = await import('./lib/abertura'); const r = registrarAbertura(performance.now())
+  if (r.piorou) { const { logErro } = await import('./lib/diag'); logErro('abertura', new Error(`O app está abrindo mais devagar nesta versão: ~${(r.mediana / 1000).toFixed(1)} s (antes ~${((r.anterior ?? 0) / 1000).toFixed(1)} s)`)) }
+}, 0)))
 
 // Atualização automática: o app verifica se há versão nova ao abrir, ao voltar para a aba e a cada 30 min.
 // Quando a versão nova assume, avisa com um botão para recarregar (os dados ficam no aparelho e não se perdem).

@@ -109,6 +109,7 @@ export function Projects({ filter }: { filter?: string }) {
               </div>)}
             <button className="db-new" onClick={() => editTask({ projectId: p.id, due: today(), start: today() })}>+ Nova entrega neste projeto</button>
             <button className="db-new" onClick={() => void import('../lib/printreport').then(m => m.printProjeto(data, p))}>📄 Relatório do projeto (uma página para o chefe)</button>
+            <button className="db-new" title="Arquivo com o projeto, as tarefas e os eventos, para mandar a alguém ou guardar" onClick={async () => { const { exportarPacote } = await import('../lib/pacoteProjeto'); const b = new Blob([JSON.stringify(exportarPacote(data, p), null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `projeto-${p.name.replace(/[^\p{L}\d]+/gu, '-').toLowerCase()}.kairotec.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('📦 Projeto exportado') }}>📦 Exportar este projeto (arquivo)</button>
             <CompartilharProjeto p={p} />
             <button className="db-new" onClick={() => { const m = modeloDoProjeto(data, p, uid()); if (!m.tasks.length) { toast('Crie algumas entregas antes de salvar como modelo'); return } setSettings({ modelosProjeto: [...meus.filter(x => x.name !== m.name), m] }); toast(`⭐ Modelo “${p.name}” salvo com ${m.tasks.length} tarefas`) }}>⭐ Salvar como modelo</button>
           </div>

@@ -141,11 +141,16 @@ function upsert<T extends { id: string }>(list: T[], item: T) {
   const c = [...list]; c[i] = item; return c
 }
 
+/** Modo convidado (?convidado=1): mostra o app com dados de exemplo, sem ler nem gravar os seus dados. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const CONVIDADO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('convidado')
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<Data>(load)
+  const [data, setData] = useState<Data>(() => CONVIDADO ? (() => { const d = seed(); return { ...d, settings: { ...d.settings, onboarded: true, tourKai: true, pinHash: undefined } } })() : load())
   // sem cópia confiável no localStorage (cheio ou apagado): espera o IndexedDB antes de mostrar o app
-  const [ready, setReady] = useState(() => readLocal() !== null)
+  const [ready, setReady] = useState(() => CONVIDADO || readLocal() !== null)
   useEffect(() => {
+    if (CONVIDADO) return
     const waited = !ready
     readIdb().then(raw => {
       let d: Data | null = null
@@ -164,7 +169,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const skipPush = useRef(false)
   // busca a versão da nuvem ao abrir, ao voltar para o app e de tempos em tempos
   useEffect(() => {
-    if (!ready) return
+    if (!ready || CONVIDADO) return
     const pull = () => { if (!syncConnected()) return; pullSync(ref.current).then(d => { if (d) { skipPush.current = d.updatedAt === ref.current.updatedAt; ref.current = d; setData(d) } setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined }) }).catch(e => cloudFail(e)) }
     pull()
     const v = () => { if (document.visibilityState === 'visible') pull() }
@@ -194,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // dados que chegaram de outra janela: não reenvia nem para a nuvem nem de volta (a outra janela já cuida)
   const deFora = useRef<Data | null>(null), canal = useRef<BroadcastChannel | null>(null)
   useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return
+    if (typeof BroadcastChannel === 'undefined' || CONVIDADO) return
     const c = new BroadcastChannel('kairotec-dados'); canal.current = c
     c.onmessage = (e: MessageEvent<{ de: string; dados: Data }>) => {
       const r = e.data; if (!r?.dados || r.de === JANELA) return
@@ -236,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
   }, [theme, temaProprio])
   useEffect(() => {
-    if (!ready) return
+    if (!ready || CONVIDADO) return
     pendingSave.current = data
     if (saveT.current === undefined) saveT.current = window.setTimeout(flushSave, 300)
     if (first.current) { first.current = false; return }

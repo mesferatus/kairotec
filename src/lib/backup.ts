@@ -14,6 +14,7 @@ const KEY = 'backups', KEEP = 7, DAY = 864e5
 export const listBackups = async () => ((await kvGet<Backup[]>(KEY).catch(() => undefined)) ?? [])
 
 export async function makeBackup(d: Data, force = false): Promise<Backup | null> {
+  if (new URLSearchParams(location.search).has('convidado')) return null
   const all = await listBackups()
   if (!force && all[0] && Date.now() - new Date(all[0].at).getTime() < DAY) return null
   const json = JSON.stringify(d), b: Backup = { at: new Date().toISOString(), size: json.length, data: JSON.parse(json) }
@@ -25,5 +26,7 @@ export async function makeBackup(d: Data, force = false): Promise<Backup | null>
     const { pastaBackupAtual, salvarNaPastaBackup } = await import('./pastaBackup')
     if (await pastaBackupAtual()) { const pass = senhaSync(); await salvarNaPastaBackup(pass ? await encryptText(json, pass) : json) }
   } catch { /* fora do Android */ }
+  // nuvem: um arquivo por dia num Gist secreto separado (só se a sincronização estiver ligada)
+  try { const { backupNuvem } = await import('./backupNuvem'); await backupNuvem(d) } catch { /* sem internet, tenta amanhã */ }
   return b
 }
