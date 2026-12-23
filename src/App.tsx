@@ -92,6 +92,15 @@ function Shell() {
   /** conversa flutuante da Kai (canto da tela / Ctrl+Alt+J), por cima de qualquer tela */
   const [kaiAberta, setKaiAberta] = useState(false)
   useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
+  // voltou depois de travar/fechar no meio da edição: oferece o texto que não chegou a ser salvo
+  useEffect(() => {
+    const t = setTimeout(() => void import('./lib/rascunho').then(({ lerRascunho, rascunhoPerdido, esquecerRascunho }) => {
+      const r = lerRascunho(), n = r && live.current.notes.find(x => x.id === r.id && !x.trashed)
+      if (!r || !n || !rascunhoPerdido(r, n)) return
+      toast(`♻️ Achei um texto de “${n.title || 'Sem título'}” que não tinha sido salvo`, { label: 'Recuperar', run: () => { upsertNote({ id: n.id, body: r.body, doc: undefined, versions: [{ at: n.updatedAt, title: n.title, body: n.body }, ...(n.versions ?? [])].slice(0, 30) }); esquecerRascunho(); toast('Texto recuperado · a versão anterior ficou no histórico') } })
+    }), 2500)
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // "Ei, Kai" com o app aberto (opção nos ajustes da Kai)
   useEffect(() => { if (!data.settings.eiKai) return; let parar = () => {}; let vivo = true; void import('./lib/eiKai').then(m => { if (vivo) parar = m.iniciarEiKai() }); return () => { vivo = false; parar() } }, [data.settings.eiKai])
   // cérebro local quente: com o PC parado há 2 min, recarrega o modelo a cada 4 min
@@ -315,6 +324,8 @@ function Shell() {
   useEffect(() => { document.documentElement.classList.toggle('menos-anim', !!data.settings.menosAnimacao) }, [data.settings.menosAnimacao])
   useEffect(() => { setVozAparelho(data.settings.vozAparelho) }, [data.settings.vozAparelho])
   useEffect(() => { document.documentElement.classList.toggle('cantos-retos', data.settings.cantos === 'retos') }, [data.settings.cantos])
+  // fonte para dislexia: só baixa a fonte quando a opção é ligada
+  useEffect(() => { const on = !!data.settings.fonteDislexia; if (on) void Promise.all([import('@fontsource/opendyslexic/400.css'), import('@fontsource/opendyslexic/700.css')]); document.documentElement.classList.toggle('dislexia', on) }, [data.settings.fonteDislexia])
   const larguraMenu = data.settings.larguraMenu ?? 240
   // histórico das telas: o voltar do Android volta para a tela anterior (não direto para o Início)
   const hist = useRef<string[]>([]), voltando = useRef(false)

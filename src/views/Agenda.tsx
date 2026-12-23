@@ -52,6 +52,31 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
   const proj = (id?: string) => data.projects.find(p => p.id === id)
   const t = today()
 
+  // arrastar no espaço vazio: desenha o bloco e abre o evento com início e fim já preenchidos
+  const [fantasma, setFantasma] = useState<{ ds: string; a: number; b: number }>()
+  const arrastou = useRef(0)
+  const minDoY = (el: HTMLElement, y: number) => Math.max(0, Math.min(1439, Math.round(((y - el.getBoundingClientRect().top) / PX) * 4) * 15))
+  const hm = (m: number) => `${pad(Math.floor(Math.min(m, 1439) / 60))}:${pad(Math.min(m, 1439) % 60)}`
+  const desenhar = (ds: string, p: React.PointerEvent<HTMLDivElement>) => {
+    if (p.target !== p.currentTarget || p.button !== 0 || p.pointerType === 'touch') return
+    const el = p.currentTarget, a0 = minDoY(el, p.clientY), y0 = p.clientY; let b = a0, on = false
+    const mv = (m: PointerEvent) => { if (!on && Math.abs(m.clientY - y0) < 8) return; on = true; b = minDoY(el, m.clientY); setFantasma({ ds, a: Math.min(a0, b), b: Math.max(a0, b) + 15 }) }
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); setFantasma(undefined)
+      if (on) { arrastou.current = Date.now(); editEvent({ date: ds, start: hm(Math.min(a0, b)), end: hm(Math.max(a0, b) + 15) }) } }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+  }
+  // copiar e colar eventos (clique direito → Copiar; clique direito num horário vazio → Colar aqui)
+  const [copiado, setCopiado] = useState<CalEvent>()
+  const colar = (ds: string, ini: number) => { if (!copiado) return; const { id: _i, extId: _x, source: _s, repeat: _r, excecoes: _e, ...resto } = copiado; void _i; void _x; void _s; void _r; void _e
+    const dur = toMin(copiado.end) - toMin(copiado.start); upsertEvent({ ...resto, date: ds, start: hm(ini), end: hm(ini + dur) }); toast(`📋 “${copiado.title}” colado em ${fmt(ds)} ${hm(ini)}`) }
+  // buscar eventos por nome (próximos e passados recentes)
+  const [busca, setBusca] = useState('')
+  const achados = busca.trim().length < 2 ? [] : (() => { const q = busca.trim().toLowerCase(), out: { e: CalEvent; ds: string }[] = []
+    for (let i = -60; i < 180 && out.length < 12; i++) { const ds = iso(addDays(new Date(), i)); for (const e of eventsOn(data.events, ds)) if (e.title.toLowerCase().includes(q) || e.location?.toLowerCase().includes(q)) out.push({ e, ds }) }
+    const futuros = out.filter(x => x.ds >= today()); return [...futuros, ...out.filter(x => x.ds < today()).reverse()].slice(0, 10) })()
+  const [miniMes, setMiniMes] = useState(() => { try { return localStorage.getItem('kairotec:miniMes') !== '0' } catch { return true } })
+  const trocaMini = () => setMiniMes(v => { try { localStorage.setItem('kairotec:miniMes', v ? '0' : '1') } catch { /* ignore */ } return !v })
+
   const create = (ds: string, e: React.MouseEvent<HTMLDivElement>) => {
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top
     const m = Math.floor((y / PX) * 2) * 30, h = Math.floor(m / 60)
@@ -113,16 +138,21 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     })}</div>
   </Page>
   return <Page wide>
-    <div className="head">
+    <div className="head agenda-head">
       <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar · arraste para mover</p></div><div className="sp" />
       {switcher}{mobile && alternar3}
       {!mobile && <select className="input" aria-label="Segundo fuso horário" style={{ width: 'auto' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+      {!mobile && <div className="ev-busca"><input className="input" placeholder="🔍 Buscar evento" aria-label="Buscar evento por nome" value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBusca('') }} style={{ width: 130 }} />
+        {busca.trim().length >= 2 && <div className="pmenu ev-busca-l" role="listbox">{achados.length ? achados.map(({ e, ds }) => <button key={e.id + ds} role="option" onClick={() => { setAnchor(parse(ds)); setBusca(''); editEvent(e) }}><b>{e.title}</b><span className="muted">{WD[parse(ds).getDay()]} {fmt(ds)} · {e.start}</span></button>) : <span className="muted" style={{ padding: 8 }}>Nenhum evento com esse nome</span>}</div>}</div>}
       {!mobile && <Btn onClick={() => setLivres(true)}>🔎 Horário livre</Btn>}
+      {!mobile && <Btn variant="icon" onClick={trocaMini} aria-pressed={miniMes} aria-label="Mini mês" title={miniMes ? 'Esconder o mini mês' : 'Mostrar o mini mês ao lado'}>🗓️</Btn>}
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -passo))} aria-label={modo3 ? 'Dias anteriores' : 'Semana anterior'}><Icon n="left" /></Btn>
       <Btn onClick={() => setAnchor(new Date())}>Hoje</Btn>
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, passo))} aria-label={modo3 ? 'Próximos dias' : 'Próxima semana'}><Icon n="right" /></Btn>
     </div>
-    <div className="card" ref={scroller} style={{ flex: 1, minHeight: 0, maxHeight: 'calc(100dvh - 160px)', overflow: 'auto', display: 'block' }}>
+    <div className="row" style={{ flex: 1, minHeight: 0, gap: 12, alignItems: 'stretch' }}>
+    {!mobile && miniMes && <MiniMes ancora={anchor} semana={days.map(iso)} ir={d => setAnchor(d)} />}
+    <div className="card" ref={scroller} style={{ flex: 1, minWidth: 0, minHeight: 0, maxHeight: 'calc(100dvh - 160px)', overflow: 'auto', display: 'block' }}>
       <div className="week" style={modo3 ? { gridTemplateColumns: `44px repeat(3, minmax(0, 1fr))` } : undefined}>
         <div className="hcol" />
         {days.map(d => <div key={iso(d)} className={`hcol ${iso(d) === t ? 'today' : ''}`}>{WD[d.getDay()]}<b>{d.getDate()}</b>
@@ -131,7 +161,11 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
         <div>{HOURS.map(h => <div key={h} className="tlabel">{h ? `${pad(h)}:00` : ''}{fuso && h ? <small className="tlabel2">{pad((h + dif + 24) % 24)}:00</small> : null}</div>)}</div>
         {days.map(d => {
           const ds = iso(d)
-          return <div key={ds} className="slotcol" onClick={e => e.target === e.currentTarget && create(ds, e)} onDragOver={e => e.preventDefault()} onDrop={e => onDrop(ds, e)}>
+          return <div key={ds} className="slotcol" data-day={ds} onPointerDown={e => desenhar(ds, e)} onClick={e => e.target === e.currentTarget && Date.now() - arrastou.current > 300 && create(ds, e)} onDragOver={e => e.preventDefault()} onDrop={e => onDrop(ds, e)}
+            onContextMenu={e => { if (e.target !== e.currentTarget) return; const ini = minDoY(e.currentTarget, e.clientY); abrirMenu(e, `${fmt(ds)} ${hm(ini)}`, [
+              { label: '＋ Novo evento aqui', run: () => editEvent({ date: ds, start: hm(Math.floor(ini / 30) * 30), end: plusHour(hm(Math.floor(ini / 30) * 30)) }) },
+              ...(copiado ? [{ label: `📋 Colar “${copiado.title}” aqui`, run: () => colar(ds, Math.floor(ini / 15) * 15) }] : [])]) }}>
+            {fantasma?.ds === ds && <div className="ev-fantasma" style={{ top: fantasma.a / 60 * PX, height: Math.max(12, (fantasma.b - fantasma.a) / 60 * PX) }}>{hm(fantasma.a)}–{hm(fantasma.b)}</div>}
             {HOURS.map(h => <div key={h} className="hour" style={{ pointerEvents: 'none' }} />)}
             {ds === t && <div className="nowline" style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * PX }} />}
             {lanes(eventsOn(data.events, ds)).map(({ e, lane, of }) => {
@@ -141,6 +175,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
                 style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}
                 onContextMenu={x => abrirMenu(x, e.title, [
                   { label: '✏️ Editar', run: () => editEvent(e) },
+                  { label: '📋 Copiar', run: () => { setCopiado(e); toast('📋 Copiado · clique direito num horário vazio e escolha Colar') } },
                   { label: '⧉ Duplicar no dia seguinte', run: () => { const { id: _id, extId: _x, source: _s, ...resto } = e; void _id; void _x; void _s; upsertEvent({ ...resto, date: iso(addDays(parse(ds), 1)) }); toast('Evento duplicado') } },
                   ...(linkReuniao(e) ? [{ label: '🎥 Entrar na reunião', run: () => window.open(linkReuniao(e), '_blank') }] : []),
                   { label: '🗑 Apagar', perigo: true, run: () => removeEvent(e.id) },
@@ -161,6 +196,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
           </div>
         })}
       </div>
+    </div>
     </div>
     <Modal open={livres} onClose={() => setLivres(false)} title="🔎 Horários livres">{livres && <Livres fechar={() => setLivres(false)} />}</Modal>
   </Page>
@@ -185,4 +221,23 @@ function Livres({ fechar }: { fechar: () => void }) {
         : <p className="muted" style={{ fontSize: 13 }}>Nenhuma tarefa com prazo nos próximos dias (ou sem horário livre antes do prazo).</p>}
     </div>
   </div>
+}
+
+/** Mini mês ao lado da semana (PC): mostra a semana aberta e leva a qualquer dia com um clique. */
+function MiniMes({ ancora, semana, ir }: { ancora: Date; semana: string[]; ir: (d: Date) => void }) {
+  const { data } = useStore()
+  const [mes, setMes] = useState(() => new Date(ancora.getFullYear(), ancora.getMonth(), 1))
+  useEffect(() => { setMes(new Date(ancora.getFullYear(), ancora.getMonth(), 1)) }, [ancora])
+  const ini = startOfWeek(mes, data.settings.weekStart), t = today()
+  const dias = Array.from({ length: 42 }, (_, i) => addDays(ini, i))
+  const temAlgo = (ds: string) => eventsOn(data.events, ds).length > 0 || data.tasks.some(x => x.due === ds && x.status !== 'done')
+  return <aside className="card mini-mes" aria-label="Mini mês">
+    <div className="row" style={{ justifyContent: 'space-between' }}>
+      <button className="btn ghost sm icon" aria-label="Mês anterior" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))}>‹</button>
+      <b style={{ fontSize: 13 }}>{MONTHS[mes.getMonth()]} {mes.getFullYear()}</b>
+      <button className="btn ghost sm icon" aria-label="Próximo mês" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))}>›</button>
+    </div>
+    <div className="mm-g">{dias.slice(0, 7).map(d => <small key={'h' + d.getDay()} className="muted">{WD[d.getDay()][0]}</small>)}
+      {dias.map(d => { const ds = iso(d); return <button key={ds} className={`${d.getMonth() !== mes.getMonth() ? 'fora' : ''} ${ds === t ? 'hoje' : ''} ${semana.includes(ds) ? 'sem' : ''}`} onClick={() => ir(d)} aria-label={fmt(ds)}>{d.getDate()}{temAlgo(ds) && <i />}</button> })}</div>
+  </aside>
 }

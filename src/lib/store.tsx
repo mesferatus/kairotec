@@ -256,6 +256,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cloud = skipPush.current ? Promise.resolve() : pushSync(data).then(m => {
         // outro aparelho tinha enviado algo: fica com a versão juntada (e junta de novo se você editou enquanto isso)
         if (m) { const n = ref.current === data ? m : mergeData(ref.current, m); skipPush.current = n === m; ref.current = n; setData(n) }
+        if (syncConnected()) try { localStorage.setItem('kairotec:ultimoEnvio', new Date().toISOString()) } catch { /* ignore */ }
         if (syncConnected()) setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined })
       }).catch(e => cloudFail(e))
       skipPush.current = false

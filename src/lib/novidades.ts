@@ -6,6 +6,15 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23h', data: '23/12/2026', itens: [
+    '🗓️ Agenda: mini mês ao lado da semana, criar evento arrastando no espaço vazio, copiar e colar eventos (clique direito) e busca por nome.',
+    '📊 Caderno: colar do Excel vira tabela de verdade, imagem muda de tamanho com a pinça no celular, alça de arrastar maior, 🔒 cadeado visível no topo e comparação de versões com “só o que mudou”.',
+    '🏠 Início: saudação com a frase do dia e o tempo, cartão “Continuar de onde parei” e tamanho de cada cartão (pequeno, médio, grande).',
+    '⚙️ Ajustes: busca, explicação curta nas opções e ♻️ restaurar só uma parte de um backup (só as notas, só as tarefas…).',
+    '♿ Fonte para dislexia, tudo respeitando o “menos movimento” do sistema e avisos lidos pelo leitor de tela.',
+    '📴 Sem internet, o aviso mostra quantas mudanças esperam para ir aos outros aparelhos; ♻️ se o app fechar no meio da edição, ele oferece recuperar o texto.',
+    '⏱️ O diagnóstico mostra quanto Notas e Entregas demoram para abrir, e a lista de entregas ficou mais leve.',
+  ] },
   { id: '2026-12-23g', data: '23/12/2026', itens: [
     '🗣️ A Kai entende frases soltas: “tira aquela reunião”, “muda para 10h”, “cancela a daily de amanhã”, e lembra da conversa (“e a outra?”).',
     '↩ Desfazer direto na resposta da Kai, sugestões embaixo da caixa que mudam com a hora e respostas em tabela quando a lista é grande.',

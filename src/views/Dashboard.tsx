@@ -1,7 +1,8 @@
+import { climaGuardado } from '../lib/clima'
 import { corDoEvento } from '../lib/eventoTipo'
 import { eventsOn } from '../lib/recur'
 import { linkReuniao, nomeReuniao } from '../lib/outlook'
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
 import { dependencyIssues, procrastinated } from '../lib/projetos'
@@ -21,6 +22,10 @@ import { minhas3, escondeNoDescanso } from '../lib/tarefasExtra'
 import { routineHints } from '../lib/kai'
 import { menuTarefa } from '../lib/menuTarefa'
 
+const FRASES = ['Feito é melhor que perfeito.', 'Um passo de cada vez também chega.', 'Comece pelo mais difícil enquanto a energia está alta.', 'O que não está na agenda vira “depois”.', 'Pausa também é produtividade.', 'Pequenas entregas, grandes resultados.', 'Foco é dizer não para o resto por um tempo.', 'Organize o dia antes que ele organize você.', 'Progresso, não perfeição.', 'Hoje conta. Faça uma coisa que o você de amanhã vai agradecer.', 'Ninguém dá conta de tudo: escolha as 3 que importam.', 'Termine o que começou antes de abrir outra frente.', 'Pergunte cedo, entregue no prazo.', 'Respira. Uma tarefa por vez.', 'Celebre o que já foi feito, não só o que falta.']
+/** Uma frase por dia, a mesma o dia todo. */
+const fraseDoDia = (d = new Date()) => FRASES[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % FRASES.length]
+const iconeClima = (c: number) => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c <= 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌦️' : '⛈️'
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
 export default function Dashboard() {
@@ -67,7 +72,16 @@ export default function Dashboard() {
   const mob = useIsMobile()
   // no PC a tela é fixa: no máximo 6 cartões (2 fileiras), na ordem de importância; no celular mostra tudo
   const contagens = data.events.filter(e => e.contagem && e.date >= t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4)
+  // "continuar de onde parei": a última página e a última tarefa abertas
+  const ultNota = (() => { try { const id = localStorage.getItem('kairotec:ultimaNota'); return data.notes.find(n => n.id === id && !n.trashed) } catch { return undefined } })()
+  const ultTarefa = (() => { try { const id = localStorage.getItem('kairotec:ultimaTarefa'); return data.tasks.find(x => x.id === id && x.status !== 'done') } catch { return undefined } })()
+  const tam = data.settings.tamanhoCartao ?? {}
   const cartoes: [string, boolean, ReactNode][] = [
+    ['continuar', !!(ultNota || ultTarefa), <Card title="↩ Continuar de onde parei" sub="o que você abriu por último" delay={.06}>
+      <div className="continuar">
+        {ultNota && <button className="cont-b" onClick={() => abrirNota(ultNota.id)}><span className="cont-ic">{ultNota.icon ?? '📄'}</span><span><small className="muted">Página</small><b>{ultNota.title || 'Sem título'}</b></span></button>}
+        {ultTarefa && <button className="cont-b" onClick={() => editTask(ultTarefa)}><span className="cont-ic">◆</span><span><small className="muted">Tarefa{ultTarefa.due ? ` · prazo ${fmt(ultTarefa.due)}` : ''}</small><b>{ultTarefa.title}</b></span></button>}
+      </div></Card>],
     ['contagem', contagens.length > 0, <Card title="⏳ Contagem regressiva" sub="eventos marcados" delay={.08}>
       <div className="contagem">{contagens.map(e => { const n = daysBetween(t, e.date); return <div key={e.id} className="cont-i" {...clicavel(() => editEvent(e))}>
         <b className="cont-n">{n === 0 ? 'Hoje!' : n}</b><span>{n === 0 ? '' : n === 1 ? 'dia para' : 'dias para'} <b>{e.title}</b><small className="muted">{fmt(e.date)}</small></span></div> })}</div></Card>],
@@ -142,16 +156,18 @@ export default function Dashboard() {
       </Card>],
   ]
   const fechados = data.settings.inicioFechados ?? []
-  const PADRAO = ['contagem', 'proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
+  const PADRAO = ['contagem', 'continuar', 'proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
   // a ordem que você escolheu vale no PC e no celular; sem escolha, o PC usa a ordem de importância
   const minha = data.settings.ordemInicio, ocultos = data.settings.inicioOcultos ?? []
   const ordem = minha ? [...minha, ...PADRAO.filter(k => !minha.includes(k))] : PADRAO
   const visiveis = cartoes.filter(c => c[1] && !ocultos.includes(c[0])).sort((x, y) => mob && !minha ? 0 : ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
   const [organizar, setOrganizar] = useState(false)
+  const clima = climaGuardado()
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head home"><div><h1>{hello()}{data.settings.userName ? `, ${data.settings.userName}` : ''}</h1>
-      <p>{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</p></div><div className="sp" />
+      <p>{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}{clima ? ` · ${iconeClima(clima.codigo)} ${clima.min}°–${clima.max}°${clima.chuva >= 40 ? ` · ${clima.chuva}% de chuva` : ''}` : ''}</p>
+      <p className="frase-dia">“{fraseDoDia()}”</p></div><div className="sp" />
       <button className="btn sm ghost no-print" title="Salvar o painel inteiro em PDF" onClick={() => { document.documentElement.classList.add('print-panel'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-panel') }, 80) }}>⬇ PDF do painel</button></div>
     <div className="dash-top">
       <motion.div className="card planner" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }}>
@@ -219,16 +235,17 @@ export default function Dashboard() {
       <button className="btn sm ghost" onClick={() => setSettings({ exemplosVistos: true })}>Manter</button>
     </div>}
     <div className={`dash n${visiveis.length}`}>
-      {visiveis.map(([k, , el]) => mob ? <div key={k} className={`dob ${fechados.includes(k) ? 'fechado' : ''}`}>{el}
+      {visiveis.map(([k, , el]) => mob ? <div key={k} className={`dob dsz-${tam[k] ?? 'm'} ${fechados.includes(k) ? 'fechado' : ''}`}>{el}
         <button className="dob-b" aria-expanded={!fechados.includes(k)} aria-label={fechados.includes(k) ? 'Abrir cartão' : 'Recolher cartão'} onClick={() => setSettings({ inicioFechados: fechados.includes(k) ? fechados.filter(x => x !== k) : [...fechados, k] })}>›</button></div>
-        : <Fragment key={k}>{el}</Fragment>)}
+        : <div key={k} className={`dsz dsz-${tam[k] ?? 'm'}`}>{el}</div>)}
     </div>
     <div className="dash-org"><button className="btn ghost sm" onClick={() => setOrganizar(true)}>⇅ Organizar cartões</button></div>
     <Modal open={organizar} onClose={() => setOrganizar(false)} title="⇅ Cartões do Início">
-      <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Escolha a ordem e quais aparecem.{mob ? '' : ' No PC cabem os 6 primeiros que tiverem conteúdo.'}</p>
+      <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Escolha a ordem e quais aparecem.{mob ? '' : ' No PC cabem os 6 primeiros que tiverem conteúdo; um cartão grande ocupa duas colunas (aí cabem menos).'}</p>
       <div className="org-l">{ordem.map((k, i) => <div key={k} className="org-i">
         <input type="checkbox" checked={!ocultos.includes(k)} aria-label={`Mostrar ${NOMES_CARTAO[k] ?? k}`} onChange={e => setSettings({ inicioOcultos: e.target.checked ? ocultos.filter(x => x !== k) : [...ocultos, k] })} />
         <span style={{ flex: 1 }}>{NOMES_CARTAO[k] ?? k}</span>
+        <select className="input sm" aria-label={`Tamanho de ${NOMES_CARTAO[k] ?? k}`} value={tam[k] ?? 'm'} style={{ width: 'auto' }} onChange={e => setSettings({ tamanhoCartao: { ...tam, [k]: e.target.value as 'p' | 'm' | 'g' } })}><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select>
         <button className="btn ghost sm icon" disabled={i === 0} aria-label="Subir" onClick={() => { const o = [...ordem]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setSettings({ ordemInicio: o }) }}>↑</button>
         <button className="btn ghost sm icon" disabled={i === ordem.length - 1} aria-label="Descer" onClick={() => { const o = [...ordem]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setSettings({ ordemInicio: o }) }}>↓</button>
       </div>)}</div>
@@ -237,4 +254,4 @@ export default function Dashboard() {
   </Page>
 }
 
-const NOMES_CARTAO: Record<string, string> = { contagem: '⏳ Contagem regressiva', proximas: 'Próximas entregas', atencao: 'Atenção', ritmo: 'Ritmo de entregas', status: 'Status', notas: 'Notas recentes', semana: 'Semana', habitos: 'Hábitos de hoje', projetos: 'Projetos', risco: 'Risco de atraso', burn: 'Burndown' }
+const NOMES_CARTAO: Record<string, string> = { contagem: '⏳ Contagem regressiva', continuar: '↩ Continuar de onde parei', proximas: 'Próximas entregas', atencao: 'Atenção', ritmo: 'Ritmo de entregas', status: 'Status', notas: 'Notas recentes', semana: 'Semana', habitos: 'Hábitos de hoje', projetos: 'Projetos', risco: 'Risco de atraso', burn: 'Burndown' }

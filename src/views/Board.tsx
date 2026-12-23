@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { medirAtePintar } from '../lib/desempenho'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Icon, Seg, spring, Empty, DoneToggle, useIsMobile } from '../components/ui'
@@ -19,6 +20,7 @@ const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)',
 const PR = { alta: 'var(--bad)', media: 'var(--warn)', baixa: 'var(--muted)' }
 
 export default function Board() {
+  const t0 = useRef(performance.now()); useEffect(() => { medirAtePintar('Entregas', t0.current) }, [])
   const { data, upsertTask, removeTask, toast, startTimer, setSettings } = useStore(); const { editTask, quick } = useEditors()
   const [over, setOver] = useState<Status>()
   const [pf, setPf] = useState<string>('all')
@@ -91,7 +93,10 @@ export default function Board() {
   const tasks = data.tasks.filter(x => !(descanso && escondeNoDescanso(x, data.settings.fimExpediente)) && (!focoP || x.projectId === focoP) && passaPf(x) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
   const filtros = data.settings.filtrosSalvos ?? []
   const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
-  const proj = (id?: string) => data.projects.find(p => p.id === id)
+  // mapas prontos: evita procurar projeto e subtarefas em cada cartão (lista grande fica leve)
+  const projMap = useMemo(() => new Map(data.projects.map(p => [p.id, p])), [data.projects])
+  const filhosMap = useMemo(() => { const m = new Map<string, Task[]>(); for (const y of data.tasks) if (y.paiId) m.set(y.paiId, [...(m.get(y.paiId) ?? []), y]); return m }, [data.tasks])
+  const proj = (id?: string) => id ? projMap.get(id) : undefined
   // o cartão muda de coluna (e é recriado na animação): tenta focar algumas vezes até ele existir
   const focusTask = (id: string, st?: Status) => [30, 120, 300, 600].forEach(ms => setTimeout(() => {
     const el = document.querySelector<HTMLElement>(`${st ? `.col[data-status="${st}"] ` : ''}.tcard[data-task="${id}"]`); if (el && document.activeElement !== el) el.focus()
@@ -166,7 +171,7 @@ export default function Board() {
               {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>{textoEtiqueta(g)}</span>)}
               {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
               {x.repeat && <span title="Repete">↻</span>}
-              {(() => { const f = data.tasks.filter(y => y.paiId === x.id); return f.length ? <span className="chip" title="Subtarefas">↳ {f.filter(y => y.status === 'done').length}/{f.length}</span> : null })()}
+              {(() => { const f = filhosMap.get(x.id) ?? []; return f.length ? <span className="chip" title="Subtarefas">↳ {f.filter(y => y.status === 'done').length}/{f.length}</span> : null })()}
               {x.paiId && <span className="chip" title={`Subtarefa de ${data.tasks.find(y => y.id === x.paiId)?.title ?? ''}`}>↳</span>}
               {x.checklist?.length ? <span className="chip">☑ {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
               <span title={`Prioridade ${x.priority}`} style={{ color: PR[x.priority], fontWeight: 800 }}>{'▮'.repeat(x.priority === 'alta' ? 3 : x.priority === 'media' ? 2 : 1)}</span>

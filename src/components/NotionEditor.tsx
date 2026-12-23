@@ -10,8 +10,10 @@ import { getMultiColumnSlashMenuItems, locales as colLocales, multiColumnDropCur
 import { KaiFace } from './Kai'
 import { bnToMd, mdToBn, PAGE_HREF, type BnBlock } from '../lib/bn'
 import { avisar } from './Dialogo'
+import { tsvParaTabela } from '../lib/tabelaColada'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 type Hooks = { onLink: (title: string) => void; renderDb: (id: string) => ReactNode; page: (id: string) => { title: string; icon?: string; open: () => void } | undefined; pageDoc?: (id: string) => BnBlock[] | undefined }
 // os blocos personalizados são renderizados fora da árvore normal; pegam as funções por aqui
 const hooks: { current: Hooks } = { current: { onLink: () => {}, renderDb: () => null, page: () => undefined } }
@@ -165,8 +167,33 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
   const editor = useCreateBlockNote({
     schema, initialContent: initial, dropCursor: multiColumnDropCursor as any, uploadFile: readFile,
     dictionary: { ...locales.pt, multi_column: colLocales.pt } as any,
+    // colar do Excel/Sheets (texto com tabulações) vira uma tabela de verdade
+    pasteHandler: ({ event, editor: ed, defaultPasteHandler }) => {
+      const txt = event.clipboardData?.getData('text/plain') ?? '', html = event.clipboardData?.getData('text/html') ?? ''
+      const t = tsvParaTabela(txt)
+      if (t && !/<table/i.test(html)) { ed.pasteHTML(t); return true }
+      if (/<table/i.test(html)) return defaultPasteHandler({ prioritizeMarkdownOverHTML: false })
+      return defaultPasteHandler()
+    },
   })
   useEffect(() => { onReady?.(editor) }, [editor]) // eslint-disable-line react-hooks/exhaustive-deps
+  // celular: pinça com dois dedos numa imagem muda o tamanho dela
+  useEffect(() => {
+    if (readOnly) return
+    let alvo: { id: string; w0: number; d0: number; el: HTMLElement } | undefined
+    const dist = (e: TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+    const ini = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return
+      const img = (e.target as HTMLElement).closest?.('.bn-visual-media, .bn-file-block-content-wrapper img, img') as HTMLElement | null
+      const bloco = img?.closest('[data-id]') as HTMLElement | null; if (!img || !bloco?.closest('.bn-editor')) return
+      alvo = { id: bloco.dataset.id!, w0: img.getBoundingClientRect().width, d0: dist(e), el: img }; e.preventDefault()
+    }
+    const mov = (e: TouchEvent) => { if (!alvo || e.touches.length !== 2) return; e.preventDefault(); const w = Math.max(80, Math.min(1200, alvo.w0 * dist(e) / alvo.d0)); alvo.el.style.width = w + 'px' }
+    const fim = () => { if (!alvo) return; const w = Math.round(alvo.el.getBoundingClientRect().width), id = alvo.id; alvo.el.style.width = ''; alvo = undefined
+      try { const b = editor.getBlock(id); if (b && 'previewWidth' in (b.props as object)) editor.updateBlock(id, { props: { previewWidth: w } } as any) } catch { /* bloco sumiu */ } }
+    document.addEventListener('touchstart', ini, { passive: false }); document.addEventListener('touchmove', mov, { passive: false }); document.addEventListener('touchend', fim)
+    return () => { document.removeEventListener('touchstart', ini); document.removeEventListener('touchmove', mov); document.removeEventListener('touchend', fim) }
+  }, [editor, readOnly])
   const [isDark, setDark] = useState(dark)
   useEffect(() => { const o = new MutationObserver(() => setDark(dark())); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
   const wrap = useRef<HTMLDivElement>(null)

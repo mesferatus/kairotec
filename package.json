@@ -32,6 +32,7 @@
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/sora": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/opendyslexic": "^5.3.1",
     "@huggingface/transformers": "^3.8.1",
     "@mantine/core": "^8.3.18",
     "@mantine/hooks": "^8.3.18",
