@@ -16,6 +16,9 @@ export type Action =
   | { tipo: 'lembrete'; texto: string; at: string; lugar?: string; lugarNome?: string }
   | { tipo: 'gasto'; valor: number; desc: string; cat: string; data: string }
   | { tipo: 'criar_meta'; titulo: string; prazo?: string; alvo?: number }
+  | { tipo: 'apagar_tarefa'; id: string }
+  | { tipo: 'apagar_evento'; id: string; data?: string }
+  | { tipo: 'mover_evento'; id: string; data: string; inicio: string; fim: string }
 
 const findTask = (d: Data, id: string) => d.tasks.find(t => t.id === id || t.id.startsWith(id))
 
@@ -32,6 +35,9 @@ export function describe(d: Data, a: Action): string {
     case 'registrar_feito': return `Registrar como feito: “${a.titulo}”`
     case 'gasto': return `💸 Gasto de ${a.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · ${a.desc} (${a.cat})`
     case 'criar_meta': return `🎯 Nova meta “${a.titulo}”${a.alvo ? ` · ${a.alvo}x` : ''}${a.prazo ? ` · até ${fmt(a.prazo)}` : ''}`
+    case 'apagar_tarefa': return `🗑 Apagar a tarefa “${t?.title ?? a.id}”`
+    case 'apagar_evento': { const e = d.events.find(x => x.id === a.id); return e?.repeat && a.data ? `🗑 Tirar “${e.title}” só de ${fmt(a.data)}` : `🗑 Tirar “${e?.title ?? 'evento'}” da agenda` }
+    case 'mover_evento': { const e = d.events.find(x => x.id === a.id); return `🕘 Passar “${e?.title ?? 'evento'}” para ${fmt(a.data)} ${a.inicio}–${a.fim}` }
     case 'lembrete': if (a.lugar) return `📍 Lembrar “${a.texto}” ao chegar em ${a.lugarNome ?? 'um lugar salvo'}`
       return `🔔 Lembrar “${a.texto}” — ${new Date(a.at).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
   }
@@ -41,7 +47,7 @@ export function describe(d: Data, a: Action): string {
 export function applyActions(d: Data, acoes: Action[]): Data {
   const now = new Date().toISOString(), id = () => 'ai' + Math.random().toString(36).slice(2, 9)
   let tasks: Task[] = [...d.tasks]
-  const events: CalEvent[] = [...d.events], notes: Note[] = [...d.notes], lembretes = [...(d.lembretes ?? [])], gastos = [...(d.gastos ?? [])], metas = [...(d.metas ?? [])]
+  const events: CalEvent[] = [...d.events], notes: Note[] = [...d.notes], lembretes = [...(d.lembretes ?? [])], gastos = [...(d.gastos ?? [])], metas = [...(d.metas ?? [])], apagados = [...(d.apagados ?? [])]
   for (const a of acoes) {
     if (a.tipo === 'criar_tarefa') {
       const projectId = d.projects.find(p => a.projeto && p.name.toLowerCase().includes(a.projeto.toLowerCase()))?.id
@@ -51,6 +57,9 @@ export function applyActions(d: Data, acoes: Action[]): Data {
     else if (a.tipo === 'gasto') gastos.push({ id: id(), valor: a.valor, desc: a.desc, cat: a.cat, date: a.data })
     else if (a.tipo === 'criar_meta') metas.push({ id: id(), title: a.titulo, icon: '🎯', due: a.prazo, alvo: a.alvo, feito: 0, createdAt: now })
     else if (a.tipo === 'registrar_feito') { const projectId = d.projects.find(p => a.projeto && p.name.toLowerCase().includes(a.projeto.toLowerCase()))?.id; tasks.push({ id: id(), title: a.titulo.trim(), status: 'done', priority: 'media', start: iso(new Date()), due: iso(new Date()), doneAt: iso(new Date()), projectId, tags: ['ideias'], createdAt: now }) }
+    else if (a.tipo === 'apagar_tarefa') { tasks = tasks.filter(x => x.id !== a.id); apagados.unshift({ id: a.id, at: now }) }
+    else if (a.tipo === 'apagar_evento') { const i = events.findIndex(x => x.id === a.id); if (i >= 0) { const e = events[i]; if (e.repeat && a.data) events[i] = { ...e, excecoes: [...(e.excecoes ?? []), a.data] }; else { events.splice(i, 1); apagados.unshift({ id: a.id, at: now }) } } }
+    else if (a.tipo === 'mover_evento') { const i = events.findIndex(x => x.id === a.id); if (i >= 0) events[i] = { ...events[i], date: events[i].repeat ? events[i].date : a.data, start: a.inicio, end: a.fim } }
     else if (a.tipo === 'criar_nota') notes.push({ id: id(), title: a.titulo, body: a.conteudo, folder: 'Assistente', tags: ['assistente'], icon: '✨', updatedAt: now })
     else {
       const t = findTask({ ...d, tasks }, a.id); if (!t) continue
@@ -60,7 +69,7 @@ export function applyActions(d: Data, acoes: Action[]): Data {
       tasks = tasks.map(x => x.id === t.id ? upd : x)
     }
   }
-  return { ...d, tasks, events, notes, lembretes, gastos, metas, updatedAt: now }
+  return { ...d, tasks, events, notes, lembretes, gastos, metas, apagados: apagados.slice(0, 2000), updatedAt: now }
 }
 
 /** Ata de reunião: descobre com quem ficou cada tarefa ("@Ana", "Ana: enviar…", "enviar… (Ana)", "Ana vai enviar…"). */

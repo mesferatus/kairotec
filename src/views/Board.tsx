@@ -160,7 +160,7 @@ export default function Board() {
             <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo">📌 </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje">⭐ </span>}{x.title}</div>
             <div className="meta">
               {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} />{proj(x.projectId)!.name}</span>}
-              <Due due={x.due} done={s === 'done'} />
+              <Due due={x.due} done={s === 'done'} hora={x.prazoHora} />
               {x.resp && <span className="chip" title="Responsável">👤 {x.resp}</span>}
               {x.area && <span className="chip" title="Área">🏷 {x.area}</span>}
               {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>{textoEtiqueta(g)}</span>)}
@@ -173,6 +173,7 @@ export default function Board() {
               {x.estimate ? <span className="mono" style={{ marginLeft: 'auto' }}>{x.estimate}h</span> : null}
               {s !== 'done' && <button className="play" title="Iniciar foco (pomodoro 25 min)" onClick={e => { e.stopPropagation(); startTimer(x.id); toast('Foco iniciado 🍅') }}>▶</button>}
             </div>
+            {x.checklist?.length ? <div className="ck-barra" role="progressbar" aria-label="Checklist" aria-valuemin={0} aria-valuemax={x.checklist.length} aria-valuenow={x.checklist.filter(c => c.done).length}><i style={{ width: `${Math.round(x.checklist.filter(c => c.done).length / x.checklist.length * 100)}%` }} /></div> : null}
           </div></div></motion.div>)}</AnimatePresence></div>
       </div>
     })}</div> :
@@ -183,10 +184,10 @@ export default function Board() {
 }
 
 /** Matriz urgente × importante (Eisenhower). Urgente = vence em até 2 dias; importante = prioridade alta ou fixada. */
-function Due({ due, done }: { due?: string; done: boolean }) {
+function Due({ due, done, hora }: { due?: string; done: boolean; hora?: string }) {
   if (!due) return null
-  const d = daysBetween(today(), due), late = !done && d < 0
-  return <span className="chip" style={{ color: late ? 'var(--bad)' : d <= 2 && !done ? 'var(--warn)' : undefined }}>{late ? `${-d}d atrasada` : d === 0 ? 'hoje' : fmt(due)}</span>
+  const d = daysBetween(today(), due), venceu = !done && d === 0 && !!hora && hora < new Date().toTimeString().slice(0, 5), late = !done && (d < 0 || venceu)
+  return <span className="chip" style={{ color: late ? 'var(--bad)' : d <= 2 && !done ? 'var(--warn)' : undefined }}>{d < 0 && !done ? `${-d}d atrasada` : venceu ? `venceu às ${hora}` : (d === 0 ? 'hoje' : fmt(due)) + (hora ? ` ${hora}` : '')}</span>
 }
 
 function Matriz({ tasks }: { tasks: Task[] }) {

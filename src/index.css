@@ -2903,3 +2903,20 @@ html.cantos-retos *:not(.kai-buddy):not(.kai-buddy *):not(svg *):not(.dot):not(.
 .estudo-c { min-height: 200px; display: grid; place-items: center; align-content: center; gap: 10px; padding: 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font: inherit; text-align: center; transition: transform .25s; }
 .estudo-c.virado { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .estudo-t { font-size: 19px; font-weight: 600; line-height: 1.4; }
+.lista-grupo { position: sticky; top: 0; z-index: 1; background: var(--card); font-weight: 600; font-size: 13px; padding: 10px 6px 4px; border-bottom: 1px solid var(--line); }
+.ck-barra { height: 4px; border-radius: 4px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.ck-barra i { display: block; height: 100%; background: var(--ok); border-radius: 4px; transition: width .3s; }
+.nota-ver { min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm, 8px); font-size: 14px; cursor: text; }
+.nota-ver p, .nota-ver ul { margin: 2px 0; } .nota-ver ul { padding-left: 18px; }
+.ai-sug-hora { display: flex; gap: 6px; padding: 4px 10px 0; overflow-x: auto; scrollbar-width: none; }
+.ai-sug-hora .chip { white-space: nowrap; font-size: 12px; }
+/* cenas da Kai: café de manhã, lua à noite, festa na sexta */
+.kai-cena { position: absolute; pointer-events: none; font-size: 15px; z-index: 2; }
+.kai-cena-cafe { left: -8px; bottom: 2px; }
+.kai-cena-cafe::after { content: '~'; position: absolute; left: 4px; top: -12px; font-size: 13px; opacity: .55; animation: kai-vapor 2.2s ease-in-out infinite; }
+.kai-cena-noite { right: -6px; top: -10px; animation: kai-boia 4s ease-in-out infinite; }
+.kai-cena-sexta { right: -10px; top: -8px; animation: kai-festa 1.6s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes kai-vapor { 0% { transform: translateY(4px); opacity: 0 } 50% { opacity: .6 } 100% { transform: translateY(-6px); opacity: 0 } }
+@keyframes kai-boia { 50% { transform: translateY(-4px) rotate(-8deg) } }
+@keyframes kai-festa { 0%, 100% { transform: rotate(-12deg) } 50% { transform: rotate(14deg) scale(1.15) } }
+@media (prefers-reduced-motion: reduce) { .kai-cena, .kai-cena::after { animation: none !important; } }

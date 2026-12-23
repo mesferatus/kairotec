@@ -30,4 +30,22 @@ export function styleReply(text: string, estilo?: 'curto' | 'normal' | 'detalhad
   return [head, ...(items.length ? items : lines.slice(1, 3))].join('\n') + (lines.length > 5 ? '\n…' : '')
 }
 
+/** Personalidade escolhida da Kai: animada (mais energia), calma (mais suave) ou direta (sem rodeios nem emoji). */
+export function personaReply(text: string, persona?: 'animada' | 'calma' | 'direta'): string {
+  if (!persona) return text
+  if (persona === 'direta') return text.replace(/^(uhuu+|oba+|eba+|combinado|prontinho|claro|perfeito)[!.,]*\s*/i, '').replace(/\s*\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/!+/g, '.').replace(/\.{2,}/g, '.').replace(/^\s+/, '')
+  if (persona === 'calma') return text.replace(/!{2,}/g, '.').replace(/!(?=\s|$)/g, '.').replace(/(\p{Extended_Pictographic}\uFE0F?\s*){2,}/gu, m => m.trim().split(/\s+/)[0] + ' ')
+  // animada
+  const ini = ['Bora! ', 'Oba! ', 'Vamos lá! ', ''][text.length % 4]
+  return (/^(oi|uhuu|oba|bora|vamos)/i.test(text) ? '' : ini) + text.replace(/\.(\s*)$/, '!$1')
+}
+
+/** O que a pessoa escreveu mexe com a carinha da Kai: elogio → apaixonada, atraso/cansaço → preocupada, bronca → assustada. */
+export function sentimento(text: string): 'love' | 'sad' | 'wow' | undefined {
+  const n = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  if (/\b(droga|merda|odeio|que saco|aff+|porcaria|burra|inutil)\b/.test(n)) return 'wow'
+  if (/\b(atrasad\w*|estressad\w*|cansad\w*|exaust\w*|preocupad\w*|triste|ansios\w*|nao vou conseguir|socorro|sobrecarregad\w*|desanimad\w*)\b/.test(n)) return 'sad'
+  if (/\b(obrigad\w*|valeu|amei|amo voce|te amo|perfeit\w*|otim\w*|incrivel|maravilhos\w*|parabens|linda|fofa|arrasou|mandou bem|genial)\b|❤|💛|😍|🥰/.test(n)) return 'love'
+}
+
 /* ---------- conquistas ---------- */

@@ -45,6 +45,16 @@ export const llmMode = (): LlmMode => {
 }
 /** Com o cérebro do PC ligado, carrega o modelo já (a 1ª resposta sai bem mais rápido). */
 export const aquecerCerebro = () => { if (llmMode() === 'pc') pcBrain()?.aquecer?.().catch(() => {}) }
+/** Mantém o cérebro local na memória (PC parado): o nativo do .exe ou o Ollama no endereço local. */
+export function manterAquecido() {
+  const m = llmMode()
+  if (m === 'pc') { aquecerCerebro(); return }
+  if (m !== 'servidor') return
+  try {
+    const u = new URL(serverUrl()); if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname) && u.port !== '11434') return
+    void fetch(`${u.protocol}//${u.host}/api/generate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: serverModel(), keep_alive: '30m' }) }).catch(() => {})
+  } catch { /* endereço inválido */ }
+}
 /** Cérebro nativo do app de desktop (.exe), se existir. */
 export const pcBrain = () => typeof window !== 'undefined' ? window.kairotecDesktop?.cerebro : undefined
 export const PC_BRAIN = { nome: 'Qwen 3.5 2B (no próprio PC)', tamanho: '≈1,3 GB' }
@@ -126,7 +136,7 @@ export function jeito(d: Data, now = new Date()): 'trabalho' | 'divertida' {
   if (j !== 'auto') return j
   return now.getDay() % 6 && now.getHours() >= 8 && now.getHours() < 18 ? 'trabalho' : 'divertida'
 }
-const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${jeito(d) === 'divertida' ? 'Agora pode ser mais brincalhona e leve, com humor.' : 'Agora é horário de trabalho: seja direta e profissional.'} ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Você responde QUALQUER pergunta, como um assistente de IA completo: conhecimento geral, explicar conceitos, escrever e revisar textos e e-mails, traduzir, resumir, fazer contas, dar ideias, ajudar no trabalho (logística, Excel, indicadores) e conversar. Para Excel, dê a fórmula pronta em português (PROCV, SOMASES…, separador ;) e explique em uma linha. Se pedirem tradução (inglês, alemão, espanhol), traduza mantendo o tom do original. Use os dados abaixo quando a pergunta for sobre o dia, prazos, prioridades e planejamento dela. Nunca invente tarefas ou eventos que não estão nos dados; se não souber algo com certeza, diga. Formate a resposta em Markdown simples quando ajudar a leitura: **negrito** nos pontos-chave, listas com - ou 1., títulos curtos com ### só em respostas longas, \`código\` para fórmulas do Excel e tabelas | só para comparar coisas. Respostas curtas ficam em texto corrido.
+const SYSTEM = (d: Data, mode: 'texto' | 'json' = 'texto', notas = '') => `Você é a Kai, assistente pessoal fofa e muito competente dentro do app Kairotec (planner de entregas, agenda e caderno). Fale português do Brasil, de forma ${d.settings.kaiEstilo === 'curto' ? 'bem curta (1-3 frases)' : d.settings.kaiEstilo === 'detalhado' ? 'completa e detalhada' : 'clara e objetiva'}, calorosa, com no máximo 1 emoji. ${jeito(d) === 'divertida' ? 'Agora pode ser mais brincalhona e leve, com humor.' : 'Agora é horário de trabalho: seja direta e profissional.'} ${d.settings.kaiPersona ? { animada: 'Sua personalidade é ANIMADA: energia alta, celebra conquistas, exclamações e entusiasmo.', calma: 'Sua personalidade é CALMA: tom tranquilo e acolhedor, frases suaves, sem exclamações em excesso.', direta: 'Sua personalidade é DIRETA: vá direto ao ponto, sem rodeios, sem emoji, sem cumprimentos.' }[d.settings.kaiPersona] : ''} ${d.settings.kaiImitar !== false ? styleHint(styleProfile(d.settings.kaiFrases ?? [])) : ''} Você responde QUALQUER pergunta, como um assistente de IA completo: conhecimento geral, explicar conceitos, escrever e revisar textos e e-mails, traduzir, resumir, fazer contas, dar ideias, ajudar no trabalho (logística, Excel, indicadores) e conversar. Para Excel, dê a fórmula pronta em português (PROCV, SOMASES…, separador ;) e explique em uma linha. Se pedirem tradução (inglês, alemão, espanhol), traduza mantendo o tom do original. Use os dados abaixo quando a pergunta for sobre o dia, prazos, prioridades e planejamento dela. Nunca invente tarefas ou eventos que não estão nos dados; se não souber algo com certeza, diga. Formate a resposta em Markdown simples quando ajudar a leitura: **negrito** nos pontos-chave, listas com - ou 1., títulos curtos com ### só em respostas longas, \`código\` para fórmulas do Excel e tabelas | só para comparar coisas. Respostas curtas ficam em texto corrido.
 
 ${mode === 'json' ? 'Responda SEMPRE em JSON: {"resposta": "seu texto", "acoes": [ ...ações, ou [] se não for para agir ]}.' : 'Se a pessoa pedir para FAZER algo no app, termine a resposta com um bloco exatamente assim:'}
 \`\`\`acoes
@@ -140,6 +150,7 @@ Ações possíveis (datas AAAA-MM-DD, horas HH:MM, "id" = id curto da tarefa):
 {"tipo":"criar_evento","titulo":"...","data":"...","inicio":"09:00","fim":"10:00"}
 {"tipo":"criar_nota","titulo":"...","conteudo":"texto em markdown"}
 {"tipo":"lembrete","texto":"...","at":"AAAA-MM-DDTHH:MM"}
+{"tipo":"apagar_tarefa","id":"..."}
 Só inclua o bloco se for para agir. As ações serão mostradas para ela aprovar.
 
 DADOS DELA:
@@ -147,11 +158,11 @@ ${contextOf(d)}${notas ? '\n\n' + notas : ''}`
 
 export type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
-const TIPOS = new Set(['criar_tarefa', 'mover_prazo', 'concluir', 'subtarefas', 'criar_evento', 'criar_nota', 'lembrete', 'registrar_feito', 'gasto', 'criar_meta'])
+const TIPOS = new Set(['criar_tarefa', 'mover_prazo', 'concluir', 'subtarefas', 'criar_evento', 'criar_nota', 'lembrete', 'registrar_feito', 'gasto', 'criar_meta', 'apagar_tarefa'])
 /** Valida as ações que o modelo propôs (tipo conhecido, tarefa existente, campos obrigatórios). */
 export function cleanActions(xs: unknown, d: Data): Action[] {
   if (!Array.isArray(xs)) return []
-  const need: Record<string, string[]> = { criar_tarefa: ['titulo'], mover_prazo: ['id', 'prazo'], concluir: ['id'], subtarefas: ['id', 'itens'], criar_evento: ['titulo', 'data', 'inicio', 'fim'], criar_nota: ['titulo'], lembrete: ['texto', 'at'], registrar_feito: ['titulo'], gasto: ['valor', 'desc'], criar_meta: ['titulo'] }
+  const need: Record<string, string[]> = { criar_tarefa: ['titulo'], mover_prazo: ['id', 'prazo'], concluir: ['id'], apagar_tarefa: ['id'], subtarefas: ['id', 'itens'], criar_evento: ['titulo', 'data', 'inicio', 'fim'], criar_nota: ['titulo'], lembrete: ['texto', 'at'], registrar_feito: ['titulo'], gasto: ['valor', 'desc'], criar_meta: ['titulo'] }
   return (xs as Record<string, unknown>[]).filter(a => a && TIPOS.has(String(a.tipo)) && (need[String(a.tipo)] ?? []).every(k => a[k] !== undefined && a[k] !== '')).map(a => {
     const b = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== null && v !== ''))
     if ('id' in b) { const t = d.tasks.find(x => x.id === b.id || x.id.startsWith(String(b.id))); return t ? { ...b, id: t.id } : null }

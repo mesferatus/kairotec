@@ -1,3 +1,4 @@
+import { explicaRitmo, explicaProjetos, explicaDias } from '../lib/explicaGrafico'
 import { Fragment, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
@@ -70,7 +71,7 @@ export default function Insights() {
           </button>}</Card>)}
       </div>}
 
-      {ve('ritmo') && <Card title="Ritmo semanal" sub="entregas · horas de foco · atrasos" delay={.1}>
+      {ve('ritmo') && <Card title="Ritmo semanal" sub={<>entregas · horas de foco · atrasos · <Explica f={() => explicaRitmo(r)} /></>} delay={.1}>
         {!r.weeks.some(w => w.done || w.hours || w.late) && <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Nada no período ainda: conclua entregas ou use ▶ Foco e as barras aparecem aqui.</div>}
         <div className="ins-weeks">{r.weeks.map((w, i) => <div key={i} className="ins-w" title={`${w.done} entregas · ${w.hours}h · ${w.late} com atraso`}>
           <div className="ins-bars">
@@ -82,7 +83,7 @@ export default function Insights() {
         <div className="row" style={{ gap: 14, fontSize: 12, marginTop: 8 }}><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--accent)' }} />entregas</span><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--c4)' }} />horas de foco</span><span className="row" style={{ gap: 6 }}><span className="ins-late" style={{ position: 'static' }}>n</span>com atraso</span></div>
       </Card>}
 
-      {ve('projeto') && <Card title="Por projeto" sub={<>{mam ? `${mam.mes} × ${mam.mesAnt} · ` : 'horas · entregas · prazo · '}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
+      {ve('projeto') && <Card title="Por projeto" sub={<><Explica f={() => explicaProjetos(r)} /> · {mam ? `${mam.mes} × ${mam.mesAnt} · ` : 'horas · entregas · prazo · '}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
         {mam ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           <div className="mam-tot"><span><b>{mam.total.agora.h}h</b> de foco {dl(mam.total.agora.h, mam.total.antes.h)}</span><span><b>{mam.total.agora.n}</b> {mam.total.agora.n === 1 ? 'entrega' : 'entregas'} {dl(mam.total.agora.n, mam.total.antes.n)}</span><small className="muted">em {mam.mesAnt}: {mam.total.antes.h}h · {mam.total.antes.n}</small></div>
           {!mam.linhas.length && <Empty icon="board" text="Sem horas nem entregas nestes dois meses" />}
@@ -102,7 +103,7 @@ export default function Insights() {
         </div>}
       </Card>}
 
-      {ve('dias') && <Card title="Seus dias mais produtivos" sub={<>{!calor && best.n ? `pico: ${best.day} · ` : ''}<button className="link-btn" onClick={() => setCalorModo(c => c === 'dia' ? 'entregas' : c === 'entregas' ? 'foco' : 'dia')}>{calorModo === 'dia' ? 'entregas por hora ▸' : calorModo === 'entregas' ? 'foco por hora ▸' : '◂ por dia'}</button></>} delay={.18}>
+      {ve('dias') && <Card title="Seus dias mais produtivos" sub={<><Explica f={() => explicaDias(r, heat, [...FAIXAS])} /> · {!calor && best.n ? `pico: ${best.day} · ` : ''}<button className="link-btn" onClick={() => setCalorModo(c => c === 'dia' ? 'entregas' : c === 'entregas' ? 'foco' : 'dia')}>{calorModo === 'dia' ? 'entregas por hora ▸' : calorModo === 'entregas' ? 'foco por hora ▸' : '◂ por dia'}</button></>} delay={.18}>
         {calor ? <div className="heat" role="table" aria-label={calorModo === 'foco' ? 'Horas de foco por dia e hora' : 'Entregas por dia e hora'}>
           <span />{FAIXAS.map(f => <small key={f}>{f}</small>)}
           {[1, 2, 3, 4, 5, 6, 0].map(di => <Fragment key={di}><small>{r.weekday[di].day}</small>{heat[di].map((n, hi) => <i key={di + '-' + hi} title={`${r.weekday[di].day} ${FAIXAS[hi]}: ${n}`} style={{ background: n ? `color-mix(in srgb, var(--accent) ${20 + n / maxHeat * 80}%, var(--hover))` : 'var(--hover)' }} />)}</Fragment>)}
@@ -114,4 +115,10 @@ export default function Insights() {
       {ve('indicadores') && <KpiPanel />}
     </div>
   </Page>
+}
+
+/** 💬 A Kai explica o gráfico numa frase (aparece no aviso e é lida em voz alta se a voz estiver ligada). */
+function Explica({ f }: { f: () => string }) {
+  const { toast } = useStore()
+  return <button className="link-btn" title="A Kai explica este gráfico" onClick={() => toast('💬 ' + f())}>💬 Kai explica</button>
 }
