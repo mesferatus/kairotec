@@ -4,7 +4,8 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useSyncState, useToasts } from '../lib/store'
+import { useSyncState, useToasts, useStore } from '../lib/store'
+import { syncConnected } from '../lib/cloudsync'
 import { spring } from './ui'
 
 const local = () => (window.kairotecDesktop ? 'Só neste computador' : 'Só neste navegador')
@@ -13,7 +14,7 @@ export function Toasts({ isMob }: { isMob: boolean }) {
   const toasts = useToasts()
   const [hidT, setHidT] = useState<string[]>([])
   const esconder = (id: string) => setHidT(h => [...h.slice(-20), id])
-  return <div className="toasts"><AnimatePresence>{toasts.filter(t => !hidT.includes(t.id)).slice(isMob ? -1 : -3).map(t => <motion.div key={t.id} className="toast" layout initial={{ opacity: 0, y: 20, scale: .9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 0, scale: .95 }} transition={spring}
+  return <div className="toasts" role="status" aria-live="polite" aria-atomic="false"><AnimatePresence>{toasts.filter(t => !hidT.includes(t.id)).slice(isMob ? -1 : -3).map(t => <motion.div key={t.id} className="toast" layout initial={{ opacity: 0, y: 20, scale: .9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 0, scale: .95 }} transition={spring}
     drag="x" dragSnapToOrigin onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 70) esconder(t.id) }} onClick={e => { if (!(e.target as HTMLElement).closest('.toast-act')) esconder(t.id) }}>{t.msg}{t.action && <button className="toast-act" onClick={() => t.action!.run()}>{t.action.label}</button>}</motion.div>)}</AnimatePresence></div>
 }
 
@@ -44,8 +45,13 @@ function useOnline() {
 export function SeloOffline() {
   const on = useOnline()
   const [voltou, setVoltou] = useState(false), caiu = useRef(false)
+  // o que mudou desde o último envio para a nuvem (só conta com a sincronização ligada)
+  const { data } = useStore()
+  const pend = !on && syncConnected() ? (() => { const u = (() => { try { return localStorage.getItem('kairotec:ultimoEnvio') ?? '' } catch { return '' } })()
+    const q = (xs: { editadoEm?: string; updatedAt?: string }[]) => xs.filter(x => (x.editadoEm ?? x.updatedAt ?? '') > u).length
+    return q(data.tasks) + q(data.notes) + q(data.events) })() : 0
   useEffect(() => { if (!on) { caiu.current = true; return } if (!caiu.current) return; caiu.current = false; setVoltou(true); const t = setTimeout(() => setVoltou(false), 2500); return () => clearTimeout(t) }, [on])
   return <AnimatePresence>{(!on || voltou) && <motion.div className={`selo-offline ${on ? 'ok' : ''}`} role="status" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -30, opacity: 0 }} transition={spring}>
-    {on ? '✅ Internet de volta · enviando o que ficou guardado' : '📴 Sem internet · tudo fica salvo aqui e eu envio quando voltar'}
+    {on ? '✅ Internet de volta · enviando o que ficou guardado' : `📴 Sem internet · tudo fica salvo aqui${pend ? ` · ${pend} ${pend === 1 ? 'mudança espera' : 'mudanças esperam'} para ir aos outros aparelhos` : ''} e eu envio quando voltar`}
   </motion.div>}</AnimatePresence>
 }

@@ -34,7 +34,7 @@ export function EditorsProvider({ children }: { children: ReactNode }) {
   const [ev, setEv] = useState<Partial<CalEvent> | null>(null)
   const [q, setQ] = useState<{ open: boolean; n: number; preset?: { kind?: Kind; date?: string } }>({ open: false, n: 0 })
   const { upsertNote } = useAcoes()
-  return <C.Provider value={{ editTask: t => setTask(t ?? { due: today(), start: today() }), editEvent: e => setEv(e ?? { date: today(), start: '09:00', end: '10:00' }), quick: preset => setQ(x => ({ open: true, n: x.n + 1, preset })) }}>
+  return <C.Provider value={{ editTask: t => { if (t?.id) try { localStorage.setItem('kairotec:ultimaTarefa', t.id) } catch { /* ignore */ } setTask(t ?? { due: today(), start: today() }) }, editEvent: e => setEv(e ?? { date: today(), start: '09:00', end: '10:00' }), quick: preset => setQ(x => ({ open: true, n: x.n + 1, preset })) }}>
     {children}
     <TaskModal t={task} close={() => setTask(null)} />
     <EventModal e={ev} close={() => setEv(null)} />

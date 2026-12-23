@@ -2920,3 +2920,60 @@ html.cantos-retos *:not(.kai-buddy):not(.kai-buddy *):not(svg *):not(.dot):not(.
 @keyframes kai-boia { 50% { transform: translateY(-4px) rotate(-8deg) } }
 @keyframes kai-festa { 0%, 100% { transform: rotate(-12deg) } 50% { transform: rotate(14deg) scale(1.15) } }
 @media (prefers-reduced-motion: reduce) { .kai-cena, .kai-cena::after { animation: none !important; } }
+.ev-fantasma { position: absolute; left: 3px; right: 3px; z-index: 4; border-radius: 6px; background: color-mix(in srgb, var(--accent) 25%, transparent); border: 1.5px dashed var(--accent); font-size: 11px; padding: 2px 6px; pointer-events: none; }
+.ev-busca { position: relative; }
+.ev-busca-l { position: absolute; top: calc(100% + 4px); right: 0; width: 280px; max-height: 320px; overflow: auto; z-index: 30; display: flex; flex-direction: column; }
+.ev-busca-l button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 6px 10px; background: none; border: 0; color: inherit; cursor: pointer; border-radius: 6px; }
+.ev-busca-l button:hover { background: var(--hover, color-mix(in srgb, var(--text) 8%, transparent)); }
+.ev-busca-l span { font-size: 12px; }
+.mini-mes { width: 210px; flex: none; padding: 10px; align-self: flex-start; }
+.mm-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; margin-top: 6px; }
+.mm-g button { position: relative; aspect-ratio: 1; border: 0; background: none; color: inherit; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.mm-g button.fora { opacity: .35; } .mm-g button.sem { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.mm-g button.hoje { background: var(--accent); color: var(--on-accent, #fff); font-weight: 700; }
+.mm-g button i { position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+.mm-g button.hoje i { background: currentColor; }
+
+.diff2-res { gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.diff2-pulo { text-align: center; font-size: 12px; color: var(--muted); padding: 3px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+/* celular: alça de arrastar bloco maior e mais fácil de pegar */
+@media (pointer: coarse) {
+  .bn-side-menu .bn-button, .bn-side-menu [draggable="true"] { min-width: 30px !important; min-height: 34px !important; }
+  .bn-side-menu svg { width: 22px; height: 22px; }
+  .bn-side-menu [draggable="true"] { touch-action: none; }
+}
+.frase-dia { font-size: 13px; font-style: italic; color: var(--muted); margin-top: 2px; }
+.continuar { display: grid; gap: 8px; }
+.cont-b { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; min-width: 0; }
+.cont-b:hover { border-color: var(--accent); }
+.cont-b > span:last-child { display: flex; flex-direction: column; min-width: 0; } .cont-b b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cont-ic { font-size: 20px; width: 28px; text-align: center; flex: none; }
+/* tamanhos dos cartões do Início */
+.dsz { display: contents; }
+@media (min-width: 900px) {
+  .page > .dash > .dsz-g > .card { grid-column: span 2; }
+  .page > .dash > .dsz-p > .card .card-b { font-size: 12.5px; }
+  .page > .dash.n5 > .dsz:last-child > .card { grid-column: span 2; }
+}
+@media (max-width: 899px) {
+  .dob.dsz-p > .card { max-height: 190px; } .dob.dsz-g > .card { min-height: 420px; } .dob.dsz-g { grid-column: 1 / -1; }
+}
+.aj-dica { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+label.row + .aj-dica { margin: -2px 0 6px 24px; }
+.aj-busca { position: relative; margin-right: 8px; } .aj-busca .input { width: 200px; }
+.aj-busca-l { position: absolute; top: calc(100% + 4px); right: 0; width: 280px; z-index: 30; display: flex; flex-direction: column; max-height: 360px; overflow: auto; }
+.aj-busca-l button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 7px 10px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6px; font-size: 13.5px; }
+.aj-busca-l button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.aj-achado { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; animation: aj-pisca 1s ease-in-out 2; }
+@keyframes aj-pisca { 50% { outline-color: transparent; } }
+@media (max-width: 899px) { .aj-busca .input { width: 150px; } }
+html.dislexia, html.dislexia body, html.dislexia .bn-editor, html.dislexia input, html.dislexia textarea, html.dislexia button { font-family: 'OpenDyslexic', var(--font, sans-serif) !important; letter-spacing: .01em; }
+html.dislexia .mono { font-family: 'JetBrains Mono', monospace !important; }
+/* "menos movimento" do sistema vale para todas as animações de CSS (não só as do framer-motion) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .fundo-anim { display: none; }
+}
+.agenda-head { flex-wrap: wrap; row-gap: 8px; }
+.agenda-head > div:first-child { min-width: 180px; }
+@media (max-width: 1279px) { .mini-mes { display: none; } }

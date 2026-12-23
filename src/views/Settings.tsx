@@ -8,9 +8,10 @@ import { clearData } from '../lib/persist'
 import { TEMA_PADRAO, mix, contraste, temaParaLink } from '../lib/tema'
 import { WEB_URL } from '../lib/sharelist'
 import { tempoDeAbertura } from '../lib/abertura'
+import { temposDasTelas } from '../lib/desempenho'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, useAcoes, useSyncState } from '../lib/store'
-import { Page, Btn, Icon, Seg, useIsMobile } from '../components/ui'
+import { Page, Btn, Icon, Seg, Modal, useIsMobile } from '../components/ui'
 import { fsSupported, pickCloud, pickExcel, readCloud, forget, download, syncAll, regrant } from '../lib/sync'
 import { buildWorkbook } from '../lib/excel'
 import { Connections } from '../components/Connections'
@@ -35,6 +36,24 @@ const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
   { id: 'misticos', nome: '🔮 Místicos', temas: ['bruxinha', 'gotico', 'abobora'] },
   { id: 'acess', nome: '♿ Acessibilidade', temas: ['contraste'] },
 ]
+
+/** Busca nos Ajustes: onde fica cada opção e o que muda se ligar. */
+const BUSCA_AJ: [string, string, string][] = [
+  ['voce', 'Seu nome', 'nome usuário saudação'], ['voce', 'Seu aniversário', 'aniversário festa kai'], ['voce', 'Semana começa', 'segunda domingo calendário'],
+  ['voce', 'Sons fofinhos', 'som barulho silêncio áudio'], ['voce', 'PIN para abrir', 'senha pin bloqueio digital segurança'], ['voce', 'Travar sozinho sem uso', 'bloqueio automático tempo'],
+  ['tema', 'Tema', 'cor cores visual aparência escuro claro'], ['tema', 'Monte seu tema', 'meu tema personalizar cores'], ['tema', 'Trocar sozinho pelo horário', 'tema automático noite dia sistema'],
+  ['tema', 'Não perturbe durante reuniões', 'silêncio reunião lembrete'], ['tema', 'Cores para daltonismo', 'daltônico acessibilidade cores'], ['tema', 'Modo uma mão no celular', 'celular polegar'],
+  ['tema', 'Vibrar de leve', 'vibração celular'], ['tema', 'Fundo animado do tema', 'estrelas folhas neve animação'], ['tema', 'Ícones coloridos no menu', 'emoji ícones'],
+  ['tema', 'Kai reage ao clima do dia', 'clima tempo chuva previsão'], ['tema', 'Diário da Kai', 'diário página mês'], ['tema', 'Menos animação', 'leve pc fraco movimento animação'],
+  ['tema', 'Fonte para dislexia', 'dislexia fonte leitura acessibilidade'], ['tema', 'Cantos', 'cantos retos bordas arredondado'], ['tema', 'Pomodoro', 'foco tempo pausa ciclos'], ['tema', 'Fim do expediente', 'descanso trabalho horário'],
+  ['atalhos', 'Atalhos', 'teclas teclado ctrl'], ['diag', 'Diagnóstico', 'erros problemas relatório'], ['instalar', 'Instalar como app', 'instalar edge chrome atalho'],
+  ['conexoes', 'Conexões', 'outlook google agenda ics assinar'], ['sync', 'Sincronizar aparelhos e celular', 'sincronizar gist celular senha nuvem'],
+  ['nuvem', 'Nuvem & Excel', 'onedrive excel planilha json arquivo salvar automaticamente power bi'], ['nuvem', 'Backups na nuvem', 'backup gist diário'],
+  ['projetos', 'Projetos', 'projeto cor arquivar'], ['avisos', 'Lembretes e calendário', 'lembrete notificação aviso ics feriados alemanha'], ['avisos', 'Aviso para outro serviço (webhook)', 'webhook zapier n8n teams'],
+  ['dados', 'Dados', 'exportar backup importar restaurar apagar começar do zero obsidian todoist'], ['dados', 'Restaurar só uma parte', 'restaurar parte notas tarefas agenda backup'],
+  ['dados', 'Modo convidado', 'convidado mostrar alguém exemplo'], ['dados', 'Liberar espaço', 'espaço memória limpar'],
+]
+const semAcento = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Seção recolhível no estilo dos ajustes do celular: só abre o que você quer ver. */
 function Sec({ id, icon, title, sub, open, setOpen, pane, children }: { id: string; icon: ReactNode; title: string; sub?: ReactNode; open: string | null; setOpen: (v: string | null) => void; pane?: HTMLElement | null; children: ReactNode }) {
@@ -166,8 +185,25 @@ export default function Settings() {
   const meu = s.temaProprio ?? TEMA_PADRAO
   const cur = s.theme === 'meu' ? { id: 'meu', name: 'Meu tema', c: [meu.fundo, mix(meu.fundo, meu.destaque, .3), meu.destaque] } : THEMES.find(t => t.id === s.theme) ?? THEMES[0]
   const p = { open, setOpen, pane: mobile ? null : pane }
+  const [parcial, setParcial] = useState<Data>()
+  const [bq, setBq] = useState('')
+  const achadosAj = bq.trim().length < 2 ? [] : BUSCA_AJ.filter(([, r, w]) => semAcento(r + ' ' + w).includes(semAcento(bq.trim()))).slice(0, 8)
+  const NOME_SEC: Record<string, string> = { voce: 'Você', tema: 'Tema', atalhos: 'Atalhos', diag: 'Diagnóstico', instalar: 'Instalar como app', conexoes: 'Conexões', sync: 'Sincronizar', nuvem: 'Nuvem & Excel', projetos: 'Projetos', avisos: 'Lembretes e calendário', dados: 'Dados' }
+  const irPara = ([sec, rotulo]: [string, string, string]) => {
+    setBq(''); setOpen(sec)
+    // acha a opção na seção aberta e pisca ela
+    const chave = semAcento(rotulo.split(' (')[0])
+    ;[250, 600].forEach(ms => setTimeout(() => {
+      const els = [...document.querySelectorAll<HTMLElement>('.sec-in label, .sec-in b, .sec-in summary, .sec-in .field, .sec-in h2, .sec-in h3')]
+      const el = els.find(x => semAcento(x.textContent ?? '').includes(chave)); if (!el || el.classList.contains('aj-achado')) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('aj-achado'); setTimeout(() => el.classList.remove('aj-achado'), 2200)
+    }, ms))
+  }
   return <Page>
-    <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div><Atualizar /></div>
+    <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div><div className="sp" />
+      <div className="aj-busca"><input className="input" placeholder="🔍 Buscar nos ajustes" aria-label="Buscar nos ajustes" value={bq} onChange={e => setBq(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBq(''); if (e.key === 'Enter' && achadosAj[0]) irPara(achadosAj[0]) }} />
+        {bq.trim().length >= 2 && <div className="pmenu aj-busca-l" role="listbox">{achadosAj.length ? achadosAj.map(a => <button key={a[1]} role="option" onClick={() => irPara(a)}>{a[1]}<small className="muted">em {NOME_SEC[a[0]] ?? a[0]}</small></button>) : <span className="muted" style={{ padding: 8, fontSize: 13 }}>Nada com esse nome</span>}</div>}</div>
+      <Atualizar /></div>
     <div className={mobile ? '' : 'aj'}>
     <div className="settings-list" role={mobile ? undefined : 'tablist'} aria-orientation={mobile ? undefined : 'vertical'}>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.00 }}>
@@ -175,12 +211,12 @@ export default function Settings() {
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <div className="field"><label>Seu nome</label><input className="input" value={s.userName} onChange={e => setSettings({ userName: e.target.value })} placeholder="Como quer ser chamada?" /></div>
           <div className="field"><label>🎂 Seu aniversário</label><input type="date" aria-label="Seu aniversário" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
-          <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /></div>
-          <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /></div>
-          <div className="field"><label>🔒 PIN para abrir</label>{s.pinHash
+          <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /><small className="aj-dica">Muda a primeira coluna do calendário, o resumo da semana e os relatórios.</small></div>
+          <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /><small className="aj-dica">Barulhinhos ao concluir, criar e nos lembretes. Desligado, o app fica em silêncio.</small></div>
+          <div className="field"><label>🔒 PIN para abrir</label><small className="aj-dica">Pede um código de 4+ números (ou a digital) toda vez que o app abre.</small>{s.pinHash
             ? <Btn onClick={async () => { if (await confirmar('Tirar o PIN do app?', { ok: 'Tirar' })) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
             : <Btn onClick={async () => { const p = await perguntar('Escolha um PIN de 4 a 8 números', { senha: true, inputMode: 'numeric' }); if (!p) return; if (!/^\d{4,8}$/.test(p)) { await avisar('Use só números, de 4 a 8 dígitos'); return } if (await perguntar('Repita o PIN', { senha: true, inputMode: 'numeric' }) !== p) { await avisar('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
-          {s.pinHash && <div className="field"><label>⏲️ Travar sozinho sem uso</label><select className="input" value={s.bloqueioMin ?? 0} onChange={e => setSettings({ bloqueioMin: Number(e.target.value) || undefined })}>
+          {s.pinHash && <div className="field"><label>⏲️ Travar sozinho sem uso</label><small className="aj-dica">Depois desse tempo parado, o app pede o PIN de novo.</small><select className="input" value={s.bloqueioMin ?? 0} onChange={e => setSettings({ bloqueioMin: Number(e.target.value) || undefined })}>
             <option value={0}>Só ao voltar de 5 min em segundo plano</option>{[2, 5, 10, 15, 30].map(m => <option key={m} value={m}>Depois de {m} min parado</option>)}</select></div>}
         </div>
         </Sec>
@@ -231,6 +267,8 @@ export default function Settings() {
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fundoTema} onChange={e => setSettings({ fundoTema: e.target.checked || undefined })} /> 🌠 Fundo animado do tema (estrelas, folhas, bolhas ou neve, conforme o tema)</label>
           <FontePorTela />
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.iconesAlegres} onChange={e => setSettings({ iconesAlegres: e.target.checked || undefined })} /> 🏡 Ícones coloridos no menu (no estilo da Kai)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fonteDislexia} onChange={e => setSettings({ fonteDislexia: e.target.checked || undefined })} /> 🔤 Fonte para dislexia (OpenDyslexic)</label>
+          <small className="aj-dica" style={{ marginLeft: 24 }}>Letras com a base mais pesada, que não “giram” nem se confundem (b/d, p/q). Vale para o app todo.</small>
           <div className="row" style={{ gap: 6, marginTop: 10, fontSize: 13 }}>Cantos: {([[undefined, '◖ Arredondados'], ['retos', '▮ Retos']] as const).map(([k, l]) => <button key={l} className={`chip ${s.cantos === k ? 'on' : ''}`} onClick={() => setSettings({ cantos: k })}>{l}</button>)}</div>
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> ☂️ Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> 💛 Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
@@ -273,8 +311,8 @@ export default function Settings() {
           {sync.excelName ? <Btn variant="sm ghost" onClick={async () => { await forget('excel'); setSync({ excelName: undefined }) }}>Desconectar</Btn> : <Btn variant="sm primary" disabled={!fs} onClick={connectExcel}>Escolher arquivo</Btn>}
         </div>
         <div className="row wrap" style={{ marginTop: 14, gap: 18 }}>
-          <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.autoCloud} onChange={e => setSettings({ autoCloud: e.target.checked })} /> Salvar dados automaticamente</label>
-          <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.autoExcel} onChange={e => setSettings({ autoExcel: e.target.checked })} /> Atualizar planilha automaticamente</label>
+          <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.autoCloud} onChange={e => setSettings({ autoCloud: e.target.checked })} /> Salvar dados automaticamente</label><small className="aj-dica">Cada mudança vai para o arquivo .json escolhido (ex.: no OneDrive), sem você clicar em salvar.</small>
+          <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.autoExcel} onChange={e => setSettings({ autoExcel: e.target.checked })} /> Atualizar planilha automaticamente</label><small className="aj-dica">A planilha Excel é refeita sozinha quando você muda algo (para Power BI ou para mandar ao gestor).</small>
         </div>
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Dica: se a planilha estiver aberta no Excel o Windows bloqueia a gravação; o app avisa e tenta de novo na próxima alteração.</div>
         </Sec>
@@ -341,12 +379,14 @@ export default function Settings() {
           <Btn title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}>✔️ Todoist (.csv)</Btn>
           <Btn title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}>🗃️ Obsidian (.zip)</Btn>
           <Btn onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}>⬇ Tudo em Markdown</Btn>
+          <label className="btn" title="Escolha um backup e traga só as notas, só as tarefas ou só a agenda, sem mexer no resto"><Icon n="cloud" /> Restaurar só uma parte<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setParcial(JSON.parse(await f.text()) as Data) } catch { toast('Arquivo inválido') } }} /></label>
           <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (await confirmar('Substituir todos os dados atuais?', { ok: 'Substituir', perigo: true })) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
           <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}>✨ Começar do zero</Btn>
           <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={async () => { if (await confirmar('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)', { ok: 'Apagar tudo', perigo: true })) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
         </div>
         </Sec>
       </motion.div>
+      <RestaurarParte backup={parcial} fechar={() => setParcial(undefined)} />
     </div>
     {!mobile && <div className="aj-pane" ref={setPane} />}
     </div>
@@ -523,9 +563,35 @@ function OndeEsta() {
     ['📗', 'Excel / OneDrive', data.settings.autoExcel || data.settings.msExcel ? 'planilha atualizada sozinha' : 'desligado'],
     ['📎', 'Anexos', anexos ? `${anexos} arquivos, guardados só neste aparelho` : 'nenhum'],
     ['🔒', 'Senhas e tokens', 'cifrados neste aparelho'],
+    ...(() => { const t = temposDasTelas(), ks = Object.keys(t); return ks.length ? [['⏱️', 'Telas pesadas', ks.map(k => `${k} abre em ~${t[k]} ms`).join(' · ') + (Object.values(t).some(v => v > 800) ? ' (lento: experimente “Menos animação”)' : '')] as [string, string, string]] : [] })(),
     ...(() => { const a = tempoDeAbertura(); return a ? [['⚡', 'Abertura', `abre em ~${(a.mediana / 1000).toFixed(1).replace('.', ',')} s${a.anterior ? ` (versão anterior: ~${(a.anterior / 1000).toFixed(1).replace('.', ',')} s)` : ''}`] as [string, string, string]] : [] })(),
   ]
   return <details className="onde-esta"><summary>🗺️ O que está guardado onde</summary>
     {linhas.map(([i, t, d]) => <div key={t} className="row" style={{ gap: 10, fontSize: 13, padding: '4px 0' }}><span>{i}</span><b style={{ width: 130 }}>{t}</b><span className="muted" style={{ flex: 1 }}>{d}</span></div>)}
   </details>
+}
+
+/** Restaurar só uma parte de um backup: escolhe o que volta (notas, tarefas, agenda…) e o resto fica como está. */
+function RestaurarParte({ backup, fechar }: { backup?: Data; fechar: () => void }) {
+  const { data, replaceAll, toast } = useStore()
+  const PARTES = [['notes', '📝 Notas e páginas'], ['tasks', '✅ Tarefas'], ['events', '📅 Agenda'], ['projects', '🗂️ Projetos'], ['habitos', '🌱 Hábitos'], ['listas', '📋 Listas'], ['metas', '🎯 Metas']] as const
+  const [sel, setSel] = useState<string[]>(['notes'])
+  const [modo, setModo] = useState<'juntar' | 'trocar'>('juntar')
+  if (!backup) return null
+  const qtd = (k: string) => ((backup as unknown as Record<string, unknown[]>)[k] ?? []).length
+  const aplicar = () => {
+    const novo = { ...data } as unknown as Record<string, unknown[]>, b = backup as unknown as Record<string, { id: string }[]>
+    for (const k of sel) {
+      const atual = (novo[k] ?? []) as { id: string }[], vem = b[k] ?? []
+      // juntar: traz de volta o que sumiu ou mudou, sem apagar o que você criou depois do backup
+      novo[k] = modo === 'trocar' ? vem : [...atual.filter(x => !vem.some(y => y.id === x.id)), ...vem]
+    }
+    replaceAll(novo as unknown as Data); toast(`♻️ Restaurado: ${sel.map(k => PARTES.find(p => p[0] === k)?.[1]).join(', ')} · Ctrl+Z desfaz`); fechar()
+  }
+  return <Modal open onClose={fechar} title="♻️ Restaurar só uma parte" footer={<><button className="btn ghost" onClick={fechar}>Cancelar</button><button className="btn primary" disabled={!sel.length} onClick={aplicar}>Restaurar</button></>}>
+    <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Backup de {backup.updatedAt ? new Date(backup.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'data desconhecida'}. O que voltar?</p>
+    {PARTES.filter(([k]) => qtd(k)).map(([k, l]) => <label key={k} className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={sel.includes(k)} onChange={e => setSel(x => e.target.checked ? [...x, k] : x.filter(y => y !== k))} /><span style={{ flex: 1 }}>{l}</span><span className="muted">{qtd(k)}</span></label>)}
+    <div className="row" style={{ gap: 6, marginTop: 10 }}><button className={`chip ${modo === 'juntar' ? 'on' : ''}`} onClick={() => setModo('juntar')}>Juntar com o que tenho</button><button className={`chip ${modo === 'trocar' ? 'on' : ''}`} onClick={() => setModo('trocar')}>Trocar pelo do backup</button></div>
+    <small className="aj-dica">{modo === 'juntar' ? 'Os itens do backup voltam (e ganham da versão atual se forem os mesmos); o que você criou depois continua.' : 'A parte escolhida fica exatamente como estava no backup; o que foi criado depois some.'}</small>
+  </Modal>
 }

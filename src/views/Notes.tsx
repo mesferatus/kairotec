@@ -1,3 +1,5 @@
+import { medirAtePintar } from '../lib/desempenho'
+import { guardarRascunho } from '../lib/rascunho'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
@@ -31,6 +33,7 @@ const NotionEditor = lazy(() => import('../components/NotionEditor').then(m => (
 const tagsOf = (body: string) => [...new Set([...body.matchAll(/(?:^|\s)#([\p{L}\w-]+)/gu)].map(m => m[1]))]
 
 export default function Notes() {
+  const t0 = useRef(performance.now()); useEffect(() => { medirAtePintar('Notas', t0.current) }, [])
   const { data, upsertNote, removeNote, restoreNote, purgeNote, toast, replaceAll, setSettings } = useStore()
   const [sel, setSel] = useState<string | undefined>(() => takeNote() ?? data.notes.find(n => n.pinned)?.id ?? data.notes.find(n => !n.parentId)?.id)
   const [q, setQ] = useState('')
@@ -106,6 +109,7 @@ export default function Notes() {
   }
 
   const open = (id?: string) => { setSel(id); setListOpen(false); setPicker(null) }
+  useEffect(() => { if (sel) try { localStorage.setItem('kairotec:ultimaNota', sel) } catch { /* ignore */ } }, [sel])
   useEffect(() => { const h = () => { create() }; window.addEventListener('kairotec:new-page', h); return () => window.removeEventListener('kairotec:new-page', h) })
   useEffect(() => { const h = (e: Event) => { takeNote(); open((e as CustomEvent<string>).detail) }; window.addEventListener('kairotec:open-note', h); return () => window.removeEventListener('kairotec:open-note', h) }, [])
   const kids = (id?: string) => data.notes.filter(n => !n.trashed && (n.parentId ?? undefined) === id && (id ? true : !n.parentId)).sort((a, b) =>
@@ -152,6 +156,7 @@ export default function Notes() {
       : 'body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6}img{max-width:100%}'
     const head = word ? '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->' : '<!doctype html><html><head><meta charset="utf-8">'
     Promise.resolve(html).then((h: string) => download(new Blob([`${word ? '\ufeff' : ''}${head}<title>${n.title.replace(/</g, '')}</title><style>${css}</style></head><body><h1>${n.icon ?? ''} ${n.title.replace(/</g, '&lt;')}</h1>${h}</body></html>`], { type: word ? 'application/msword' : 'text/html' }), `${n.title || 'pagina'}.${word ? 'doc' : 'html'}`)) }
+  const [soMudou, setSoMudou] = useState(true)
   const [comparar, setComparar] = useState<{ at: string; title: string; body: string }>()
   const exportMd = (n: Note) => { download(new Blob([`# ${n.icon ?? ''} ${n.title}\n\n${n.body}`], { type: 'text/markdown' }), `${n.title || 'pagina'}.md`) }
   const descendants = (id: string): string[] => data.notes.filter(n => n.parentId === id).flatMap(n => [n.id, ...descendants(n.id)])
@@ -337,9 +342,17 @@ export default function Notes() {
     {mapModal}
     <Modal open={!!comparar && !!note} onClose={() => setComparar(undefined)} title={`⇆ ${comparar ? new Date(comparar.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''} × agora`}
       footer={comparar && note ? <button className="btn" onClick={() => { upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: comparar.title, body: comparar.body, doc: undefined }); setRev(r => r + 1); setComparar(undefined); toast('Versão restaurada · Ctrl+Z desfaz') }}>Voltar para a antiga</button> : undefined}>
-      {comparar && note && <div className="diff2"><div className="diff2-h"><b>Antes</b><b>Agora</b></div>
-        {ladoALado(diffLinhas(comparar.body, note.body)).map((r, i) => <div key={i} className="diff2-r">
-          <span className={r.antes?.tipo ?? 'vazio'}>{r.antes?.texto || '\u00a0'}</span><span className={r.agora?.tipo ?? 'vazio'}>{r.agora?.texto || '\u00a0'}</span></div>)}</div>}
+      {comparar && note && (() => {
+        const d = diffLinhas(comparar.body, note.body), rows = ladoALado(d), ent = d.filter(x => x.tipo === 'entrou' && x.texto.trim()).length, sai = d.filter(x => x.tipo === 'saiu' && x.texto.trim()).length
+        // "só o que mudou": mostra as mudanças com 1 linha de contexto e junta o resto em "⋯ N linhas iguais"
+        const perto = (i: number) => [i - 1, i, i + 1].some(k => rows[k] && (rows[k].antes?.tipo !== 'igual' || rows[k].agora?.tipo !== 'igual'))
+        const vis: ({ r: typeof rows[number]; i: number } | { pulo: number })[] = []
+        rows.forEach((r, i) => { if (!soMudou || perto(i)) vis.push({ r, i }); else { const u = vis[vis.length - 1]; if (u && 'pulo' in u) u.pulo++; else vis.push({ pulo: 1 }) } })
+        return <><div className="row diff2-res"><span className="chip" style={{ color: 'var(--ok)' }}>+{ent} {ent === 1 ? 'linha nova' : 'linhas novas'}</span><span className="chip" style={{ color: 'var(--bad)' }}>−{sai} {sai === 1 ? 'linha tirada' : 'linhas tiradas'}</span>
+          <label className="row" style={{ marginLeft: 'auto', gap: 6, fontSize: 13 }}><input type="checkbox" checked={soMudou} onChange={e => setSoMudou(e.target.checked)} /> Só o que mudou</label></div>
+          <div className="diff2"><div className="diff2-h"><b>Antes</b><b>Agora</b></div>
+          {vis.map((v, k) => 'pulo' in v ? <div key={'p' + k} className="diff2-pulo">⋯ {v.pulo} {v.pulo === 1 ? 'linha igual' : 'linhas iguais'}</div> : <div key={v.i} className="diff2-r">
+            <span className={v.r.antes?.tipo ?? 'vazio'}>{v.r.antes?.tipo === 'saiu' ? '− ' : ''}{v.r.antes?.texto || '\u00a0'}</span><span className={v.r.agora?.tipo ?? 'vazio'}>{v.r.agora?.tipo === 'entrou' ? '+ ' : ''}{v.r.agora?.texto || '\u00a0'}</span></div>)}</div></> })()}
     </Modal>
     <aside className="nlist">
       <div className="row" style={{ marginBottom: 12 }}>
@@ -419,6 +432,7 @@ export default function Notes() {
                 <button onClick={() => kaiTool('checklist')}>☑️ Virar checklist (seleção)</button>
                 <button onClick={() => kaiTool('tags')}>🏷️ Sugerir tags</button>
               </motion.div>}</AnimatePresence></div>}
+            <Btn variant="ghost icon" title={note.locked ? 'Página travada (só leitura) · clique para destravar' : 'Travar a página contra edição (sem senha)'} aria-pressed={!!note.locked} aria-label={note.locked ? 'Destravar página' : 'Travar página'} onClick={() => { save({ locked: !note.locked }); toast(note.locked ? 'Página destravada ✏️' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔒' : '🔓'}</Btn>
             <div style={{ position: 'relative' }}><Btn variant="ghost icon" title="Mais" onClick={() => setPicker(picker === 'menu' ? null : 'menu')}>⋯</Btn>
               <AnimatePresence>{(picker === 'menu' || picker === 'move' || picker === 'hist' || picker === 'ladoEscolher') && <motion.div className="pmenu" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
                 {picker === 'ladoEscolher' ? <>
@@ -499,7 +513,7 @@ export default function Notes() {
         {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, aberta só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
         {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}>🔐</div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
         note.db ? <Database db={note} open={open} /> :
-          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked || leitura ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked || leitura} pageDoc={id => { const n = data.notes.find(x => x.id === id); return n ? ((n.doc as BnBlock[] | undefined)?.length ? n.doc as BnBlock[] : mdToBn(n.body) as BnBlock[]) : undefined }} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }) } }} onLink={link}
+          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked || leitura ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked || leitura} pageDoc={id => { const n = data.notes.find(x => x.id === id); return n ? ((n.doc as BnBlock[] | undefined)?.length ? n.doc as BnBlock[] : mdToBn(n.body) as BnBlock[]) : undefined }} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }); guardarRascunho(note.id, body) } }} onLink={link}
             page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => open(p.id) } }}
             renderDb={id => { const db = data.notes.find(n => n.id === id && n.db && !n.trashed); return db ? <div>
               <button className="bdb-t" onClick={() => open(db.id)}>{db.icon} {db.title || 'Banco de dados'} <span className="muted">↗</span></button><Database db={db} open={open} /></div> : null }}
