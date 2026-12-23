@@ -6,6 +6,14 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23c', data: '23/12/2026', itens: [
+    '🔁 Repetições novas: a cada N semanas, todo 5º dia útil, todo ano, e “só este dia não” num evento que se repete.',
+    '📋 Modelos de tarefa com checklist, sugestão de estimativa pelas parecidas, campo “Esperando por” com lembrete para cobrar.',
+    '🏷️ Etiquetas em grupos (cliente:VW), filtro por etiqueta no quadro e fases dentro do projeto, com relatório para imprimir.',
+    '🎨 Tipos de evento com cor (reunião, foco, pessoal…), visão de 3 dias no celular e hábitos na linha do dia.',
+    '🔎 Ctrl+F / Ctrl+H: buscar e trocar texto dentro da página.',
+    '❝ Citar um bloco de outra página (fica atualizado sozinho), respostas nos comentários, importar Word e PDF e índice automático de pasta.',
+  ] },
   { id: '2026-12-23b', data: '23/12/2026', itens: [
     '✋ Celular: segure uma tarefa no quadro e arraste até outra coluna (vibra ao soltar).',
     '➕ O “+” de baixo abre um leque: tarefa, evento, nota ou foto.',

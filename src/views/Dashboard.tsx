@@ -1,3 +1,4 @@
+import { corDoEvento } from '../lib/eventoTipo'
 import { eventsOn } from '../lib/recur'
 import { linkReuniao, nomeReuniao } from '../lib/outlook'
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
@@ -179,12 +180,16 @@ export default function Dashboard() {
               {selEvents.map((e, i) => {
                 const past = sel < t || (sel === t && e.end < nowHM), live = sel === t && e.start <= nowHM && nowHM < e.end
                 return <motion.div key={e.id} className={`tl-i ${past ? 'past' : ''} ${live ? 'live' : ''}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }}>
-                  <span className="tl-t mono">{e.start}</span><span className="tl-d" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)', borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }} />
+                  <span className="tl-t mono">{e.start}</span><span className="tl-d" style={{ background: corDoEvento(e, data.projects), borderColor: corDoEvento(e, data.projects) }} />
                   <div className="tl-c" {...clicavel(() => editEvent(e))}><b>{e.title}</b><small>{e.start}–{e.end}{live ? ' · agora' : ''}{e.location && !linkReuniao(e) ? ` · ${e.location}` : ''}</small></div>
                   {sel === t && !past && <div className="tl-acts">{linkReuniao(e) && <a className="meet-go entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" title={`Entrar no ${nomeReuniao(linkReuniao(e)!)}`}>🎥 Entrar</a>}
                   <button className="meet-go" title="Começar reunião" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: e.title } }))}>▶ Reunião</button></div>}
                 </motion.div>
               })}
+              {sel === t && habitos.filter(h => !h.days.includes(t)).map(h => <div key={'h' + h.id} className="tl-i tl-hab">
+                <span className="tl-t mono">hábito</span><span className="tl-d" />
+                <div className="tl-c" {...clicavel(() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, days: [...x.days, t] } : x) }))} title="Toque para marcar como feito hoje"><b>{h.icon} {h.name}</b><small>toque para marcar</small></div>
+              </div>)}
             </div>}
         </div>
       </motion.div>
