@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { useEditors } from '../components/editors'
 import { menuTarefa } from '../lib/menuTarefa'
 import { clicavel } from '../lib/clicavel'
-import { corEtiqueta } from '../lib/tarefasExtra'
+import { corEtiqueta, gruposPorDia } from '../lib/tarefasExtra'
 import { STATUS_LABEL, PRIORITY_LABEL, type Status, type Task } from '../lib/types'
 import { addDays, daysBetween, fmt, iso, startOfWeek, today, WD } from '../lib/date'
 import { hoursOf } from '../lib/recur'
@@ -37,16 +37,22 @@ export function Tabela({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
     { id: 'feitas', nome: 'Horas feitas', w: 80, val: t => hoursOf(t), cel: t => { const h = Math.round(hoursOf(t) * 10) / 10; return h || '' } },
     { id: 'resp', nome: 'Responsável', w: 110, val: t => t.resp ?? '' },
     { id: 'area', nome: 'Área', w: 110, val: t => t.area ?? '' },
+    { id: 'criada', nome: 'Criada em', w: 90, val: t => t.createdAt ?? '', cel: t => t.createdAt ? fmt(t.createdAt.slice(0, 10)) : '' },
     { id: 'tags', nome: 'Etiquetas', w: 150, val: t => t.tags.join(','), cel: t => <span className="row" style={{ gap: 4, overflow: 'hidden' }}>{t.tags.filter(g => g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>#{g}</span>)}</span> },
     ...(data.settings.camposTarefa ?? []).map(c => ({ id: 'c:' + c.id, nome: c.nome, w: 110, val: (t: Task) => t.campos?.[c.id] ?? '' })),
   ]
   const escolhidas = data.settings.colunasLista ?? ['projeto', 'status', 'prazo', 'horas']
   const cols = escolhidas.map(id => todas.find(c => c.id === id)).filter(Boolean) as Col[]
-  const [ord, setOrd] = useState<{ id: string; desc: boolean }>({ id: 'prazo', desc: false })
+  // a ordem e o agrupamento escolhidos ficam guardados para a próxima vez
+  const [ord, setOrd0] = useState<{ id: string; desc: boolean }>(() => { try { return JSON.parse(localStorage.getItem('kairotec:ordLista') ?? '') } catch { return { id: 'prazo', desc: false } } })
+  const setOrd = (o: { id: string; desc: boolean }) => { setOrd0(o); localStorage.setItem('kairotec:ordLista', JSON.stringify(o)) }
+  const [porDia, setPorDia0] = useState(() => localStorage.getItem('kairotec:listaPorDia') === '1')
+  const setPorDia = (v: boolean) => { setPorDia0(v); localStorage.setItem('kairotec:listaPorDia', v ? '1' : '0') }
   const [menu, setMenu] = useState(false)
-  const oc = todas.find(c => c.id === ord.id) ?? todas[2]
+  const oc = todas.find(c => c.id === ord.id) ?? (ord.id === 'titulo' ? { id: 'titulo', nome: '', w: 0, val: (t: Task) => t.title } : todas[2])
   const lista = [...tasks].sort((a, b) => { const x = oc.val(a), y = oc.val(b); const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR'); return ord.desc ? -r : r })
-  const ids = lista.map(t => t.id)
+  const grupos = porDia ? gruposPorDia(lista) : [{ nome: '', ts: lista }]
+  const ids = grupos.flatMap(g => g.ts.map(t => t.id))
   const trocar = (id: string) => setSettings({ colunasLista: escolhidas.includes(id) ? escolhidas.filter(x => x !== id) : [...escolhidas, id] })
   return <div className="card" style={{ height: '100%' }}><div className="card-b scroll">
     <div className="list-row muted tab-h">
@@ -57,12 +63,18 @@ export function Tabela({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
         {menu && <div className="pmenu tab-menu" onMouseLeave={() => setMenu(false)}>{todas.map(c => <label key={c.id} className="row" style={{ gap: 8, padding: '4px 8px' }}><input type="checkbox" checked={escolhidas.includes(c.id)} onChange={() => trocar(c.id)} />{c.nome}</label>)}</div>}</span>
     </div>
     {!lista.length && <Empty icon="board" text="Nenhuma tarefa com esse filtro" />}
-    {lista.map(x => <motion.div layout key={x.id} className={`list-row ${sel.tem(x.id) ? 'sel' : ''}`} style={{ cursor: 'pointer' }} {...clicavel(e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? ids : undefined); return } editTask(x) })} {...menuTarefa(x.id)}>
+    <div className="row" style={{ gap: 6, padding: '6px 4px' }}>
+      <span className="muted" style={{ fontSize: 12 }}>Ordenar:</span>
+      {[['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['projeto', 'Projeto'], ['criada', 'Criação']].map(([id, n]) => <button key={id} className={`chip ${ord.id === id ? 'on' : ''}`} onClick={() => setOrd({ id, desc: ord.id === id && !ord.desc })}>{n}{ord.id === id ? (ord.desc ? ' ↓' : ' ↑') : ''}</button>)}
+      <button className={`chip ${porDia ? 'on' : ''}`} aria-pressed={porDia} style={{ marginLeft: 'auto' }} onClick={() => setPorDia(!porDia)}>📅 Agrupar por dia</button>
+    </div>
+    {grupos.map(g => <div key={g.nome || 'todas'}>{g.nome && <div className="lista-grupo">{g.nome} <span className="muted">{g.ts.length}</span></div>}
+    {g.ts.map(x => <motion.div layout key={x.id} className={`list-row ${sel.tem(x.id) ? 'sel' : ''}`} style={{ cursor: 'pointer' }} {...clicavel(e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? ids : undefined); return } editTask(x) })} {...menuTarefa(x.id)}>
       <input type="checkbox" checked={x.status === 'done'} aria-label={`Concluir ${x.title}`} onClick={e => e.stopPropagation()} onChange={e => upsertTask({ id: x.id, status: e.target.checked ? 'done' : 'todo' })} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} />
       <span style={{ flex: 1, minWidth: 0, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.paiId && <span className="muted">↳ </span>}{x.title}</span>
       {cols.map(c => <span key={c.id} style={{ width: c.w, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.cel ? c.cel(x) : c.val(x)}</span>)}
       <span style={{ width: 30 }} />
-    </motion.div>)}
+    </motion.div>)}</div>)}
   </div></div>
 }
 

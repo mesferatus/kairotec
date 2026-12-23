@@ -92,6 +92,16 @@ function Shell() {
   /** conversa flutuante da Kai (canto da tela / Ctrl+Alt+J), por cima de qualquer tela */
   const [kaiAberta, setKaiAberta] = useState(false)
   useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
+  // "Ei, Kai" com o app aberto (opção nos ajustes da Kai)
+  useEffect(() => { if (!data.settings.eiKai) return; let parar = () => {}; let vivo = true; void import('./lib/eiKai').then(m => { if (vivo) parar = m.iniciarEiKai() }); return () => { vivo = false; parar() } }, [data.settings.eiKai])
+  // cérebro local quente: com o PC parado há 2 min, recarrega o modelo a cada 4 min
+  useEffect(() => {
+    if (!data.settings.manterCerebro) return
+    let ult = Date.now(); const mexeu = () => { ult = Date.now() }
+    addEventListener('pointerdown', mexeu); addEventListener('keydown', mexeu)
+    const t = setInterval(() => { if (Date.now() - ult > 120e3 && !document.hidden) void import('./lib/llm').then(m => m.manterAquecido()) }, 240e3)
+    return () => { clearInterval(t); removeEventListener('pointerdown', mexeu); removeEventListener('keydown', mexeu) }
+  }, [data.settings.manterCerebro])
   const [pal, setPal] = useState(false)
   useReminders(data)
   const { toast, replaceAll, setSettings, upsertNote, upsertTask } = useAcoes()
@@ -542,7 +552,8 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{reacao && <span className="kai-clima" title={reacao.frase} aria-label={reacao.frase}>{reacao.icone}</span>}{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}{amigo && <span className="kai-amigo" title={`${amigo.nome} veio visitar a Kai`} aria-hidden>{amigo.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
+    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{(() => { const h = new Date().getHours(), dia = new Date().getDay(); const cena = h >= 22 || h < 6 ? ['🌙', 'noite', 'Kai dormindo'] : h >= 6 && h < 10 && dia % 6 ? ['☕', 'cafe', 'Kai tomando café'] : dia === 5 && h >= 15 ? ['🎉', 'sexta', 'Sextou!'] : null
+        return cena && !data.settings.menosAnimacao ? <span className={`kai-cena kai-cena-${cena[1]}`} title={cena[2]} aria-hidden>{cena[0]}</span> : null })()}{reacao && <span className="kai-clima" title={reacao.frase} aria-label={reacao.frase}>{reacao.icone}</span>}{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}{amigo && <span className="kai-amigo" title={`${amigo.nome} veio visitar a Kai`} aria-hidden>{amigo.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
     <AnimatePresence>{view !== 'assistente' && kaiAberta && <motion.div key="kai-janela" className="kai-janela" role="dialog" aria-label="Conversa com a Kai"
       initial={{ opacity: 0, scale: .6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .6, y: 40 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}>
       <KaiChat compacto onFechar={() => setKaiAberta(false)} onExpandir={() => { setKaiAberta(false); setView('assistente') }} />

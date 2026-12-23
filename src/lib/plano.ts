@@ -32,7 +32,7 @@ export function freeSlots(d: Data, ds: string, fromMin = 0): [number, number][] 
   return out.filter(([a, b]) => b - a >= 30)
 }
 
-export interface WeekPlan { acoes: Action[]; dias: { ds: string; itens: string[]; horas: number }[]; sobra: Task[]; bias: number }
+export interface WeekPlan { acoes: Action[]; dias: { ds: string; itens: string[]; horas: number }[]; sobra: Task[]; bias: number; /** por que algo foi para outro dia ("terça está cheia, X foi para quarta") */ conflitos?: string[] }
 
 /** Distribui as tarefas abertas pelos próximos 5 dias úteis, respeitando prazos, prioridade e a agenda. */
 export function planWeek(d: Data, now = new Date()): WeekPlan {
@@ -47,12 +47,18 @@ export function planWeek(d: Data, now = new Date()): WeekPlan {
   while (dias.length < 5) { if (isWork(x)) { const ds = iso(x); dias.push({ ds, itens: [], horas: 0 }) } x = addDays(x, 1) }
   const slots = new Map(dias.map(dd => [dd.ds, freeSlots(d, dd.ds, dd.ds === hoje ? now.getHours() * 60 + now.getMinutes() + 15 : 0)]))
   const acoes: Action[] = [], sobra: Task[] = []
+  const conflitos: string[] = [], nomeDia = (ds: string) => ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(ds + 'T12:00').getDay()]
+  const reuniao = (ds: string) => eventsOn(d.events, ds).reduce((s, e) => s + Math.max(0, Math.min(18 * 60, toMin(e.end)) - Math.max(9 * 60, toMin(e.start))), 0) / 60
+  for (const dd of dias) { const h = reuniao(dd.ds); if (h >= 4) conflitos.push(`${nomeDia(dd.ds)[0].toUpperCase() + nomeDia(dd.ds).slice(1)} tem ${Math.round(h * 10) / 10}h de reunião, então deixei pouco trabalho nela.`) }
   for (const t of fila) {
-    let falta = realHours(d, t, bias) * 60
+    let falta = realHours(d, t, bias) * 60, cheio: string | undefined, colocou = false
     for (const dd of dias) {
       if (falta <= 0) break
       if (t.due && dd.ds > t.due && t.due >= hoje) break // não planeja depois do prazo
       const ss = slots.get(dd.ds)!
+      if (!colocou && (!ss.length || dd.horas >= 6) && !cheio && (!t.due || t.due <= dd.ds || dd.ds === dias[0].ds)) cheio = dd.ds
+      if (!colocou && cheio && cheio !== dd.ds && ss.length && dd.horas < 6 && conflitos.length < 6) conflitos.push(`${nomeDia(cheio)[0].toUpperCase() + nomeDia(cheio).slice(1)} já estava cheia, então “${t.title}” foi para ${nomeDia(dd.ds)}.`)
+      if (ss.length && dd.horas < 6) colocou = true
       while (falta > 0 && ss.length && dd.horas < 6) {
         const [a, b] = ss[0], dur = Math.min(falta, b - a, 180, (6 - dd.horas) * 60)
         if (dur < 30) { ss.shift(); continue }
@@ -63,13 +69,13 @@ export function planWeek(d: Data, now = new Date()): WeekPlan {
     }
     if (falta > 0) sobra.push(t)
   }
-  return { acoes, dias, sobra, bias }
+  return { acoes, dias, sobra, bias, conflitos }
 }
 
 export function planText(p: WeekPlan): string {
   if (!p.acoes.length) return 'Não achei tarefas abertas (ou horários livres) para planejar.'
   const linhas = p.dias.filter(d => d.itens.length).map(d => `• ${WD[new Date(d.ds + 'T12:00').getDay()]} ${fmt(d.ds)} (${Math.round(d.horas * 10) / 10}h): ${d.itens.slice(0, 4).join(', ')}${d.itens.length > 4 ? '…' : ''}`)
-  return `Montei sua semana 🗓️${p.bias !== 1 ? ` (já contei que você costuma levar ${p.bias}× o estimado)` : ''}:\n${linhas.join('\n')}${p.sobra.length ? `\n\n⚠ Não coube: ${p.sobra.slice(0, 4).map(t => t.title).join(', ')}. Talvez renegociar o prazo.` : ''}`
+  return `Montei sua semana 🗓️${p.bias !== 1 ? ` (já contei que você costuma levar ${p.bias}× o estimado)` : ''}:\n${linhas.join('\n')}${p.conflitos?.length ? `\n\n🧩 ${p.conflitos.slice(0, 4).join('\n🧩 ')}` : ''}${p.sobra.length ? `\n\n⚠ Não coube: ${p.sobra.slice(0, 4).map(t => t.title).join(', ')}. Talvez renegociar o prazo.` : ''}`
 }
 
 type Nivel = 'ok' | 'atencao' | 'risco'

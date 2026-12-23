@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { styleReply } from '../lib/texto'
+import { styleReply, personaReply, sentimento } from '../lib/texto'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { chunksOf, keywordSearch } from '../lib/rag'
 import { aquecerCerebro, askLlm, oQueUsou, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
@@ -24,7 +24,14 @@ import { duplicadas, frequentes, pautaDoProjeto, resumoLocal, tarefasDaAta } fro
 
 /** Toque na Kai dentro da conversa: um gesto surpresa. */
 const BRINCAR: KaiAct[] = ['hop', 'spin', 'jelly', 'heart', 'flip', 'wiggle', 'tada', 'boop', 'bow', 'roll', 'sing', 'peek']
-const CHIPS = ['Me lembra de beber água em 1 hora', 'O que tenho hoje?', 'Por onde eu começo?', 'O que está atrasado?', 'Planeja minha semana', 'Resumo pro gestor', 'Como estou indo?']
+/** Sugestões embaixo da caixa: mudam com a hora do dia (e sexta à tarde tem revisão). */
+const chipsDaHora = (agora = new Date()) => {
+  const h = agora.getHours(), sexta = agora.getDay() === 5
+  if (h < 11) return ['Planeja meu dia', 'O que tenho hoje?', 'Por onde eu começo?', 'O que está atrasado?', 'Me lembra de beber água em 1 hora', 'Planeja minha semana']
+  if (h < 14) return ['O que falta hoje?', 'Por onde eu começo?', 'Tem algo em risco?', 'O que tenho amanhã?', 'Quero focar 25 minutos']
+  if (h < 18) return [...(sexta ? ['Faz minha revisão da semana', 'Gera o relatório semanal'] : []), 'O que está atrasado?', 'Resumo pro gestor', 'Como estou indo?', 'O que tenho amanhã?', 'Quero focar 25 minutos']
+  return ['Fala como foi meu dia', 'O que tenho amanhã?', 'Como estou indo?', 'Planeja minha semana']
+}
 
 export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpandir }: { compacto?: boolean; onConfig?: () => void; onRecibo?: () => void; onFechar?: () => void; onExpandir?: () => void }) {
   const { data, replaceAll, setSettings, toast, startTimer, upsertNote } = useStore()
@@ -91,7 +98,8 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
     if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
     setTyping(true); setMood('think')
-    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); else if (r.acoes?.length) kaiDo('bounce'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, grafico: r.grafico, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current || r.falar) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
+    const sent = sentimento(pergunta)
+    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : sent ?? 'happy'); if (r.naoEntendi) kaiDo('shake'); else if (sent === 'love') kaiDo('heart'); else if (r.acoes?.length) kaiDo('bounce'); push({ role: 'assistant', content: personaReply(styleReply(r.texto, estilo), data.settings.kaiPersona), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, grafico: r.grafico, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current || r.falar) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
   }
 
   const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
@@ -206,6 +214,13 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     }
     setMsgs(all => all.map((x, i) => i === mi ? { ...x, voto: bom ? 'bom' : 'ruim' } : x))
   }
+  // desfazer direto na resposta: volta tarefas, agenda, notas e lembretes de antes dessa ação
+  const antes = useRef<Record<number, typeof data>>({})
+  const desfazer = (mi: number) => {
+    const a = antes.current[mi]; if (!a) return
+    replaceAll({ ...data, tasks: a.tasks, events: a.events, notes: a.notes, lembretes: a.lembretes, metas: a.metas, gastos: a.gastos, apagados: a.apagados })
+    delete antes.current[mi]; setMsgs(all => all.map((x, i) => i === mi ? { ...x, applied: false } : x)); toast('↩ Desfeito'); kaiDo('nod')
+  }
   const apply = (mi: number) => {
     const m = msgs[mi]; if (!m.acoes) return
     const chosen = m.acoes.filter((_, i) => checked[`${mi}:${i}`] !== false)
@@ -213,6 +228,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     // aprendizado sozinha: você aprovou → essa frase vira exemplo de treino dessa intenção
     const learned = m.pergunta && m.intent && !taught.some(t => t.frase === norm(m.pergunta!)) ? [{ frase: norm(m.pergunta), intent: m.intent }, ...auto.filter(a => a.frase !== norm(m.pergunta!))]
       .map(a => ({ ...a, frase: a.frase.slice(0, 140) })).slice(0, 5000) : auto
+    antes.current[mi] = data
     replaceAll({ ...applyActions(data, chosen), settings: { ...data.settings, kaiXp: xp + 3, kaiAuto: learned, kaiStats: { ...stats, ok: stats.ok + 1 } } })
     if (chosen.some(a => a.tipo === 'lembrete') && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
     if (kaiLevel(xp + 3).n > lv.n) toast(`🎉 A Kai subiu para o nível ${lv.n + 1}!`)
@@ -259,6 +275,10 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     const h = () => { const t = pegarPendente(); if (t) setTimeout(() => ask(t), 350) }
     window.addEventListener('kairotec:kai-perguntar', h); return () => window.removeEventListener('kairotec:kai-perguntar', h)
   })
+  useEffect(() => {
+    const h = () => { if (sessionStorage.getItem('kairotec:ouvir')) { sessionStorage.removeItem('kairotec:ouvir'); if (!convRef.current) comecarConversa() } }
+    h(); window.addEventListener('kairotec:kai-ouvir', h); return () => window.removeEventListener('kairotec:kai-ouvir', h)
+  })
   useEffect(() => { const t = pegarPendente(); if (t) setTimeout(() => ask(t), 900) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // cérebro do PC: já carrega enquanto você digita
   useEffect(() => { aquecerCerebro() }, [])
@@ -283,7 +303,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
         <motion.div className="ai-hello-ico" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: .5 }}>💬</motion.div>
         <b>Oi{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}! Eu sou a Kai.</b>
         <span className="muted">Toque num atalho ou escreva do seu jeito.</span>
-        <div className="ai-presets">{[...new Set([...frequentes(data.settings.kaiFrases ?? [], compacto ? 2 : 3), ...CHIPS])].slice(0, compacto ? 4 : 8).map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
+        <div className="ai-presets">{[...new Set([...frequentes(data.settings.kaiFrases ?? [], compacto ? 2 : 3), ...chipsDaHora()])].slice(0, compacto ? 4 : 8).map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
       </div>}
       <AnimatePresence initial={false}>{msgs.map((m, mi) => <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
         {m.role === 'assistant' && <span className="ai-av"><KaiFace size={28} mood={m.sugestoes ? 'wow' : 'idle'} level={xp} /></span>}
@@ -300,7 +320,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
           {!!m.sugestoes?.length && <div className="ai-teach">{m.sugestoes.map(s => <motion.button key={s.id} className="chip" whileTap={{ scale: .95 }} onClick={() => teach(mi, s.id)}>{s.label}</motion.button>)}</div>}
           {!!m.acoes?.length && <div className={`ai-acts ${m.applied ? 'done' : ''}`}>
             {m.acoes.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" disabled={m.applied} checked={checked[`${mi}:${i}`] !== false} onChange={e => setChecked(c => ({ ...c, [`${mi}:${i}`]: e.target.checked }))} /><span>{describe(data, a)}</span></label>)}
-            {m.applied ? <div className="muted" style={{ fontSize: 12 }}>✓ Feito · Ctrl+Z para desfazer</div> : <Btn variant="sm primary" onClick={() => apply(mi)}><Icon n="check" s={14} /> {m.acoes.length === 1 ? 'Sim, pode fazer' : 'Fazer as selecionadas'}</Btn>}
+            {m.applied ? <div className="row muted" style={{ fontSize: 12, gap: 8 }}>✓ Feito{antes.current[mi] && <button className="btn ghost sm" onClick={() => desfazer(mi)}>↩ Desfazer</button>}</div> : <Btn variant="sm primary" onClick={() => apply(mi)}><Icon n="check" s={14} /> {m.acoes.length === 1 ? 'Sim, pode fazer' : 'Fazer as selecionadas'}</Btn>}
           </div>}
         </div>
       </motion.div>)}</AnimatePresence>
@@ -309,6 +329,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     </div>
     {conv && <div className="conv-bar"><span className="conv-dot" />{ouvindo ? <span>{ouvindo === '…' ? 'Ouvindo… fale com a Kai' : ouvindo}</span> : <span className="muted">Kai falando…</span>}<button className="btn sm ghost" onClick={pararConversa}>Parar</button></div>}
     {anexo && <div className="ai-anexo-pronto">📎 {anexo.nome}<button type="button" onClick={() => setAnexo(undefined)} aria-label="Tirar arquivo">✕</button></div>}
+    {msgs.length > 0 && !input && !typing && !conv && <div className="ai-sug-hora" aria-label="Sugestões">{chipsDaHora().slice(0, 3).map(l => <button key={l} type="button" className="chip" onClick={() => ask(l)}>{l}</button>)}</div>}
     <form className="ai-input" onSubmit={e => { e.preventDefault(); const a = anexo; setAnexo(undefined); ask(input, a) }}>
       <input ref={arquivo} type="file" hidden accept=".xlsx,.xlsm,.csv,.tsv,.pdf,.txt,.md,.json,image/*" onChange={e => { const f = e.target.files?.[0]; if (f) anexar(f); e.target.value = '' }} />
       <button type="button" className="btn ghost icon" onClick={() => arquivo.current?.click()} title="Mandar um arquivo (Excel, CSV, PDF, texto) — ou arraste para cá" aria-label="Anexar arquivo">📎</button>

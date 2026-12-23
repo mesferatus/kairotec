@@ -1,3 +1,4 @@
+import { mdToHtml } from '../lib/printreport'
 import { estimateBias } from '../lib/projetos'
 import { linkReuniao, nomeReuniao } from '../lib/outlook'
 import { msConnected, msCreateEvent } from '../lib/msgraph'
@@ -116,7 +117,8 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       <div className="field"><label>Status</label><select className="input" value={f.status ?? 'todo'} onChange={e => s({ status: e.target.value as Task['status'] })}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       <div className="field"><label>Prioridade</label><select className="input" value={f.priority ?? 'media'} onChange={e => s({ priority: e.target.value as Task['priority'] })}>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       <div className="field"><label>Início</label><input type="date" className="input" value={f.start ?? ''} onChange={e => s({ start: e.target.value || undefined })} /></div>
-      <div className="field"><label>Prazo</label><input type="date" className="input" value={f.due ?? ''} onChange={e => s({ due: e.target.value || undefined })} /></div>
+      <div className="field"><label>Prazo</label><div className="row" style={{ gap: 4 }}><input type="date" className="input" value={f.due ?? ''} onChange={e => s({ due: e.target.value || undefined, prazoHora: e.target.value ? f.prazoHora : undefined })} />
+        {f.due && <input type="time" className="input" aria-label="Hora do prazo" title="Hora do prazo (opcional)" style={{ width: 92 }} value={f.prazoHora ?? ''} onChange={e => s({ prazoHora: e.target.value || undefined })} />}</div></div>
       <div className="field"><label>Horas est.{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h feitas` : ''}</label><input type="number" min={0} step={.5} className="input" value={f.estimate ?? ''} onChange={e => s({ estimate: e.target.value ? Number(e.target.value) : undefined })} />
         {sugestao ? <button type="button" className="btn ghost sm" style={{ fontSize: 11.5, marginTop: 3, padding: '2px 6px' }} title={`Mediana de ${sugestao.n} tarefas parecidas que você já fez`} onClick={() => s({ estimate: sugestao.horas })}>🔮 Parecidas levaram ~{sugestao.horas}h · usar</button> : null}
         {f.estimate && bias && bias >= 1.2 ? <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>🔮 Você costuma levar {bias}× o estimado → reserve ~{Math.round(f.estimate * bias * 2) / 2}h</div> : null}</div>
@@ -194,7 +196,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       </div></div>
     {f.id && <Subtarefas pai={f as Task} />}
     {!!f.paiId && (() => { const pai = data.tasks.find(x => x.id === f.paiId); return pai ? <div className="muted" style={{ fontSize: 13 }}>↳ Subtarefa de <b>{pai.title}</b> <button type="button" className="btn ghost sm" onClick={() => s({ paiId: undefined })}>Soltar</button></div> : null })()}
-    <div className="field"><label>Notas</label><textarea className="input" rows={2} value={f.notes ?? ''} onChange={e => s({ notes: e.target.value })} /></div>
+    <NotaRica valor={f.notes ?? ''} mudar={v => s({ notes: v })} />
     <div className="field"><label>Anexos {f.anexos?.length ? `· ${f.anexos.length}` : ''}</label><Anexos value={f.anexos ?? []} onChange={v => s({ anexos: v.length ? v : undefined })} /></div>
     <div className="field"><label>Comentários {f.comentarios?.length ? `· ${f.comentarios.length}` : ''}</label>
       <div className="tk-cmts">{(f.comentarios ?? []).map(c => <div key={c.id} className="tk-cmt"><b>{c.quem ?? 'Você'}</b><small className="muted"> · {new Date(c.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
@@ -270,4 +272,26 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
         {f.repeat && <label className="row" style={{ gap: 6, fontSize: 13, color: 'var(--muted)' }}>até <input type="date" className="input" style={{ height: 34, width: 150 }} value={f.until ?? ''} onChange={x => s({ until: x.target.value || undefined })} /></label>}
       </div></div>
   </Modal>
+}
+
+/** Notas da tarefa com negrito, itálico e lista (markdown simples) e uma prévia formatada. */
+function NotaRica({ valor, mudar }: { valor: string; mudar: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const [ver, setVer] = useState(false)
+  const envolver = (a: string, b = a) => { const el = ref.current; if (!el) return; const i = el.selectionStart, j = el.selectionEnd, sel = valor.slice(i, j) || 'texto'
+    mudar(valor.slice(0, i) + a + sel + b + valor.slice(j)); requestAnimationFrame(() => { el.focus(); el.setSelectionRange(i + a.length, i + a.length + sel.length) }) }
+  const lista = (m: string) => { const el = ref.current; if (!el) return; const i = valor.lastIndexOf('\n', el.selectionStart - 1) + 1; mudar(valor.slice(0, i) + m + valor.slice(i)); requestAnimationFrame(() => el.focus()) }
+  return <div className="field nota-rica"><label className="row" style={{ gap: 4 }}>Notas
+    <span className="row" style={{ gap: 2, marginLeft: 'auto' }}>
+      <button type="button" className="btn ghost sm icon" title="Negrito (Ctrl+B)" aria-label="Negrito" onClick={() => envolver('**')}><b>B</b></button>
+      <button type="button" className="btn ghost sm icon" title="Itálico (Ctrl+I)" aria-label="Itálico" onClick={() => envolver('*')}><i>I</i></button>
+      <button type="button" className="btn ghost sm icon" title="Lista" aria-label="Lista" onClick={() => lista('- ')}>•</button>
+      <button type="button" className="btn ghost sm icon" title="Caixa de marcar" aria-label="Caixa de marcar" onClick={() => lista('- [ ] ')}>☐</button>
+      <button type="button" className={`btn ghost sm ${ver ? 'on' : ''}`} aria-pressed={ver} onClick={() => setVer(v => !v)}>{ver ? '✎ Editar' : '👁 Ver'}</button>
+    </span></label>
+    {ver ? <div className="nota-ver" onClick={() => setVer(false)} dangerouslySetInnerHTML={{ __html: valor.trim() ? mdToHtml(valor) : '<p class="muted">Sem notas</p>' }} />
+      : <textarea ref={ref} className="input" rows={valor.split('\n').length > 2 ? 4 : 2} value={valor} onChange={e => mudar(e.target.value)}
+        onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'i')) { e.preventDefault(); envolver(e.key === 'b' ? '**' : '*') }
+          else if (e.key === 'Enter' && !e.shiftKey) { const el = e.currentTarget, i = valor.lastIndexOf('\n', el.selectionStart - 1) + 1, m = /^(\s*- (\[[ x]\] )?)/.exec(valor.slice(i)); if (m && el.selectionStart === el.selectionEnd) { e.preventDefault(); const k = el.selectionStart, add = '\n' + m[1].replace('[x]', '[ ]'); mudar(valor.slice(0, k) + add + valor.slice(k)); requestAnimationFrame(() => el.setSelectionRange(k + add.length, k + add.length)) } } }} />}
+  </div>
 }

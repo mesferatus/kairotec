@@ -6,6 +6,15 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23g', data: '23/12/2026', itens: [
+    '🗣️ A Kai entende frases soltas: “tira aquela reunião”, “muda para 10h”, “cancela a daily de amanhã”, e lembra da conversa (“e a outra?”).',
+    '↩ Desfazer direto na resposta da Kai, sugestões embaixo da caixa que mudam com a hora e respostas em tabela quando a lista é grande.',
+    '✉️ “Escreve a cobrança do relatório”: a Kai monta o texto para copiar. 🕘 “Qual a melhor hora para o inventário?”: ela acha o espaço e reserva.',
+    '🗓️ O plano da semana explica os conflitos (“quarta tem 9h de reunião…”), 💬 a Kai explica os gráficos dos Insights numa frase.',
+    '🎭 Personalidade da Kai (animada, calma ou direta), 🎙️ “Ei, Kai” com o app aberto e ⚡ cérebro local sempre carregado no PC parado.',
+    '☕ Kai tomando café de manhã, 🌙 dormindo à noite, 🎉 festejando a sexta, e a carinha muda com o que você escreve.',
+    '✅ “Concluída · Desfazer” no aviso, lista ordenada do seu jeito e agrupada por dia, notas da tarefa com negrito e lista, barra de progresso do checklist e prazo com hora.',
+  ] },
   { id: '2026-12-23f', data: '23/12/2026', itens: [
     '📥 Caixa de entrada nas Entregas (o que entrou sem projeto e sem prazo) e 🔁 revisão da semana guiada com as 3 da semana.',
     '🌱 Áreas da vida nos projetos (Trabalho, Pessoal, Saúde, Estudos) e 🎯 foco num projeto só por algumas horas.',

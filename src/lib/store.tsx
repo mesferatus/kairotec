@@ -190,7 +190,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!warned.current) { warned.current = true; toast(`☁️ Não consegui sincronizar: ${msg}`) }
   }
   useEffect(() => { const on = () => { warned.current = false }; window.addEventListener('online', on); return () => window.removeEventListener('online', on) }, [])
-  const toast = (msg: string, action?: ToastAction) => { const id = uid(); setToasts(t => [...t.slice(-2), { id, msg, action }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), action ? 8000 : Math.min(7000, Math.max(3500, msg.length * 70))) }
+  // "Concluída ✓" em qualquer tela ganha o botão Desfazer (volta o status e tira a repetição que nasceu)
+  const ultimaFeita = useRef<{ id: string; status: Task['status']; nova?: string; at: number }>()
+  const toast = (msg: string, action?: ToastAction) => {
+    const uf = ultimaFeita.current
+    if (!action && uf && Date.now() - uf.at < 2500 && /^(✓ )?Conclu[ií]da(?!s)/.test(msg)) { ultimaFeita.current = undefined; action = { label: 'Desfazer', run: () => mut(d => ({ ...d, tasks: d.tasks.filter(x => x.id !== uf.nova).map(x => x.id === uf.id ? { ...x, status: uf.status, doneAt: undefined } : x) })) } }
+    const id = uid(); setToasts(t => [...t.slice(-2), { id, msg, action }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), action ? 8000 : Math.min(7000, Math.max(3500, msg.length * 70))) }
 
   useEffect(() => { loadHandles().then(h => setSync({ cloudName: h.cloud?.name, excelName: h.excel?.name })) }, [])
 
@@ -316,6 +321,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const nd = nextDate(base, res.repeat, res.repeatN)
         next = { ...res, id: uid(), status: 'todo', doneAt: undefined, due: iso(nd), start: iso(nd), createdAt: new Date().toISOString(), checklist: res.checklist?.map(c => ({ ...c, done: false })), historico: [{ at: new Date().toISOString(), o: 'nasceu da repetição' }], comentarios: undefined }
       }
+      if (prev && res.status === 'done' && prev.status !== 'done') ultimaFeita.current = { id: res.id, status: prev.status, nova: next?.id, at: Date.now() }
       mut(d => ({ ...d, tasks: next ? [...upsert(d.tasks, res), next] : upsert(d.tasks, res) }))
       return res
     },

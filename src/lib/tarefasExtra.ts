@@ -1,4 +1,5 @@
 /** Tarefas: "minhas 3 do dia", campos personalizados e filtros salvos. */
+import { addDays, iso, startOfWeek, today } from './date'
 import type { Task } from './types'
 
 export const LIMITE_DIA = 3
@@ -113,3 +114,14 @@ export function semanaAtual(now = new Date()) {
   d.setUTCDate(d.getUTCDate() + 4 - dia); const ano = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
   return `${d.getUTCFullYear()}-S${String(Math.ceil(((+d - +ano) / 864e5 + 1) / 7)).padStart(2, '0')}`
 }
+
+/** Separa a lista em Atrasadas, Hoje, Amanhã, Esta semana, Depois, Sem prazo e Concluídas. */
+export function gruposPorDia(ts: Task[], hoje = today()) {
+  const amanha = iso(addDays(new Date(hoje + 'T12:00'), 1)), fimSemana = iso(addDays(startOfWeek(new Date(hoje + 'T12:00')), 6))
+  const g: [string, (t: Task) => boolean][] = [
+    ['⚠️ Atrasadas', t => !!t.due && t.due < hoje], ['📍 Hoje', t => t.due === hoje], ['🌅 Amanhã', t => t.due === amanha],
+    ['🗓️ Esta semana', t => !!t.due && t.due > amanha && t.due <= fimSemana], ['➡️ Depois', t => !!t.due && t.due > fimSemana], ['Sem prazo', t => !t.due]]
+  const abertas = ts.filter(t => t.status !== 'done')
+  return [...g.map(([nome, f]) => ({ nome, ts: abertas.filter(f) })), { nome: '✓ Concluídas', ts: ts.filter(t => t.status === 'done') }].filter(x => x.ts.length)
+}
+

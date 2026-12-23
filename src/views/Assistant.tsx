@@ -54,6 +54,12 @@ export default function Assistant() {
             <button key={k} className={`chip ${(data.settings.kaiEstilo ?? 'normal') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiEstilo: k })}>{l}</button>)}</div>
           <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>{([['auto', '🕗 Automático'], ['trabalho', '💼 Sempre séria'], ['divertida', '🎈 Sempre divertida']] as const).map(([k, l]) =>
             <button key={k} className={`chip ${(data.settings.kaiJeito ?? 'auto') === k ? 'on' : ''}`} onClick={() => setSettings({ kaiJeito: k })} title={k === 'auto' ? 'Séria em dia útil das 8h às 18h, divertida fora disso' : undefined}>{l}</button>)}</div>
+          <label className="list-row" style={{ cursor: 'pointer', marginTop: 8 }}><input type="checkbox" checked={!!data.settings.eiKai} onChange={e => setSettings({ eiKai: e.target.checked || undefined })} />
+            <span style={{ fontSize: 13 }}>🎙️ “Ei, Kai”: com o app aberto, é só chamar (“Ei, Kai, o que tenho hoje?”). O microfone fica ligado escutando só isso.</span></label>
+          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!data.settings.manterCerebro} onChange={e => setSettings({ manterCerebro: e.target.checked || undefined })} />
+            <span style={{ fontSize: 13 }}>⚡ Deixar o cérebro local carregado quando o PC estiver parado (responde mais rápido, usa mais memória)</span></label>
+          <div className="row wrap" style={{ gap: 6, marginTop: 8 }}><span className="muted" style={{ fontSize: 12.5 }}>Personalidade:</span>{([[undefined, 'Do meu jeito'], ['animada', '🎉 Animada'], ['calma', '🍃 Calma'], ['direta', '🎯 Direta']] as const).map(([k, l]) =>
+            <button key={l} className={`chip ${data.settings.kaiPersona === k ? 'on' : ''}`} onClick={() => setSettings({ kaiPersona: k })}>{l}</button>)}</div>
           <label className="list-row" style={{ cursor: 'pointer', marginTop: 8 }}><input type="checkbox" checked={data.settings.kaiImitar !== false} onChange={e => setSettings({ kaiImitar: e.target.checked })} />
             <span style={{ fontSize: 13 }}>🪞 Aprender o meu jeito de escrever{perfil ? ` — ela notou: ${[perfil.curto ? 'frases curtas' : 'frases completas', perfil.informal ? 'informal' : perfil.formal ? 'formal' : '', perfil.emoji ? 'com emoji' : 'sem emoji'].filter(Boolean).join(', ')}` : ' (precisa de umas 5 mensagens)'}</span></label>
         </Card>
