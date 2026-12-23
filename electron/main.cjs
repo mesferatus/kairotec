@@ -5,7 +5,7 @@
 // - Lê a agenda do Outlook instalado (sem senha, pelo próprio Windows)
 // - Busca APIs sem o bloqueio de navegador (links .ics, Microsoft) — só HTTPS
 // - Atualiza sozinho pelos Releases do GitHub
-const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage, dialog, desktopCapturer } = require('electron')
+const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu, Tray, globalShortcut, nativeImage, screen, safeStorage, dialog, desktopCapturer, Notification } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
@@ -53,7 +53,17 @@ function createWindow() {
   })
   if (p.maximized) win.maximize()
   win.once('ready-to-show', () => { if (!process.argv.includes('--oculto')) win.show() })
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    // página do caderno numa janela só dela (os dados andam entre as janelas pelo BroadcastChannel)
+    if (url.startsWith('app://kairotec/') && url.includes('?solo=')) return { action: 'allow', overrideBrowserWindowOptions: {
+      width: 960, height: 820, minWidth: 420, minHeight: 360, autoHideMenuBar: true, icon: ICON, title: 'Kairotec · página',
+      backgroundColor: readPrefs().bg || '#0b0806', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true } } }
+    if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }
+  })
+  win.webContents.on('did-create-window', filha => {
+    filha.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
+    filha.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url) } })
+  })
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url) } })
   const save = () => { if (!win.isMaximized() && !win.isMinimized()) writePrefs({ bounds: win.getBounds() }); writePrefs({ maximized: win.isMaximized() }) }
   win.on('resize', save); win.on('move', save)
@@ -63,7 +73,34 @@ function createWindow() {
 const show = () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus() }
 
 if (!app.requestSingleInstanceLock()) app.quit()
-else app.on('second-instance', show)
+else app.on('second-instance', (_e, argv) => { if (!acaoNotif(argv)) show() })
+
+// ---------- notificação do Windows com botões (Concluir / Adiar 1 h) ----------
+// os botões abrem kairotec://notif?... → o Windows chama o app de novo → second-instance → janela recebe a ação
+app.setAsDefaultProtocolClient('kairotec')
+function acaoNotif(argv = []) {
+  const u = argv.find(a => typeof a === 'string' && a.startsWith('kairotec://')); if (!u) return false
+  try {
+    const q = new URL(u), dados = Object.fromEntries(q.searchParams), acao = dados.acao || 'abrir'
+    if (acao === 'abrir') show()
+    win?.webContents.send('kairotec:notif', { action: acao, data: dados })
+  } catch { /* link estranho: ignora */ }
+  return true
+}
+const xml = t => String(t).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c])
+const notifs = new Set()
+ipcMain.on('kairotec:notificar', (_e, { titulo, texto, dados } = {}) => {
+  if (!Notification.isSupported()) return
+  const qs = new URLSearchParams(dados || {}).toString(), link = acao => xml(`kairotec://notif?acao=${acao}${qs ? '&' + qs : ''}`)
+  const botoes = dados && Object.keys(dados).length > 0
+  const n = process.platform === 'win32' && botoes
+    ? new Notification({ toastXml: `<toast activationType="protocol" launch="${link('abrir')}"><visual><binding template="ToastGeneric"><text>${xml(titulo)}</text><text>${xml(texto)}</text></binding></visual>` +
+        `<actions><action content="✅ Concluir" activationType="protocol" arguments="${link('feito')}"/><action content="${dados.task ? '⏰ Para amanhã' : '⏰ Adiar 1 h'}" activationType="protocol" arguments="${link('adiar')}"/></actions></toast>` })
+    : new Notification({ title: String(titulo), body: String(texto) })
+  n.on('click', () => { show(); win?.webContents.send('kairotec:notif', { action: 'abrir', data: dados || {} }) })
+  n.on('close', () => notifs.delete(n)); notifs.add(n); setTimeout(() => notifs.delete(n), 10 * 60000)
+  n.show()
+})
 
 app.setAppUserModelId('com.kairotec.app')
 app.whenReady().then(() => {

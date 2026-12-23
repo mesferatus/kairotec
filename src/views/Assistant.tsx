@@ -88,7 +88,7 @@ export default function Assistant() {
       <div className="ai-side">
         {(data.lembretes ?? []).some(l => !l.done) && <Card title="🔔 Próximos lembretes" sub={`${(data.lembretes ?? []).filter(l => !l.done).length}`}>
           <div className="ai-learned">{[...(data.lembretes ?? [])].filter(l => !l.done).sort((a, b) => a.at.localeCompare(b.at)).map(l => <div key={l.id} className="list-row">
-            <span style={{ flex: 1 }}>{l.texto}<br /><small className="muted">{new Date(l.at).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></span>
+            <span style={{ flex: 1 }}>{l.texto}<br /><small className="muted">{l.lugar ? `📍 ao chegar em ${data.settings.lugares?.find(g => g.id === l.lugar)?.nome ?? 'lugar apagado'}` : new Date(l.at).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></span>
             <button className="btn ghost icon sm" title="Cancelar lembrete" onClick={() => replaceAll({ ...data, lembretes: (data.lembretes ?? []).filter(x => x.id !== l.id) })}><Icon n="x" s={14} /></button></div>)}</div>
         </Card>}
         {hints.length > 0 && <Card title="A Kai percebeu 💡" sub="rotinas">

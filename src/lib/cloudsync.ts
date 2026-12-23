@@ -109,6 +109,12 @@ export function mergeData(local: Data, remote: Data): Data {
   }
 }
 
+/** junta o que veio de outra janela: itens pelo carimbo de edição; ajustes, da versão mais nova */
+export function juntarJanelas(local: Data, outra: Data): Data {
+  const m = mergeData(local, outra)
+  return (outra.updatedAt ?? '') > (local.updatedAt ?? '') ? { ...m, settings: { ...m.settings, ...outra.settings }, timer: outra.timer } : m
+}
+
 /**
  * Itens que existem nos dois aparelhos com conteúdo diferente (editados nos dois desde a última vez).
  * Serve para avisar quando a sincronização precisou escolher uma das versões.

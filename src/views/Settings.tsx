@@ -325,6 +325,7 @@ export default function Settings() {
           <Btn variant="sm" onClick={() => setSettings({ tourKai: false })}>Começar</Btn></div>
         <div className="list-row"><span style={{ fontSize: 18 }}>⌨️</span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J conversa com a Kai por cima de qualquer tela · Ctrl+Alt+M janela flutuante."}</div></div>
           <Btn variant="sm" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Ver</Btn></div>
+          <Lugares />
         </Sec>
         <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">
           <Backups />
@@ -451,6 +452,28 @@ function FontePorTela() {
   return <details className="fonte-tela"><summary>🔠 Tamanho da letra por tela</summary>
     {TELAS.map(([id, nome]) => <label key={id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ width: 90 }}>{nome}</span>
       <input type="range" min={90} max={130} step={5} value={f[id] ?? 100} onChange={e => mudar(id, Number(e.target.value))} aria-label={`Tamanho da letra em ${nome}`} style={{ flex: 1 }} /><span className="mono" style={{ width: 44 }}>{f[id] ?? 100}%</span></label>)}
+  </details>
+}
+
+/** Lugares salvos para lembretes "quando eu chegar na empresa". */
+function Lugares() {
+  const { data, setSettings, toast } = useStore()
+  const ls = data.settings.lugares ?? []
+  const salvarAqui = async () => {
+    if (!('geolocation' in navigator)) return toast('Este aparelho não informa a localização')
+    const nome = await perguntar('Nome deste lugar (ex.: Empresa, Casa)', { ok: 'Salvar' }); if (!nome?.trim()) return
+    navigator.geolocation.getCurrentPosition(p => {
+      setSettings({ lugares: [...ls.filter(l => l.nome.toLowerCase() !== nome.trim().toLowerCase()), { id: Math.random().toString(36).slice(2, 9), nome: nome.trim(), lat: p.coords.latitude, lon: p.coords.longitude, raio: 250 }] })
+      toast(`📍 “${nome.trim()}” salvo. Diga à Kai: “me lembra de X quando chegar ${/^(empresa|casa|academia|escola|faculdade)/i.test(nome.trim()) ? 'na ' : 'em '}${nome.trim().toLowerCase()}”`)
+    }, () => toast('Não consegui a localização: permita o acesso à localização para o Kairotec'), { enableHighAccuracy: true, timeout: 20000 })
+  }
+  return <details className="onde-esta"><summary>📍 Lugares (lembretes ao chegar)</summary>
+    <p className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>A Kai avisa quando você chega num lugar salvo. Funciona com o app aberto ou usado há pouco; com ele fechado, ela confere assim que você abrir.</p>
+    {ls.map(l => <div key={l.id} className="row" style={{ gap: 8, fontSize: 13, margin: '4px 0' }}><span style={{ flex: 1 }}>📍 {l.nome}</span>
+      <select className="input" style={{ width: 110 }} aria-label={`Distância de ${l.nome}`} value={l.raio} onChange={e => setSettings({ lugares: ls.map(x => x.id === l.id ? { ...x, raio: +e.target.value } : x) })}>
+        {[100, 250, 500, 1000].map(r => <option key={r} value={r}>até {r < 1000 ? `${r} m` : '1 km'}</option>)}</select>
+      <button className="btn ghost sm icon" aria-label={`Apagar ${l.nome}`} onClick={() => setSettings({ lugares: ls.filter(x => x.id !== l.id) })}>✕</button></div>)}
+    <button className="btn sm" onClick={() => void salvarAqui()}>＋ Salvar onde estou agora</button>
   </details>
 }
 

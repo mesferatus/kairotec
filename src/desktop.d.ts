@@ -1,6 +1,8 @@
 interface Window {
   /** Presente só no app de desktop (.exe). */
   kairotecDesktop?: {
+    notificar?: (titulo: string, texto: string, dados?: Record<string, string>) => void
+    onNotif?: (cb: (v: { action: string; data: Record<string, string> }) => void) => void
     isDesktop: true
     onUpdateReady: (cb: (version: string) => void) => void
     /** botão "Atualizar o app": procura versão nova agora */
