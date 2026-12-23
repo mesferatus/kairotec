@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NOVIDADES } from '../lib/novidades'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
-import { THEMES } from '../views/Settings'
+import { THEMES } from '../lib/temas'
 import { Logo } from './Logo'
 import { Btn, Icon, spring } from './ui'
 

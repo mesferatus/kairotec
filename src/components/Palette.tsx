@@ -9,7 +9,7 @@ import { useEditors } from './editors'
 import { spring } from './ui'
 import { monthlyReport, monthKey } from '../lib/monthly'
 import { requestNote } from '../lib/nav'
-import { THEMES } from '../views/Settings'
+import { THEMES } from '../lib/temas'
 import { fold, lerFiltros, soTarefas, tarefaPassa, temFiltro, type Filtros } from '../lib/busca'
 
 type Tipo = NonNullable<Filtros['tipo']> | 'tela' | 'tema'
@@ -32,6 +32,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Importar planilha (Excel / CSV / Power BI)', h: 'ação', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:import')) },
       { l: 'Falar com a Kai', h: 'Ctrl+Alt+J', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' })) },
       { l: 'Exportar tudo em Markdown', h: 'ação', tipo: 'acao', run: () => import('../lib/exportmd').then(m => import('../lib/sync').then(sy => sy.download(new Blob([m.tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`))) },
+      { l: 'Ajuda: como faço…', h: 'ajuda', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ajuda', { detail: '' })) },
       { l: 'Lixeira e backups', h: 'Ajustes', tipo: 'acao', run: () => go('ajustes') },
       { l: 'Modo apresentação (esconde dados ao compartilhar a tela)', h: 'Ctrl+Shift+H', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', ctrlKey: true, shiftKey: true })) },
       { l: 'Recolher / expandir o menu', h: 'Ctrl+B', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true })) },

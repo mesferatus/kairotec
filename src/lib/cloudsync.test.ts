@@ -11,3 +11,17 @@ describe('juntarJanelas', () => {
     expect(m.tasks.map(t => t.title).sort()).toEqual(['B', 'nova'])
   })
 })
+
+describe('conflitos e usarVersao', () => {
+  it('lista os dois lados e troca a versão', async () => {
+    const { conflitos, usarVersao } = await import('./cloudsync')
+    type D = import('./types').Data
+    const base = { version: 1, events: [], notes: [], projects: [], settings: {} }
+    const a = { ...base, tasks: [{ id: 't', title: 'Daqui', editadoEm: '2026-01-02' }] } as unknown as D
+    const b = { ...base, tasks: [{ id: 't', title: 'De lá', editadoEm: '2026-01-01' }] } as unknown as D
+    const c = conflitos(a, b)
+    expect(c.n).toBe(1); expect(c.itens[0].ficou).toBe('deste')
+    const d = usarVersao(a, c.itens[0], 'doOutro')
+    expect(d.tasks[0].title).toBe('De lá'); expect(d.tasks[0].editadoEm! > '2026-01-02').toBe(true)
+  })
+})

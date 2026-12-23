@@ -119,17 +119,28 @@ export function juntarJanelas(local: Data, outra: Data): Data {
  * Itens que existem nos dois aparelhos com conteúdo diferente (editados nos dois desde a última vez).
  * Serve para avisar quando a sincronização precisou escolher uma das versões.
  */
-export function conflitos(local: Data, remote: Data): { n: number; nomes: string[] } {
-  const nomes: string[] = []
+export type ColecaoSync = 'tasks' | 'events' | 'projects' | 'notes' | 'gastos' | 'metas'
+/** um item editado nos dois aparelhos: as duas versões, para você escolher qual fica */
+export interface Conflito { col: ColecaoSync; id: string; nome: string; deste: unknown; doOutro: unknown; ficou: 'deste' | 'doOutro' }
+export function conflitos(local: Data, remote: Data): { n: number; nomes: string[]; itens: Conflito[] } {
+  const itens: Conflito[] = []
   const sem = (x: object) => JSON.stringify({ ...x, editadoEm: undefined, updatedAt: undefined })
-  const ver = <T extends { id: string }>(a: T[] = [], b: T[] = [], nome: (x: T) => string) => {
-    const m = new Map(b.map(x => [x.id, x]))
-    for (const x of a) { const r = m.get(x.id); if (r && r !== x && sem(r) !== sem(x)) nomes.push(nome(x)) }
-  }
   const t = (x: object) => { const o = x as { title?: string; name?: string; nome?: string; desc?: string }; return o.title ?? o.name ?? o.nome ?? o.desc ?? 'item' }
-  ver(local.tasks, remote.tasks, t); ver(local.events, remote.events, t); ver(local.projects, remote.projects, t)
-  ver(local.notes, remote.notes, t); ver(local.gastos, remote.gastos, t); ver(local.metas, remote.metas, t)
-  return { n: nomes.length, nomes: nomes.slice(0, 3) }
+  const quando = (x: object) => { const o = x as { editadoEm?: string; updatedAt?: string }; return o.editadoEm ?? o.updatedAt ?? '' }
+  const ver = (col: ColecaoSync) => {
+    const a = (local[col] ?? []) as { id: string }[], b = (remote[col] ?? []) as { id: string }[]
+    const m = new Map(b.map(x => [x.id, x]))
+    for (const x of a) { const r = m.get(x.id); if (r && r !== x && sem(r) !== sem(x)) itens.push({ col, id: x.id, nome: t(x), deste: x, doOutro: r, ficou: quando(r) > quando(x) ? 'doOutro' : 'deste' }) }
+  }
+  ;(['tasks', 'events', 'projects', 'notes', 'gastos', 'metas'] as const).forEach(ver)
+  return { n: itens.length, nomes: itens.slice(0, 3).map(i => i.nome), itens: itens.slice(0, 50) }
+}
+
+/** troca a versão de um item pela outra (e carimba agora, para valer também nos outros aparelhos) */
+export function usarVersao(d: Data, c: Conflito, qual: 'deste' | 'doOutro'): Data {
+  const agora = new Date().toISOString(), v = { ...(c[qual] as object), editadoEm: agora, ...(c.col === 'notes' ? { updatedAt: agora } : {}) }
+  const lista = ((d[c.col] ?? []) as { id: string }[]).map(x => x.id === c.id ? v : x)
+  return { ...d, [c.col]: lista, updatedAt: agora } as Data
 }
 const avisar = (local: Data, remote: Data) => {
   const c = conflitos(local, remote)

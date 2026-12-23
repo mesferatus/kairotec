@@ -18,6 +18,18 @@ public class MainActivity extends BridgeActivity {
     super.onCreate(saved);
     keepShared(getIntent());
     keepShortcut(getIntent());
+    keepInstaller();
+  }
+
+  /** Instalado pela Play Store? (Preferences "loja" = "1": a loja cuida das atualizações, o app não mostra aviso de APK novo) */
+  @SuppressWarnings("deprecation")
+  private void keepInstaller() {
+    try {
+      String quem = android.os.Build.VERSION.SDK_INT >= 30
+        ? getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName()
+        : getPackageManager().getInstallerPackageName(getPackageName());
+      getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE).edit().putString("loja", "com.android.vending".equals(quem) ? "1" : "0").apply();
+    } catch (Exception ignored) { }
   }
 
   @Override

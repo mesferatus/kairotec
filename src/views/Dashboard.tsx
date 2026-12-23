@@ -23,7 +23,7 @@ import { menuTarefa } from '../lib/menuTarefa'
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
 export default function Dashboard() {
-  const { data, upsertTask, toast, replaceAll, setSettings } = useStore(); const { editTask, editEvent, quick } = useEditors()
+  const { data, upsertTask, toast, replaceAll, setSettings, apagarExemplos } = useStore(); const { editTask, editEvent, quick } = useEditors()
   const m = useMemo(() => metrics(data), [data])
   const t = today()
   const nowHM = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
@@ -207,6 +207,11 @@ export default function Dashboard() {
       </div>
     </div>
 
+    {!data.settings.exemplosVistos && (data.tasks.some(t => t.exemplo) || data.notes.some(n => n.exemplo)) && <div className="exemplo-faixa" role="status">
+      <span>👀 Você está vendo <b>dados de exemplo</b>. O que você criar fica; os exemplos somem quando quiser.</span>
+      <button className="btn sm primary" onClick={apagarExemplos}>Apagar exemplos</button>
+      <button className="btn sm ghost" onClick={() => setSettings({ exemplosVistos: true })}>Manter</button>
+    </div>}
     <div className={`dash n${visiveis.length}`}>
       {visiveis.map(([k, , el]) => mob ? <div key={k} className={`dob ${fechados.includes(k) ? 'fechado' : ''}`}>{el}
         <button className="dob-b" aria-expanded={!fechados.includes(k)} aria-label={fechados.includes(k) ? 'Abrir cartão' : 'Recolher cartão'} onClick={() => setSettings({ inicioFechados: fechados.includes(k) ? fechados.filter(x => x !== k) : [...fechados, k] })}>›</button></div>

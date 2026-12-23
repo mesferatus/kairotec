@@ -101,12 +101,15 @@ jobs:
           grep -n -A12 "signingConfigs" $G
       - name: Gerar APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        # APK para instalar direto + AAB (o formato que a Play Store pede), ambos assinados
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Conferir assinatura
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK" | grep -i "SHA-256"
           cp "$APK" Kairotec.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab Kairotec.aab
+          ls -la Kairotec.apk Kairotec.aab
       - name: Publicar no Release "android"
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
@@ -118,4 +121,7 @@ jobs:
             📱 **Kairotec para Android** — baixe o `Kairotec.apk` e abra no celular.
             O conteúdo do app se atualiza sozinho; o APK só precisa ser reinstalado raramente.
             Se o Android avisar "app de fonte desconhecida", permita a instalação para o navegador/Arquivos.
-          files: Kairotec.apk
+            O `Kairotec.aab` é o pacote para enviar à Play Store (não instala direto no celular).
+          files: |
+            Kairotec.apk
+            Kairotec.aab

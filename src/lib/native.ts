@@ -20,6 +20,9 @@ export function onBackButton(back: () => boolean) {
 export async function apkUpdateAvailable(): Promise<boolean> {
   if (!isNative()) return false
   try {
+    // instalado pela Play Store: quem atualiza é a loja, não o aviso do APK
+    const { Preferences } = await import('@capacitor/preferences')
+    if ((await Preferences.get({ key: 'loja' })).value === '1') return false
     const k = 'kairotec:apk-check', last = +(localStorage.getItem(k) ?? 0)
     if (Date.now() - last < 6 * 36e5) return false
     localStorage.setItem(k, String(Date.now()))
@@ -37,7 +40,12 @@ export async function apkUpdateAvailable(): Promise<boolean> {
 
 /** Tela pedida por um atalho do ícone (assistente | nova | agenda). Lido uma vez. */
 export async function takeShortcut(): Promise<string | null> {
-  if (!isNative()) return null
+  // app instalado pelo navegador (atalhos do ícone do PWA): ?atalho=nova
+  if (!isNative()) {
+    const q = new URLSearchParams(location.search), a = q.get('atalho')
+    if (a) { q.delete('atalho'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash) }
+    return a
+  }
   try {
     const { Preferences } = await import('@capacitor/preferences')
     const { value } = await Preferences.get({ key: 'atalho' })
