@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import '@blocknote/mantine/style.css'
-import { BlockNoteSchema, combineByGroup, filterSuggestionItems } from '@blocknote/core'
+import { BlockNoteSchema, combineByGroup, createCodeBlockSpec, filterSuggestionItems } from '@blocknote/core'
+import { codeBlockOptions } from '@blocknote/code-block'
 import * as locales from '@blocknote/core/locales'
 import { type DefaultReactSuggestionItem, createReactBlockSpec, getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/mantine'
@@ -34,6 +35,10 @@ const DatabaseBlock = createReactBlockSpec(
 )
 
 const base = BlockNoteSchema.create()
+// bloco de código com cores (SQL, Python, fórmulas…): as linguagens só baixam quando usadas
+const LINGUAS = ['text', 'sql', 'python', 'javascript', 'typescript', 'json', 'csharp', 'shellscript', 'html', 'css', 'xml', 'yaml', 'markdown', 'r']
+const codeBlock = createCodeBlockSpec({ ...codeBlockOptions, defaultLanguage: 'text',
+  supportedLanguages: Object.fromEntries(Object.entries(codeBlockOptions.supportedLanguages).filter(([k]) => LINGUAS.includes(k)).map(([k, v]) => [k, k === 'text' ? { ...v, name: 'Texto' } : v])) })
 // Adesivos fofos (como num caderno de papel) — clique para trocar, arraste pela alça como qualquer bloco
 const STICKERS = ['kai', '🌸', '⭐', '💖', '🍓', '☕', '🎀', '🌙', '✨', '🐱', '🍀', '🔥', '✅', '📌', '🧠', '🎉']
 const Sticker = createReactBlockSpec(
@@ -108,7 +113,7 @@ const AudioBlock = createReactBlockSpec(
   { render: ({ block, editor }) => <AudioRec src={block.props.src} text={block.props.text} save={p => editor.updateBlock(block, { props: p } as any)} /> },
 )
 
-const schema = withMultiColumn(BlockNoteSchema.create({ blockSpecs: { ...base.blockSpecs, callout: Callout(), pageLink: PageLink(), database: DatabaseBlock(), sticker: Sticker(), drawing: Drawing(), audioNote: AudioBlock() } }))
+const schema = withMultiColumn(BlockNoteSchema.create({ blockSpecs: { ...base.blockSpecs, codeBlock, callout: Callout(), pageLink: PageLink(), database: DatabaseBlock(), sticker: Sticker(), drawing: Drawing(), audioNote: AudioBlock() } }))
 
 const dark = () => getComputedStyle(document.documentElement).colorScheme.includes('dark')
 const readFile = (f: File) => new Promise<string>((ok, bad) => {

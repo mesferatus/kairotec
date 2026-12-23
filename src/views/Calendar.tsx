@@ -1,21 +1,26 @@
 import { useState } from 'react'
-import { Seg, useIsMobile } from '../components/ui'
+import { Seg, useIsMobile, Page, Empty } from '../components/ui'
+import { useEditors } from '../components/editors'
+import { eventsOn } from '../lib/recur'
+import { linkReuniao } from '../lib/outlook'
+import type { ReactNode } from 'react'
 import { useStore } from '../lib/store'
-import { today } from '../lib/date'
+import { today, addDays, iso, WD, MONTHS } from '../lib/date'
 import Planner from './Planner'
 import Agenda from './Agenda'
 import Ano from './Ano'
 
-type Mode = 'mes' | 'semana' | 'ano'
+type Mode = 'mes' | 'semana' | 'lista' | 'ano'
 const read = (): Mode => { try { return (localStorage.getItem('kairotec:cal') as Mode) || 'mes' } catch { return 'mes' } }
 
 /** Calendário único: visão de mês (planner estilo planilha) ou semana (horários, estilo Outlook). */
 export default function Calendar() {
   const [mode, setMode] = useState<Mode>(read)
   const set = (m: Mode) => { setMode(m); try { localStorage.setItem('kairotec:cal', m) } catch { /* ignore */ } }
-  const sw = <Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'ano', l: 'Ano' }]} />
+  const sw = <Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
   const [inicio, setInicio] = useState<{ y: number; m: number }>()
   const mobile = useIsMobile()
+  if (mode === 'lista') return <Lista switcher={sw} />
   if (mode === 'ano') return <Ano switcher={sw} abrirMes={(y, m) => { setInicio({ y, m }); set('mes') }} />
   return <>{mode === 'mes' ? <Planner switcher={sw} inicio={inicio} /> : <Agenda switcher={sw} />}{!mobile && <Bandeja />}</>
 }
@@ -40,4 +45,28 @@ function Bandeja() {
         <span className="dot" style={{ background: data.projects.find(p => p.id === x.projectId)?.color ?? 'var(--accent)' }} />{x.title}</div>)}</div>)}
       {!abertas.length && <small className="muted">Nenhuma tarefa aberta 🎉</small>}</div>
   </aside>
+}
+
+/** Agenda em lista corrida: os próximos 30 dias, só os dias que têm alguma coisa. */
+function Lista({ switcher }: { switcher: ReactNode }) {
+  const { data } = useStore(); const { editEvent, editTask } = useEditors()
+  const t = today()
+  const dias = Array.from({ length: 30 }, (_, i) => addDays(new Date(), i)).map(d => {
+    const ds = iso(d)
+    return { d, ds, evs: eventsOn(data.events, ds).sort((a, b) => a.start.localeCompare(b.start)), tks: data.tasks.filter(x => x.due === ds && x.status !== 'done') }
+  }).filter(x => x.evs.length || x.tks.length)
+  const cor = (id?: string) => data.projects.find(p => p.id === id)?.color
+  return <Page>
+    <div className="head"><div><h1>Próximos dias</h1><p>Tudo o que vem pela frente, em ordem</p></div><div className="sp" />{switcher}</div>
+    <div className="scroll cal-lista" tabIndex={0}>
+      {!dias.length && <Empty icon="cal" text="Nada marcado nos próximos 30 dias" />}
+      {dias.map(({ d, ds, evs, tks }) => <section key={ds} className={`cl-dia ${ds === t ? 'hoje' : ''}`}>
+        <div className="cl-data"><b>{d.getDate()}</b><span>{ds === t ? 'Hoje' : WD[d.getDay()]}</span><small>{MONTHS[d.getMonth()].slice(0, 3)}</small></div>
+        <div className="cl-itens">
+          {evs.map(e => <button key={e.id + ds} className="cl-it" style={{ borderColor: cor(e.projectId) ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.ateDia ? 'vários dias' : `${e.start}–${e.end}`}</span><b>{e.title}</b>{linkReuniao(e) && <small>🎥</small>}{e.location && <small className="muted">{e.location}</small>}</button>)}
+          {tks.map(x => <button key={x.id} className="cl-it tarefa" style={{ borderColor: cor(x.projectId) ?? 'var(--muted)' }} onClick={() => editTask(x)}><span className="mono">◆ prazo</span><b>{x.title}</b></button>)}
+        </div>
+      </section>)}
+    </div>
+  </Page>
 }

@@ -182,6 +182,8 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
       <div className="field"><label>Início</label><input type="time" className="input" value={f.start ?? ''} onChange={x => s({ start: x.target.value })} /></div>
       <div className="field"><label>Fim</label><input type="time" className="input" value={f.end ?? ''} onChange={x => s({ end: x.target.value })} /></div>
     </div>
+    {!f.repeat && <label className="row" style={{ gap: 6, fontSize: 13, color: 'var(--muted)', marginTop: -4 }}><input type="checkbox" checked={!!f.ateDia} onChange={x => s({ ateDia: x.target.checked ? (f.date ?? undefined) : undefined })} /> Vários dias
+      {f.ateDia !== undefined && <>até <input type="date" className="input" aria-label="Último dia" style={{ height: 34, width: 150 }} min={f.date} value={f.ateDia ?? ''} onChange={x => s({ ateDia: x.target.value || undefined })} /></>}</label>}
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 10 }}>
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
       <div className="field"><label>Local / link</label><input className="input" value={f.location ?? ''} onChange={x => s({ location: x.target.value })} />{linkReuniao(f) && <a className="ev-entrar" href={linkReuniao(f)} target="_blank" rel="noreferrer">🎥 Entrar no {nomeReuniao(linkReuniao(f)!)}</a>}</div>
