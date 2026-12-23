@@ -45,3 +45,10 @@ export function aplicarTema(el: HTMLElement, tema: string, t?: TemaProprio) {
   if (tema === 'meu') { const v = temaVars(t ?? TEMA_PADRAO); for (const k of KEYS) el.style.setProperty(k, v[k]) }
   else for (const k of KEYS) el.style.removeProperty(k)
 }
+
+/** Tema por link: ?tema=fundo-texto-destaque (cores sem #). */
+export const temaParaLink = (t: TemaProprio, base: string) => `${base}${base.includes('?') ? '&' : '?'}tema=${[t.fundo, t.texto, t.destaque].map(c => c.replace('#', '')).join('-')}`
+export function temaDoLink(url: string): TemaProprio | null {
+  const m = url.match(/[?&]tema=([0-9a-f]{6})-([0-9a-f]{6})-([0-9a-f]{6})\b/i)
+  return m ? { fundo: '#' + m[1], texto: '#' + m[2], destaque: '#' + m[3] } : null
+}

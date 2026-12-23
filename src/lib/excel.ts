@@ -169,3 +169,39 @@ export async function applyExcelEdits(d: Data, bytes: Uint8Array): Promise<{ dat
   })
   return { data: changed ? { ...d, tasks, updatedAt: new Date().toISOString() } : d, changed }
 }
+
+/** Relatório do mês em Excel: entregas e foco por dia e por projeto, com barras coloridas no lugar de gráficos. */
+export async function relatorioMesExcel(d: Data, ref = new Date()): Promise<Blob> {
+  const wb = new (await excel()).Workbook(); wb.creator = 'Kairotec'; wb.created = new Date()
+  const ano = ref.getFullYear(), mes = ref.getMonth(), chave = `${ano}-${String(mes + 1).padStart(2, '0')}`
+  const dias: string[] = []; for (let k = 1; k <= 31; k++) { const dt = new Date(ano, mes, k, 12); if (dt.getMonth() !== mes) break; dias.push(iso(dt)) }
+  const focoDia = (dia: string, ts = d.tasks) => ts.reduce((s, t) => s + (t.timeLog ?? []).filter(l => l.start.slice(0, 10) === dia).reduce((x, l) => x + (Date.parse(l.end) - Date.parse(l.start)) / 36e5, 0), 0)
+  const barra = (ws: ExcelJS.Worksheet, ref: string, cor: string) => ws.addConditionalFormatting({ ref, rules: [{ type: 'dataBar', priority: 1, cfvo: [{ type: 'min' }, { type: 'max' }], color: { argb: cor }, gradient: false } as unknown as ExcelJS.ConditionalFormattingRule] })
+
+  const ws = wb.addWorksheet('Dia a dia', { properties: { tabColor: { argb: ACCENT } } }); bg(ws)
+  ws.columns = [{ width: 16 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 14 }]
+  title(ws, `Relatório de ${MONTHS[mes]} ${ano}`, 'Entregas e horas de foco por dia', 5)
+  header(ws.addRow(['Dia', 'Semana', 'Entregas', 'No prazo', 'Foco (h)']))
+  for (const dia of dias) {
+    const f = d.tasks.filter(t => t.status === 'done' && t.doneAt?.slice(0, 10) === dia)
+    const r = ws.addRow([parse(dia), WD[parse(dia).getDay()], f.length, f.filter(t => t.due && dia <= t.due).length, Math.round(focoDia(dia) * 10) / 10])
+    r.getCell(1).numFmt = 'dd/mm/yyyy'; r.eachCell(c => { c.border = border(); c.font = { name: FONT, size: 10 } })
+  }
+  const fim = 3 + dias.length
+  barra(ws, `C4:C${fim}`, ACCENT); barra(ws, `E4:E${fim}`, 'FF2FA37A')
+  const tot = ws.addRow(['Total', '', { formula: `SUM(C4:C${fim})` }, { formula: `SUM(D4:D${fim})` }, { formula: `SUM(E4:E${fim})` }]); tot.font = { name: FONT, bold: true }
+
+  const wp = wb.addWorksheet('Por projeto'); bg(wp)
+  wp.columns = [{ width: 28 }, { width: 12 }, { width: 14 }, { width: 14 }]
+  title(wp, `Projetos em ${MONTHS[mes]}`, 'O que andou em cada projeto', 4)
+  header(wp.addRow(['Projeto', 'Entregas', 'No prazo %', 'Foco (h)']))
+  for (const p of [...d.projects, { id: '', name: 'Sem projeto', color: '#999' }]) {
+    const ts = d.tasks.filter(t => (t.projectId ?? '') === p.id), f = ts.filter(t => t.status === 'done' && t.doneAt?.startsWith(chave)), cp = f.filter(t => t.due)
+    const h = dias.reduce((s, dia) => s + focoDia(dia, ts), 0); if (!f.length && h < .1) continue
+    const r = wp.addRow([p.name, f.length, cp.length ? Math.round(cp.filter(t => t.doneAt!.slice(0, 10) <= t.due!).length / cp.length * 100) : '', Math.round(h * 10) / 10])
+    r.eachCell(c => { c.border = border(); c.font = { name: FONT, size: 10 } }); r.getCell(1).font = { name: FONT, size: 10, bold: true, color: { argb: hex(p.color) } }
+  }
+  if (wp.rowCount > 3) { barra(wp, `B4:B${wp.rowCount}`, ACCENT); barra(wp, `D4:D${wp.rowCount}`, 'FF2FA37A') }
+  const buf = await wb.xlsx.writeBuffer()
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+}

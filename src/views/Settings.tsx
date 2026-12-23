@@ -5,7 +5,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { listBackups, makeBackup, type Backup } from '../lib/backup'
 import { clearData } from '../lib/persist'
-import { TEMA_PADRAO, mix, contraste } from '../lib/tema'
+import { TEMA_PADRAO, mix, contraste, temaParaLink } from '../lib/tema'
+import { WEB_URL } from '../lib/sharelist'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, useAcoes, useSyncState } from '../lib/store'
 import { Page, Btn, Icon, Seg, useIsMobile } from '../components/ui'
@@ -185,6 +186,7 @@ export default function Settings() {
                 <input type="color" value={meu[k]} onChange={e => setSettings({ temaProprio: { ...meu, [k]: e.target.value } })} aria-label={`Cor de ${l.toLowerCase()}`} style={{ width: 36, height: 30, border: 0, background: 'none', padding: 0 }} /> {l}</label>)}
               <Btn variant="sm ghost" onClick={() => setSettings({ temaProprio: { fundo: meu.texto, texto: meu.fundo, destaque: meu.destaque } })}>⇄ Claro/escuro</Btn>
               <Btn variant="sm ghost" onClick={() => setSettings({ temaProprio: TEMA_PADRAO })}>Restaurar</Btn>
+              <Btn variant="sm ghost" onClick={async () => { const url = temaParaLink(meu, WEB_URL); try { if (navigator.share) await navigator.share({ title: 'Meu tema do Kairotec', url }); else { await navigator.clipboard.writeText(url); toast('🔗 Link do tema copiado: quem abrir pode usar o mesmo tema') } } catch { /* cancelou */ } }}>🔗 Compartilhar</Btn>
             </div>
             {contraste(meu.fundo, meu.texto) < 4.5 && <small style={{ color: 'var(--warn)', display: 'block', marginTop: 6 }}>⚠ Pouco contraste entre fundo e texto ({contraste(meu.fundo, meu.texto).toFixed(1)}:1). O ideal é 4,5:1 ou mais.</small>}
           </div>}
@@ -212,6 +214,10 @@ export default function Settings() {
           <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={s.vibrar !== false} onChange={e => setSettings({ vibrar: e.target.checked ? undefined : false })} /> 📳 Vibrar de leve ao concluir e arrastar (celular)</label>
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fundoTema} onChange={e => setSettings({ fundoTema: e.target.checked || undefined })} /> 🌠 Fundo animado do tema (estrelas, folhas, bolhas ou neve, conforme o tema)</label>
           <FontePorTela />
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.iconesAlegres} onChange={e => setSettings({ iconesAlegres: e.target.checked || undefined })} /> 🏡 Ícones coloridos no menu (no estilo da Kai)</label>
+          <div className="row" style={{ gap: 6, marginTop: 10, fontSize: 13 }}>Cantos: {([[undefined, '◖ Arredondados'], ['retos', '▮ Retos']] as const).map(([k, l]) => <button key={l} className={`chip ${s.cantos === k ? 'on' : ''}`} onClick={() => setSettings({ cantos: k })}>{l}</button>)}</div>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> ☂️ Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> 💛 Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> 🐢 Menos animação (deixa mais leve em PC fraco)</label>
           {!mobile && <div className="row wrap" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}><span className="muted" style={{ fontSize: 13 }}>Abrir tarefa</span>
             <Seg value={s.tarefaJanela ? 'janela' : 'lado'} onChange={v => setSettings({ tarefaJanela: v === 'janela' || undefined })} options={[{ v: 'lado', l: 'Painel do lado' }, { v: 'janela', l: 'Janela no meio' }]} /></div>}
@@ -294,6 +300,7 @@ export default function Settings() {
         <div className="list-row"><span style={{ fontSize: 18 }}>⌨️</span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J conversa com a Kai por cima de qualquer tela · Ctrl+Alt+M janela flutuante."}</div></div>
           <Btn variant="sm" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Ver</Btn></div>
           <Lugares />
+          <FimExpediente />
         </Sec>
         <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">
           <Backups />
@@ -422,6 +429,19 @@ function FontePorTela() {
   return <details className="fonte-tela"><summary>🔠 Tamanho da letra por tela</summary>
     {TELAS.map(([id, nome]) => <label key={id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ width: 90 }}>{nome}</span>
       <input type="range" min={90} max={130} step={5} value={f[id] ?? 100} onChange={e => mudar(id, Number(e.target.value))} aria-label={`Tamanho da letra em ${nome}`} style={{ flex: 1 }} /><span className="mono" style={{ width: 44 }}>{f[id] ?? 100}%</span></label>)}
+  </details>
+}
+
+/** Fim de expediente: depois do horário, as tarefas dos projetos escolhidos somem do Início e das Entregas. */
+function FimExpediente() {
+  const { data, setSettings } = useStore()
+  const c = data.settings.fimExpediente ?? { hora: '18:00', projetos: [] }
+  const mudar = (p: Partial<typeof c>) => { const n = { ...c, ...p }; setSettings({ fimExpediente: n.projetos.length ? n : undefined }) }
+  return <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b>🌙 Fim de expediente</b> <span className="muted" style={{ fontSize: 12 }}>{c.projetos.length ? `a partir das ${c.hora} · ${c.projetos.length} projeto(s)` : 'desligado'}</span></summary>
+    <div className="muted" style={{ fontSize: 12, margin: '6px 0' }}>Depois do horário (e no fim de semana) as tarefas destes projetos de trabalho somem do Início e das Entregas. Dá para mostrar de novo com um toque.</div>
+    <div className="row wrap" style={{ gap: 6 }}>{data.projects.filter(p => !p.arquivado).map(p => <button key={p.id} className={`chip ${c.projetos.includes(p.id) ? 'on' : ''}`} onClick={() => mudar({ projetos: c.projetos.includes(p.id) ? c.projetos.filter(x => x !== p.id) : [...c.projetos, p.id] })}>{p.name}</button>)}</div>
+    <div className="row" style={{ gap: 8, marginTop: 8, fontSize: 13 }}>Esconder a partir das <input className="input" type="time" value={c.hora} onChange={e => mudar({ hora: e.target.value || '18:00' })} style={{ width: 110 }} aria-label="Horário do fim do expediente" />
+      <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={c.fds !== false} onChange={e => mudar({ fds: e.target.checked ? undefined : false })} /> e no fim de semana</label></div>
   </details>
 }
 

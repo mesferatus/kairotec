@@ -6,6 +6,16 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23d', data: '23/12/2026', itens: [
+    '💛 Diário da Kai: todo mês ela escreve sobre seus dias numa página da pasta Diário (dá para desligar em Ajustes).',
+    '☂️ A Kai reage ao clima: guarda-chuva quando vai chover, óculos no calor, cachecol no frio.',
+    '✂️ “Quebrar em passos” nas tarefas grandes, aviso de dia cheio e perguntas rápidas com botão.',
+    '🎤 Fale em sequência: “cria tarefa X, prazo sexta, projeto Y, prioridade alta”.',
+    '📊 Insights: escolha os gráficos, foco por hora, Excel do mês e “Meu ano” em números.',
+    '🌙 Fim de expediente, 🧘 respiração de 1 minuto, ✍️ escrever à mão, modelos 5W2H/A3/Ishikawa.',
+    '🛍️ Loja com fundos novos (chuva, vagalumes, confete) e um item novo por mês; conquistas novas.',
+    '🎨 Compartilhe seu tema por link, escolha a voz da Kai, cantos retos e ícones coloridos.',
+  ] },
   { id: '2026-12-23c', data: '23/12/2026', itens: [
     '🔁 Repetições novas: a cada N semanas, todo 5º dia útil, todo ano, e “só este dia não” num evento que se repete.',
     '📋 Modelos de tarefa com checklist, sugestão de estimativa pelas parecidas, campo “Esperando por” com lembrete para cobrar.',

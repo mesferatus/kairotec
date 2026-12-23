@@ -48,6 +48,10 @@ export function achievements(d: Data): Achievement[] {
     a('f10', 'Mente focada', '10 horas no cronômetro de foco', 'chef', '⏱️', Math.floor(d.tasks.reduce((s, t) => s + (t.timeLog ?? []).reduce((x, l) => x + (Date.parse(l.end) - Date.parse(l.start)) / 36e5, 0), 0)), 10),
     a('b20', 'Analista', 'Lançar 20 valores nos indicadores', 'boina', '📈', (d.kpis ?? []).reduce((s, k) => s + k.pontos.length, 0), 20),
     a('t200', 'Lenda', 'Concluir 200 tarefas', 'mago', '🧙', doneN, 200),
+    a('h30', 'Hábito de ferro', 'Manter um hábito por 30 dias', 'coroa', '🏅', hab, 30),
+    a('p100', 'Sempre no prazo', 'Concluir 100 tarefas no prazo', 'gravata', '🎯', d.tasks.filter(t => t.status === 'done' && t.due && t.doneAt && t.doneAt <= t.due).length, 100),
+    a('f50', 'Monge do foco', '50 horas no cronômetro de foco', 'astronauta', '🧘', Math.floor(d.tasks.reduce((s, t) => s + (t.timeLog ?? []).reduce((x, l) => x + (Date.parse(l.end) - Date.parse(l.start)) / 36e5, 0), 0)), 50),
+    a('n100', 'Biblioteca', 'Ter 100 páginas no caderno', 'mago', '🏛️', notas, 100),
     a('u30', 'Melhores amigas', 'Usar o app 30 dias seguidos', 'coroa', '💛', Math.max(usoSeq, bestStreak(uso)), 30),
   ]
 }

@@ -2493,6 +2493,8 @@ html.densa .titem { min-height: 26px; }
 @keyframes kai-pet { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-6px, -8px) rotate(-8deg); } 50% { transform: translate(-12px, 0) rotate(4deg); } 75% { transform: translate(-4px, -4px) rotate(-3deg); } }
 .kai-float.aura-brilho .kai-buddy, .kai-float.aura-brilho > button:last-of-type { filter: drop-shadow(0 0 8px rgba(255, 211, 107, .85)); }
 .kai-float.aura-arco .kai-buddy, .kai-float.aura-arco > button:last-of-type { animation: kai-arco 4s linear infinite; }
+.kai-float.aura-flores .kai-buddy, .kai-float.aura-flores > button:last-of-type { filter: drop-shadow(0 0 6px rgba(255, 214, 102, .8)) drop-shadow(0 0 2px rgba(255, 140, 180, .9)); }
+.kai-float.aura-lua .kai-buddy, .kai-float.aura-lua > button:last-of-type { filter: drop-shadow(0 0 10px rgba(170, 190, 255, .85)); }
 @keyframes kai-arco { 0% { filter: drop-shadow(0 0 7px #ff6a9a); } 33% { filter: drop-shadow(0 0 7px #ffd36b); } 66% { filter: drop-shadow(0 0 7px #5fd8ff); } 100% { filter: drop-shadow(0 0 7px #ff6a9a); } }
 @media (prefers-reduced-motion: reduce) { .kai-pet, .kai-float.aura-arco .kai-buddy { animation: none; } }
 .ms-espera { margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; }
@@ -2518,6 +2520,14 @@ html.densa .titem { min-height: 26px; }
 @keyframes fa-vento { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(60px, 55vh) rotate(160deg); } 100% { transform: translate(-20px, 115vh) rotate(320deg); } }
 @keyframes fa-sobe { to { transform: translate(-20px, -115vh); } }
 @keyframes fa-pisca { 0%, 100% { opacity: .1; transform: scale(.7); } 50% { opacity: .6; transform: scale(1.2); } }
+/* chuva fininha, vagalumes que flutuam e confete colorido */
+.fa-chuva span { animation-name: fa-chuva; opacity: .3; color: var(--muted); }
+.fa-vagalumes span { top: auto; animation-name: fa-vaga; color: #ffe26b; text-shadow: 0 0 8px #ffd23f, 0 0 16px #ffd23f; opacity: .7; }
+.fa-vagalumes span:nth-child(odd) { top: 30%; } .fa-vagalumes span:nth-child(3n) { top: 60%; } .fa-vagalumes span:nth-child(4n) { top: 85%; }
+.fa-confete span { opacity: .55; animation-name: fa-vento; }
+.fa-confete span:nth-child(3n) { color: #ff6b9a; } .fa-confete span:nth-child(3n+1) { color: #5cc8ff; } .fa-confete span:nth-child(3n+2) { color: #ffd23f; }
+@keyframes fa-chuva { to { transform: translate(-40px, 115vh); } }
+@keyframes fa-vaga { 0%, 100% { transform: translate(0, 0); opacity: .15; } 30% { opacity: .85; } 50% { transform: translate(40px, -30px); } 75% { transform: translate(-25px, 20px); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .fundo-anim { display: none; } }
 .kai-lembra { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; }
 .kai-lembra > span { flex: 1; min-width: 0; }
@@ -2852,3 +2862,16 @@ html.com-abas .main > div { height: calc(100% - 34px) !important; }
 .cmt-quem { color: var(--accent); font-weight: 700; }
 .cmt-resp-b { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; font: inherit; font-size: inherit; text-decoration: underline; }
 .cmt-resp-i { margin-top: 6px; height: 32px; }
+
+/* cantos retos (Ajustes → Aparência) */
+html.cantos-retos *:not(.kai-buddy):not(.kai-buddy *):not(svg *):not(.dot):not(.av):not(input[type=radio]):not(input[type=checkbox]):not([class*="kai"]) { border-radius: 3px !important; }
+.respirar { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; align-content: center; gap: 28px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); cursor: pointer; }
+.resp-bola { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--accent) 55%, #fff), var(--accent)); box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 45%, transparent); }
+.resp-t { font-size: 22px; font-weight: 700; }
+
+.kai-clima { position: absolute; top: -10px; left: -6px; font-size: 20px; z-index: 2; pointer-events: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); animation: kai-clima 3s ease-in-out infinite; }
+@keyframes kai-clima { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .kai-clima { animation: none; } }
+.cita-esc.mao { width: min(720px, 96vw); }
+.mao-cv { width: 100%; height: min(320px, 45vh); border-radius: 12px; border: 1px solid var(--line); background: #fff; cursor: crosshair; }
+.ico-emoji { font-size: 17px; line-height: 1; display: inline-block; width: 18px; text-align: center; }

@@ -32,6 +32,13 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
     const m = s.match(re); if (m) { fn(m); s = s.replace(m[0], ' ') }
   }
 
+  // jeito falado: "cria (uma) tarefa X, prazo sexta, projeto Y, prioridade alta"
+  s = s.replace(/^\s*(?:kai,?\s+)?(?:cria|criar|crie|adiciona|anota|coloca)\s+(?:uma?\s+)?(tarefa|nota|evento|reuni[aã]o)\s+/i, (_, k: string) => ` ${/nota/i.test(k) ? 'nota' : /tarefa/i.test(k) ? 'tarefa' : 'evento'}: `)
+  s = s.replace(/,?\s+(?:no |do |para o |pro )?projeto\s+([\p{L}\w-]+)/giu, ' #$1')
+  s = s.replace(/,?\s+(?:com )?(?:prazo|vence|vencimento|para)\s+(?:at[eé]\s+|para\s+|pra\s+)?(?=(hoje|amanh|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|dia\s|\d))/giu, ' ')
+  s = s.replace(/,?\s+prioridade\s+(alta|urgente)/giu, ' !alta').replace(/,?\s+prioridade\s+(baixa)/giu, ' !baixa').replace(/,?\s+prioridade\s+(m[eé]dia|normal)/giu, ' ')
+  s = s.replace(/(\s*,)+\s*$/, ' ')
+
   // tipo explícito
   take(/^\s*(nota|note)\s*:\s*/i, () => { out.kind = 'note' })
   take(/^\s*(evento|reuniao|reunião)\s*:\s*/i, () => { out.kind = 'event' })

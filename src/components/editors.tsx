@@ -10,12 +10,12 @@ import { useStore, useAcoes, uid } from '../lib/store'
 import type { Task, CalEvent } from '../lib/types'
 import { STATUS_LABEL, PRIORITY_LABEL, REPEAT_LABEL, type Repeat } from '../lib/types'
 import { Btn, Icon, Modal, useIsMobile } from './ui'
-import { today, parse, fmt } from '../lib/date'
+import { today, parse, fmt, iso, addDays } from '../lib/date'
 import { perguntar } from './Dialogo'
 import { TIPOS_EVENTO, tipoDoEvento } from '../lib/eventoTipo'
 import { QuickAdd } from './QuickAdd'
 import { Anexos, arrumarAnexos } from './Anexos'
-import { cabeMaisUma, estimativaParecidas, LIMITE_DIA, type CampoTarefa } from '../lib/tarefasExtra'
+import { cabeMaisUma, cargaDoDia, estimativaParecidas, LIMITE_DIA, passosSugeridos, type CampoTarefa } from '../lib/tarefasExtra'
 import type { Kind } from '../lib/parse'
 
 type Ed = { editTask: (t?: Partial<Task>) => void; editEvent: (e?: Partial<CalEvent>) => void; quick: (p?: { kind?: Kind; date?: string }) => void }
@@ -73,7 +73,13 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
     // "esperando por" com data de cobrar: a Kai lembra nesse dia às 9h
     const c = f.esperando?.cobrar
     if (c && c !== t?.esperando?.cobrar) { const d = live.current; replaceAll({ ...d, lembretes: [...(d.lembretes ?? []), { id: uid(), texto: `Cobrar ${f.esperando!.quem} sobre “${f.title.trim()}”`, at: new Date(c + 'T09:00').toISOString() }] }); void r }
-    toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada'); close() }
+    // a Kai avisa quando o dia já está cheio e oferece jogar para o dia seguinte
+    const carga = f.due && f.status !== 'done' && f.due !== t?.due ? cargaDoDia(data.tasks, f.due, r.id) : undefined
+    if (carga && (carga.n >= 8 || carga.horas + (f.estimate ?? 0) / 60 > 8)) {
+      const amanha = iso(addDays(parse(f.due!), 1))
+      toast(`😮 Esse dia já tem ${carga.n} tarefas${carga.horas ? ` (~${Math.round(carga.horas)}h)` : ''}. Quer passar esta para ${fmt(amanha)}?`, { label: 'Sim, passar', run: () => upsertTask({ id: r.id, due: amanha }) })
+    } else toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada')
+    close() }
   const live = useRef(data); live.current = data
   const modelos = data.settings.modelosTarefa ?? []
   const usarModelo = (id: string) => { const m = modelos.find(x => x.id === id); if (!m) return
@@ -143,6 +149,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       {!!f.dependeDe?.length && <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>{f.dependeDe.map(id => { const x = data.tasks.find(t => t.id === id); return x && <span key={id} className="chip">{x.status === 'done' ? '✓' : '⏳'} {x.title} <button type="button" className="btn ghost icon sm" onClick={() => s({ dependeDe: f.dependeDe!.filter(y => y !== id) })}>✕</button></span> })}</div>}
     </div>
     <div className="field"><label className="row" style={{ justifyContent: 'space-between' }}><span>Checklist {f.checklist?.length ? `· ${f.checklist.filter(c => c.done).length}/${f.checklist.length}` : ''}</span>
+      {!f.checklist?.length && !!f.title?.trim() && ((f.estimate ?? 0) >= 120 || f.title.trim().split(/\s+/).length >= 5) && <button type="button" className="btn ghost sm" title="A Kai sugere passos menores" onClick={() => s({ checklist: passosSugeridos(f.title!).map(text => ({ id: uid(), text, done: false })) })}>✂️ Quebrar em passos</button>}
       {!!f.checklist?.length && <span className="row" style={{ gap: 4 }}>
         <button type="button" className="btn ghost sm" onClick={async () => { const r = await shareList(f.title || 'Lista', f.checklist!); if (r === 'copied') toast('Lista copiada — cole no WhatsApp/Teams 📋') }}>📤 Texto</button>
         <button type="button" className="btn ghost sm" title="Link que se atualiza sozinho" onClick={async () => {

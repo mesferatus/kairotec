@@ -33,7 +33,7 @@ export function FocusTimer() {
     if (!t || pomo) { pausa.current = 0; return }
     const n = Math.floor(el / (50 * 60)); if (n <= pausa.current) return
     pausa.current = n
-    toast(n % 2 ? '💧 50 min de foco — bebe uma água e estica as costas' : '🧘 Mais um ciclo — que tal 5 min de pausa?')
+    toast(n % 2 ? '💧 50 min de foco — bebe uma água e estica as costas' : '🧘 Mais um ciclo — que tal 1 minuto respirando?', { label: 'Respirar', run: () => window.dispatchEvent(new Event('kairotec:respirar')) })
   }, [el, pomo, t, toast])
   const show = (s: number) => `${String(Math.floor(Math.abs(s) / 60)).padStart(2, '0')}:${String(Math.abs(s) % 60).padStart(2, '0')}`
   const pct = pomo ? Math.min(1, el / POMO) : 0

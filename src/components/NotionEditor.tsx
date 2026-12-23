@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import '@blocknote/mantine/style.css'
 import { BlockNoteSchema, combineByGroup, createCodeBlockSpec, filterSuggestionItems } from '@blocknote/core'
 import { codeBlockOptions } from '@blocknote/code-block'
 import * as locales from '@blocknote/core/locales'
 import { type DefaultReactSuggestionItem, createReactBlockSpec, getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
+const EscritaMao = lazy(() => import('./EscritaMao'))
 import { BlockNoteView } from '@blocknote/mantine'
 import { getMultiColumnSlashMenuItems, locales as colLocales, multiColumnDropCursor, withMultiColumn } from '@blocknote/xl-multi-column'
 import { KaiFace } from './Kai'
@@ -158,6 +159,7 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
   onKai?: (tool: KaiTool) => void
 }) {
   hooks.current = { onLink, renderDb, page, pageDoc }
+  const [mao, setMao] = useState(false)
   const [citar, setCitar] = useState<{ etapa: 'pagina' } | { etapa: 'bloco'; id: string } | null>(null)
   const initial = useMemo(() => (doc?.length ? doc : mdToBn(body)) as any[], []) // eslint-disable-line react-hooks/exhaustive-deps
   const editor = useCreateBlockNote({
@@ -184,6 +186,8 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
         onItemClick: () => insert({ type: 'audioNote', props: { src: '', text: '' } }) },
       ...(pageDoc && pageList ? [{ title: 'Citar bloco de outra página', subtext: 'Mostra um trecho de outra página e se atualiza sozinho', aliases: ['citar', 'citacao', 'sincronizado', 'transclusao', 'bloco'], group: 'Kairotec', icon: <span>🔗</span>,
         onItemClick: () => setCitar({ etapa: 'pagina' }) }] : []),
+      { title: 'Escrever à mão', subtext: 'Caneta do tablet ou dedo, e vira texto', aliases: ['mao', 'caneta', 'manuscrito', 'escrever', 'tablet'], group: 'Kairotec', icon: <span>✍️</span>,
+        onItemClick: () => setMao(true) },
       { title: 'Destaque', subtext: 'Caixa com ícone (callout)', aliases: ['callout', 'destaque', 'aviso'], group: 'Kairotec', icon: <span>💡</span>,
         onItemClick: () => insert({ type: 'callout', props: { icon: '💡' }, content: [] as any }) },
       ...([['resumir', 'Kai: resumir a página', 'Resumo com as frases principais', '📝', ['resumo', 'resumir', 'kai']], ['extrair', 'Kai: extrair tarefas', 'Acha tarefas e compromissos no texto', '✅', ['tarefas', 'extrair', 'kai']],
@@ -211,6 +215,7 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
       }) as (q: string) => Promise<DefaultReactSuggestionItem[]>} />
     </BlockNoteView>
     {!readOnly && <BarraCelular editor={editor} />}
+    {mao && <Suspense fallback={null}><EscritaMao fechar={() => setMao(false)} onTexto={t => { const cur = editor.getTextCursorPosition().block; editor.insertBlocks(t.split(/\n{2,}/).map(p => ({ type: 'paragraph', content: p.replace(/\n/g, ' ') } as any)), cur, 'after') }} /></Suspense>}
     {citar && pageList && pageDoc && <div className="cita-esc-bg" onClick={() => setCitar(null)}><div className="cita-esc" role="dialog" aria-label="Citar bloco" onClick={e => e.stopPropagation()}>
       <div className="slash-t">{citar.etapa === 'pagina' ? 'De qual página?' : 'Qual bloco citar?'}</div>
       <div className="cita-l">{citar.etapa === 'pagina'
