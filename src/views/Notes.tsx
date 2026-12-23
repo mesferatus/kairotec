@@ -332,6 +332,8 @@ export default function Notes() {
     </aside>
 
     <div className="neditor">
+      {note && <div className="print-capa" aria-hidden="true"><span className="pc-i">{note.icon}</span><h1>{note.title || 'Sem título'}</h1>
+        <p>{data.settings.userName ? `${data.settings.userName} · ` : ''}{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</p><small>Kairotec</small></div>}
       {!painel && <button className="npainel-abrir desk-only" onClick={togglePainel} aria-label="Mostrar o painel de páginas" title="Mostrar o painel de páginas (Ctrl+\\)">»</button>}
       <AnimatePresence>{picker === 'tpl' && <motion.div className="tpl-grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Modelos</h2><Btn variant="ghost icon" onClick={() => { setPicker(null); if (!note) setListOpen(true) }} aria-label="Fechar"><Icon n="x" /></Btn></div>

@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import type { CalEvent } from '../lib/types'
-import { Page, Btn, Icon, useIsMobile } from '../components/ui'
+import { Page, Btn, Icon, Modal, useIsMobile } from '../components/ui'
+import { horariosLivres, planoFoco } from '../lib/livre'
 import { useEditors } from '../components/editors'
-import { WD, MONTHS, addDays, iso, startOfWeek, toMin, pad, today, plusHour } from '../lib/date'
+import { WD, MONTHS, addDays, iso, startOfWeek, toMin, pad, today, plusHour, fmt, parse } from '../lib/date'
 
 /** Distribui eventos sobrepostos lado a lado (como no Outlook). */
 function lanes(evs: CalEvent[]) {
@@ -26,12 +27,18 @@ function lanes(evs: CalEvent[]) {
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i), PX = 48
+const FUSOS: [string, string][] = [['', 'Sem 2º fuso'], ['Europe/Berlin', '🇩🇪 Alemanha'], ['Europe/Lisbon', '🇵🇹 Portugal'], ['America/New_York', '🇺🇸 Nova York'], ['UTC', 'UTC'], ['Asia/Shanghai', '🇨🇳 China']]
+/** Diferença em horas entre o fuso dado e o do aparelho, agora. */
+const difFuso = (tz: string) => { const n = new Date(); const l = new Date(n.toLocaleString('en-US', { timeZone: tz })); return Math.round((l.getTime() - new Date(n.toLocaleString('en-US')).getTime()) / 36e5) }
 
 export default function Agenda({ switcher }: { switcher?: ReactNode }) {
-  const { data, upsertEvent, upsertTask, toast } = useStore(); const { editEvent, editTask, quick } = useEditors()
+  const { data, upsertEvent, upsertTask, toast, setSettings } = useStore(); const { editEvent, editTask, quick } = useEditors()
   const [anchor, setAnchor] = useState(new Date())
   const [now, setNow] = useState(new Date())
   const scroller = useRef<HTMLDivElement>(null)
+  const [livres, setLivres] = useState(false)
+  const fuso = data.settings.fusoExtra, dif = fuso ? difFuso(fuso) : 0
+  const sx = useRef<{ x: number; t: number }>()
   useEffect(() => { const i = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(i) }, [])
   useEffect(() => { scroller.current?.scrollTo({ top: 7 * PX }) }, [])
   const ws = startOfWeek(anchor, data.settings.weekStart)
@@ -79,7 +86,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     {drag && <div className="wd-ghost" style={{ left: drag.x, top: drag.y }}>{drag.title}</div>}
     <div className="head"><div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1></div>
       {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn></div></div>
-    <div className="wlist">{days.map((d, i) => {
+    <div className="wlist" onTouchStart={e => { sx.current = { x: e.touches[0].clientX, t: Date.now() } }} onTouchEnd={e => { const a = sx.current; sx.current = undefined; if (!a || drag) return; const dx = e.changedTouches[0].clientX - a.x; if (Math.abs(dx) > 70 && Date.now() - a.t < 600) setAnchor(x => addDays(x, dx < 0 ? 7 : -7)) }}>{days.map((d, i) => {
       const ds = iso(d), evs = eventsOn(data.events, ds).sort((a, b) => a.start.localeCompare(b.start)), tks = data.tasks.filter(x => x.due === ds && x.status !== 'done')
       return <motion.div key={ds} data-day={ds} className={`wday ${ds === t ? 'today' : ''} ${drag?.over === ds ? 'drop' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .03 }}>
         <div className="wd-h"><b>{d.getDate()}</b><span>{WD[d.getDay()]}</span><button className="btn ghost sm icon" onClick={() => quick({ kind: 'event', date: ds })} aria-label="Adicionar"><Icon n="plus" s={15} /></button></div>
@@ -94,6 +101,8 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     <div className="head">
       <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar · arraste para mover</p></div><div className="sp" />
       {switcher}
+      <select className="input" aria-label="Segundo fuso horário" style={{ width: 'auto' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <Btn onClick={() => setLivres(true)}>🔎 Horário livre</Btn>
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn>
       <Btn onClick={() => setAnchor(new Date())}>Hoje</Btn>
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn>
@@ -104,7 +113,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
         {days.map(d => <div key={iso(d)} className={`hcol ${iso(d) === t ? 'today' : ''}`}>{WD[d.getDay()]}<b>{d.getDate()}</b>
           <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap' }}>{data.tasks.filter(x => x.due === iso(d) && x.status !== 'done').slice(0, 3).map(x => <span key={x.id} className="chip" title={x.title} style={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>◆ {x.title}</span>)}</div>
         </div>)}
-        <div>{HOURS.map(h => <div key={h} className="tlabel">{h ? `${pad(h)}:00` : ''}</div>)}</div>
+        <div>{HOURS.map(h => <div key={h} className="tlabel">{h ? `${pad(h)}:00` : ''}{fuso && h ? <small className="tlabel2">{pad((h + dif + 24) % 24)}:00</small> : null}</div>)}</div>
         {days.map(d => {
           const ds = iso(d)
           return <div key={ds} className="slotcol" onClick={e => e.target === e.currentTarget && create(ds, e)} onDragOver={e => e.preventDefault()} onDrop={e => onDrop(ds, e)}>
@@ -132,5 +141,27 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
         })}
       </div>
     </div>
+    <Modal open={livres} onClose={() => setLivres(false)} title="🔎 Horários livres">{livres && <Livres fechar={() => setLivres(false)} />}</Modal>
   </Page>
+}
+
+/** Acha horários livres na semana e reserva blocos de foco para as tarefas que vencem logo. */
+function Livres({ fechar }: { fechar: () => void }) {
+  const { data, upsertEvent, toast } = useStore(); const { editEvent } = useEditors()
+  const [dur, setDur] = useState(60)
+  const vagas = horariosLivres(data.events, new Date(), 7, dur, 8, 18, 24)
+  const plano = planoFoco(data.tasks, data.events, new Date())
+  const porDia = vagas.reduce<Record<string, typeof vagas>>((m, v) => { (m[v.date] ??= []).push(v); return m }, {})
+  return <div className="livres">
+    <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><span className="muted" style={{ fontSize: 13 }}>Duração:</span>{[30, 60, 90, 120].map(m => <button key={m} className={`chip ${dur === m ? 'on' : ''}`} onClick={() => setDur(m)}>{m < 60 ? `${m} min` : `${m / 60}h`.replace('.5', ',5')}</button>)}</div>
+    {!vagas.length && <p className="muted">Nenhum horário livre entre 8h e 18h nos próximos 7 dias.</p>}
+    {Object.entries(porDia).map(([d, vs]) => <div key={d}><b style={{ fontSize: 13 }}>{WD[parse(d).getDay()]} {fmt(d)}</b>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>{vs.map(v => <button key={v.start} className="chip" onClick={() => { fechar(); editEvent({ date: v.date, start: v.start, end: v.end }) }}>{v.start}–{v.end}</button>)}</div></div>)}
+    <div className="livres-foco"><b>🎯 Reservar tempo de foco</b>
+      {plano.length ? <><p className="muted" style={{ fontSize: 13, margin: '4px 0 6px' }}>Encaixo um bloco antes do prazo de cada tarefa (pelo tempo estimado):</p>
+        {plano.map(p => <div key={p.task.id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ flex: 1 }}>{p.task.title}</span><span className="mono muted">{WD[parse(p.vaga.date).getDay()]} {fmt(p.vaga.date)} {p.vaga.start}–{p.vaga.end}</span></div>)}
+        <Btn variant="primary" style={{ marginTop: 8 }} onClick={() => { plano.forEach(p => upsertEvent({ title: `🎯 Foco: ${p.task.title}`, date: p.vaga.date, start: p.vaga.start, end: p.vaga.end, projectId: p.task.projectId })); toast(`🎯 ${plano.length} blocos de foco na agenda`); fechar() }}>Reservar {plano.length} blocos</Btn></>
+        : <p className="muted" style={{ fontSize: 13 }}>Nenhuma tarefa com prazo nos próximos dias (ou sem horário livre antes do prazo).</p>}
+    </div>
+  </div>
 }
