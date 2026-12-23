@@ -42,11 +42,15 @@ export default function Insights() {
   return <Page>
     <div className="head"><div><h1>Insights</h1><p>Seu BI pessoal — como você entrega, onde vai seu tempo.</p></div><div className="sp" />
       <Seg value={days} onChange={setDays} options={[{ v: '7', l: '7 dias' }, { v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
-      <button className="btn sm ghost" style={{ marginLeft: 8 }} title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button>
       <button className={`btn sm ghost ${escolher ? 'on' : ''}`} title="Escolher quais gráficos aparecem" onClick={() => setEscolher(v => !v)}>⚙︎ Gráficos</button>
+      <details className="ins-baixar"><summary className="btn sm ghost">⬇ Relatórios</summary><div className="ins-baixar-m">
+      <button className="btn sm ghost" title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button>
+
       <button className="btn sm ghost" title="Relatório do mês em Excel (com barras coloridas)" onClick={async () => { try { const { relatorioMesExcel } = await import('../lib/excel'); const b = await relatorioMesExcel(data); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-mes-${new Date().toISOString().slice(0, 7)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('📗 Excel do mês baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}>⬇ Excel</button>
+      <button className="btn sm ghost" title="Horas por tarefa, projeto e cliente (etiqueta cliente:Nome), em Excel, para apontamento" onClick={async () => { try { const { relatorioHorasExcel } = await import('../lib/excel'); const b = await relatorioHorasExcel(data, Number(days)); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-horas-${new Date().toISOString().slice(0, 10)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('⏱️ Horas baixadas em Excel') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}>⬇ Horas</button>
       <button className="btn sm ghost" title="Retrospectiva do ano: seu ano em números" onClick={() => printMd(`Meu ${new Date().getFullYear()} em números`, anoEmNumeros(data))}>🎉 Meu ano</button>
-      <button className="btn sm ghost" title="Baixar o painel como apresentação PowerPoint" onClick={async () => { toast('Montando a apresentação…'); try { await exportarPptx(data, Number(days)); toast('📊 PowerPoint baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}>⬇ PowerPoint</button></div>
+      <button className="btn sm ghost" title="Baixar o painel como apresentação PowerPoint" onClick={async () => { toast('Montando a apresentação…'); try { await exportarPptx(data, Number(days)); toast('📊 PowerPoint baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}>⬇ PowerPoint</button>
+      </div></details></div>
     {escolher && <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>{CARTOES.map(([k, l]) => <button key={k} className={`chip ${ve(k) ? 'on' : ''}`} onClick={() => setSettings({ insightsOcultos: ve(k) ? [...ocultos, k] : ocultos.filter(x => x !== k) })}>{ve(k) ? '✓ ' : ''}{l}</button>)}</div>}
     <div className="ins">
       {ve('kpis') && <div className="kpis ins-k" tabIndex={0} aria-label="Indicadores">

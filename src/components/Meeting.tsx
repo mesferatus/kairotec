@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { Btn, Icon, spring } from './ui'
 import { KaiFace } from './Kai'
 import { extractActions } from '../lib/kaidoc'
-import { applyActions, describe, type Action } from '../lib/ai'
+import { applyActions, describe, donoDaTarefa, type Action } from '../lib/ai'
 import { fmt, iso } from '../lib/date'
 import { play } from '../lib/sound'
 import { listen, voiceError, voiceSupported } from '../lib/voice'
@@ -32,7 +32,8 @@ export function Meeting() {
       ...(pauta.trim() ? ['## Pauta', ...pauta.split('\n').filter(Boolean).map(l => `- ${l.replace(/^[-•*]\s*/, '')}`), ''] : []),
       '## Anotações', notes.trim() || '—'].join('\n')
     const n = upsertNote({ title: `${name} · ${fmt(iso(new Date()))}`, icon: '🗣️', folder: 'Reuniões', body, tags: ['reuniao'] })
-    const acts = extractActions(data, notes)
+    // cada tarefa já sai com quem ficou responsável
+    const acts = extractActions(data, notes).map(a => a.tipo === 'criar_tarefa' ? { ...a, ...donoDaTarefa(a.titulo) } : a)
     play('chime')
     if (!acts.length) { toast('Reunião salva em Notas 🗣️'); setOpen(false); return }
     setDone({ acts, on: Object.fromEntries(acts.map((_, i) => [i, true])), noteId: n.id })

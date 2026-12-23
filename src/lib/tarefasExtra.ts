@@ -100,3 +100,16 @@ export function foraDoExpediente(cfg: FimExpediente | undefined, now = new Date(
   return hm >= cfg.hora || hm < '06:00' || (cfg.fds !== false && (now.getDay() === 0 || now.getDay() === 6))
 }
 export const escondeNoDescanso = (t: Task, cfg: FimExpediente | undefined, now = new Date()) => !!t.projectId && !!cfg?.projetos.includes(t.projectId) && foraDoExpediente(cfg, now)
+
+/** Áreas da vida (projetos): filtro e cor em todo o app. */
+export const AREAS_VIDA = ['Trabalho', 'Pessoal', 'Saúde', 'Estudos'] as const
+export const COR_AREA: Record<string, string> = { Trabalho: '#4f7fe8', Pessoal: '#e8749a', 'Saúde': '#2fa37a', Estudos: '#f0a43a' }
+
+/** Caixa de entrada: tarefa aberta sem projeto e sem prazo (o que entrou sem destino: ditado, compartilhado, rápido). */
+export const naEntrada = (t: Task) => t.status !== 'done' && !t.projectId && !t.due && !t.paiId
+/** Semana no formato AAAA-Sss (para "as 3 da semana"). */
+export function semanaAtual(now = new Date()) {
+  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())), dia = d.getUTCDay() || 7
+  d.setUTCDate(d.getUTCDate() + 4 - dia); const ano = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+  return `${d.getUTCFullYear()}-S${String(Math.ceil(((+d - +ano) / 864e5 + 1) / 7)).padStart(2, '0')}`
+}

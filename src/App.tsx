@@ -32,6 +32,11 @@ import { requestNote } from './lib/nav'
 import { LequeCriar } from './components/LequeCriar'
 import { Abas } from './components/Abas'
 import Respirar from './components/Respirar'
+import RevisaoGuiada from './components/RevisaoGuiada'
+import Pessoas from './components/Pessoas'
+import Ocorrencia from './components/Ocorrencia'
+import Estudar from './components/Estudar'
+import Destaque from './components/Destaque'
 import { Confetti, FundoAnimado, fundoDoTema } from './components/Efeitos'
 import { listen } from './lib/voice'
 import { parseQuick } from './lib/parse'
@@ -547,6 +552,12 @@ function Shell() {
     <Meeting />
     {itemEmUso(data, 'fundo') ? <FundoAnimado tipo={itemEmUso(data, 'fundo')!.id.slice(6)} /> : data.settings.fundoTema && fundoDoTema(data.settings.theme) ? <FundoAnimado tipo={fundoDoTema(data.settings.theme)!} /> : null}
     <Respirar />
+    <RevisaoGuiada />
+    <Ocorrencia />
+    <Estudar />
+    <Destaque />
+    <Pessoas irNotas={() => setView('notas')} />
+    {data.settings.focoProjeto && data.settings.focoProjeto.ate > new Date().toISOString() && <div className="convidado-faixa foco-faixa" role="status">🎯 Foco em {data.projects.find(p => p.id === data.settings.focoProjeto!.id)?.name ?? 'um projeto'} até {new Date(data.settings.focoProjeto.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · <button className="link" onClick={() => setSettings({ focoProjeto: undefined })}>sair do foco</button></div>}
     {CONVIDADO && <div className="convidado-faixa" role="status">👀 Modo convidado: estes são dados de exemplo, os seus estão escondidos e nada aqui é salvo · <a href={location.pathname}>Sair</a></div>}
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>

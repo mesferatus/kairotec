@@ -7,7 +7,7 @@ const WEB = WEB_URL
 import { hoursOf, repeatText } from '../lib/recur'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { useStore, useAcoes, uid } from '../lib/store'
-import type { Task, CalEvent } from '../lib/types'
+import type { Task, CalEvent, ModeloTarefa } from '../lib/types'
 import { STATUS_LABEL, PRIORITY_LABEL, REPEAT_LABEL, type Repeat } from '../lib/types'
 import { Btn, Icon, Modal, useIsMobile } from './ui'
 import { today, parse, fmt, iso, addDays } from '../lib/date'
@@ -17,6 +17,12 @@ import { QuickAdd } from './QuickAdd'
 import { Anexos, arrumarAnexos } from './Anexos'
 import { cabeMaisUma, cargaDoDia, estimativaParecidas, LIMITE_DIA, passosSugeridos, type CampoTarefa } from '../lib/tarefasExtra'
 import type { Kind } from '../lib/parse'
+
+const CHECKLISTS_PRONTOS: ModeloTarefa[] = [
+  { id: 'pronto-viagem', nome: '✈️ Viagem a trabalho', titulo: 'Viagem a trabalho', checklist: ['Reservar passagem e hotel', 'Pedir adiantamento / cartão corporativo', 'Avisar a equipe e deixar cobertura', 'Separar documentos e crachá', 'Carregador, adaptador e notebook', 'Prestar contas na volta'] },
+  { id: 'pronto-fechamento', nome: '📅 Fechamento do mês', titulo: 'Fechamento do mês', checklist: ['Conferir pendências abertas', 'Atualizar indicadores (OTIF, lead time, acuracidade)', 'Conciliar notas e fretes', 'Montar o relatório do mês', 'Mandar para o gestor', 'Planejar as prioridades do mês que vem'] },
+  { id: 'pronto-auditoria', nome: '🔎 Auditoria / inventário', titulo: 'Auditoria', checklist: ['Definir escopo e locais', 'Separar documentos e procedimentos', 'Fazer a contagem / checagem', 'Registrar divergências com foto', 'Abrir plano de ação para cada divergência', 'Fechar o relatório'] },
+]
 
 type Ed = { editTask: (t?: Partial<Task>) => void; editEvent: (e?: Partial<CalEvent>) => void; quick: (p?: { kind?: Kind; date?: string }) => void }
 const C = createContext<Ed>(null!)
@@ -81,13 +87,15 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
     } else toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada')
     close() }
   const live = useRef(data); live.current = data
-  const modelos = data.settings.modelosTarefa ?? []
+  const meus = data.settings.modelosTarefa ?? []
+  // checklists reutilizáveis que já vêm prontos (somem se você salvar um com o mesmo nome)
+  const modelos = [...meus, ...CHECKLISTS_PRONTOS.filter(p => !meus.some(m => m.nome === p.nome))]
   const usarModelo = (id: string) => { const m = modelos.find(x => x.id === id); if (!m) return
     s({ title: f.title?.trim() ? f.title : m.titulo, checklist: [...(f.checklist ?? []), ...m.checklist.map(text => ({ id: uid(), text, done: false }))], priority: m.priority ?? f.priority, tags: [...new Set([...(f.tags ?? []), ...(m.tags ?? [])])], estimate: f.estimate ?? m.estimate })
     toast(`📋 Modelo “${m.nome}” aplicado`) }
   const salvarModelo = async () => {
     const nome = await perguntar('Nome do modelo (ex.: Fechamento do mês)', { valor: f.title ?? '', ok: 'Salvar modelo' }); if (!nome?.trim()) return
-    setSettings({ modelosTarefa: [...modelos.filter(m => m.nome !== nome.trim()), { id: uid(), nome: nome.trim(), titulo: f.title ?? '', checklist: (f.checklist ?? []).map(c => c.text), priority: f.priority, tags: f.tags, estimate: f.estimate }] })
+    setSettings({ modelosTarefa: [...meus.filter(m => m.nome !== nome.trim()), { id: uid(), nome: nome.trim(), titulo: f.title ?? '', checklist: (f.checklist ?? []).map(c => c.text), priority: f.priority, tags: f.tags, estimate: f.estimate }] })
     toast('📋 Modelo salvo · aparece em “Usar modelo” nas próximas tarefas') }
   const sugestao = !f.estimate && f.title ? estimativaParecidas(f.title, data.tasks) : undefined
   return <Modal open={!!t} onClose={cancel} lado={painelLado && !!f.id} title={f.id ? 'Editar tarefa' : 'Nova tarefa'} footer={<>
@@ -120,6 +128,19 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       <div className="field"><label>Área</label><input className="input" placeholder="ex.: Expedição" value={f.area ?? ''} onChange={e => s({ area: e.target.value || undefined })} list="kt-areas" />
         <datalist id="kt-areas">{[...new Set(data.tasks.map(x => x.area).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
     </div>
+    <details className="field tk-mais"><summary>⏱️ Registrar tempo feito{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h no total` : ''}</summary>
+      <div className="row" style={{ gap: 6, marginTop: 6 }}>
+        <input className="input" type="number" min={.25} max={24} step={.25} placeholder="horas" aria-label="Horas trabalhadas" id="kt-tempo-h" style={{ width: 90 }} />
+        <input className="input" type="date" aria-label="Dia" id="kt-tempo-d" defaultValue={today()} style={{ width: 150 }} />
+        <button type="button" className="btn ghost sm" onClick={() => { const h = Number((document.getElementById('kt-tempo-h') as HTMLInputElement).value), dia = (document.getElementById('kt-tempo-d') as HTMLInputElement).value || today()
+          if (!(h > 0)) { toast('Quantas horas?'); return } const ini = new Date(dia + 'T09:00'), fim = new Date(ini.getTime() + h * 36e5)
+          s({ timeLog: [...(f.timeLog ?? []), { start: ini.toISOString(), end: fim.toISOString() }] }); (document.getElementById('kt-tempo-h') as HTMLInputElement).value = ''; toast(`⏱️ ${h}h registradas em ${fmt(dia)}`) }}>Adicionar</button>
+      </div>
+    </details>
+    <details className="field tk-mais"><summary>🧩 Plano de ação 5W2H{f.w5h2 && Object.values(f.w5h2).some(Boolean) ? ' · preenchido' : ''}</summary>
+      <div className="w5h2">{([['oque', 'O quê'], ['porque', 'Por quê'], ['onde', 'Onde'], ['quando', 'Quando'], ['quem', 'Quem'], ['como', 'Como'], ['quanto', 'Quanto custa']] as const).map(([k, l]) =>
+        <label key={k}><small>{l}</small><input className="input" value={f.w5h2?.[k] ?? ''} onChange={e => s({ w5h2: { ...f.w5h2, [k]: e.target.value || undefined } })} /></label>)}</div>
+    </details>
     <div className="field"><label>⏳ Esperando por</label>
       <div className="row wrap" style={{ gap: 8 }}>
         <input className="input" style={{ flex: '1 1 160px' }} placeholder="ninguém (ex.: Carlos, fornecedor)" value={f.esperando?.quem ?? ''} list="kt-resps"

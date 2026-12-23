@@ -6,7 +6,6 @@ import { Icon, spring } from './ui'
 import { KaiFace } from './Kai'
 import { ambient, type Ambient } from '../lib/sound'
 
-const POMO = 25 * 60
 
 /** Cronômetro de foco flutuante. Pomodoro (25 min) ou livre; o tempo vai para a tarefa. */
 export function FocusTimer() {
@@ -20,13 +19,17 @@ export function FocusTimer() {
   useEffect(() => { if (!t || !amb) return; const stop = ambient(amb); return stop }, [t, amb])
   useEffect(() => { if (!t) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [t])
   const el = t ? Math.max(0, Math.floor((now - new Date(t.start).getTime()) / 1000)) : 0
+  const cfg = data.settings.pomodoro ?? { foco: 25, pausa: 5, longa: 15, cada: 4 }, POMO = cfg.foco * 60
   const pomo = t?.mode === 'pomodoro', left = POMO - el
   useEffect(() => {
     if (!t || !pomo || left > 0 || warned.current === t.start) return
     warned.current = t.start
-    toast('Pomodoro concluído 🍅 · hora de uma pausa', { label: '⭐ Jogar 1 min', run: () => window.dispatchEvent(new Event('kairotec:jogo')) })
+    // conta os pomodoros do dia: a cada N, pausa longa
+    const hoje = new Date().toDateString(); let n = 1; try { const c = JSON.parse(localStorage.getItem('kairotec:pomos') ?? '{}'); n = c.dia === hoje ? c.n + 1 : 1; localStorage.setItem('kairotec:pomos', JSON.stringify({ dia: hoje, n })) } catch { /* ignore */ }
+    const longa = n % cfg.cada === 0
+    toast(`Pomodoro ${n} concluído 🍅 · ${longa ? `pausa longa de ${cfg.longa} min` : `pausa de ${cfg.pausa} min`}`, { label: '⭐ Jogar 1 min', run: () => window.dispatchEvent(new Event('kairotec:jogo')) })
     try { if (Notification.permission === 'granted') new Notification('Pomodoro concluído 🍅', { body: task?.title, icon: '/icon-192.png' }) } catch { /* sem notificação */ }
-  }, [left, pomo, t, task, toast])
+  }, [left, pomo, t, task, toast, cfg.cada, cfg.longa, cfg.pausa])
   // modo livre: lembrete de pausa e água a cada 50 min
   const pausa = useRef(0)
   useEffect(() => {

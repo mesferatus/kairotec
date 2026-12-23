@@ -6,7 +6,7 @@ import { iso, fmt } from './date'
  */
 
 export type Action =
-  | { tipo: 'criar_tarefa'; titulo: string; prazo?: string; projeto?: string; prioridade?: Priority; horas?: number }
+  | { tipo: 'criar_tarefa'; titulo: string; prazo?: string; projeto?: string; prioridade?: Priority; horas?: number; resp?: string }
   | { tipo: 'mover_prazo'; id: string; prazo: string }
   | { tipo: 'concluir'; id: string }
   | { tipo: 'subtarefas'; id: string; itens: string[] }
@@ -23,7 +23,7 @@ const findTask = (d: Data, id: string) => d.tasks.find(t => t.id === id || t.id.
 export function describe(d: Data, a: Action): string {
   const t = 'id' in a ? findTask(d, a.id) : undefined
   switch (a.tipo) {
-    case 'criar_tarefa': return `Nova tarefa “${a.titulo}”${a.prazo ? ` · prazo ${fmt(a.prazo)}` : ''}${a.projeto ? ` · ${a.projeto}` : ''}${a.horas ? ` · ${a.horas}h` : ''}`
+    case 'criar_tarefa': return `Nova tarefa “${a.titulo}”${a.resp ? ` · 👤 ${a.resp}` : ''}${a.prazo ? ` · prazo ${fmt(a.prazo)}` : ''}${a.projeto ? ` · ${a.projeto}` : ''}${a.horas ? ` · ${a.horas}h` : ''}`
     case 'mover_prazo': return `Mudar prazo de “${t?.title ?? a.id}” para ${fmt(a.prazo)}`
     case 'concluir': return `Concluir “${t?.title ?? a.id}”`
     case 'subtarefas': return `Checklist em “${t?.title ?? a.id}”: ${a.itens.join(' · ')}`
@@ -45,7 +45,7 @@ export function applyActions(d: Data, acoes: Action[]): Data {
   for (const a of acoes) {
     if (a.tipo === 'criar_tarefa') {
       const projectId = d.projects.find(p => a.projeto && p.name.toLowerCase().includes(a.projeto.toLowerCase()))?.id
-      tasks.push({ id: id(), title: a.titulo.trim(), status: 'todo', priority: a.prioridade ?? 'media', due: a.prazo, start: iso(new Date()), estimate: a.horas, projectId, tags: ['assistente'], createdAt: now })
+      tasks.push({ id: id(), title: a.titulo.trim(), status: 'todo', priority: a.prioridade ?? 'media', due: a.prazo, start: iso(new Date()), estimate: a.horas, projectId, tags: ['assistente'], createdAt: now, ...(a.resp ? { resp: a.resp } : {}) })
     } else if (a.tipo === 'criar_evento') events.push({ id: id(), title: a.titulo, date: a.data, start: a.inicio, end: a.fim })
     else if (a.tipo === 'lembrete') lembretes.push({ id: id(), texto: a.texto, at: a.at, ...(a.lugar ? { lugar: a.lugar } : {}) })
     else if (a.tipo === 'gasto') gastos.push({ id: id(), valor: a.valor, desc: a.desc, cat: a.cat, date: a.data })
@@ -61,4 +61,13 @@ export function applyActions(d: Data, acoes: Action[]): Data {
     }
   }
   return { ...d, tasks, events, notes, lembretes, gastos, metas, updatedAt: now }
+}
+
+/** Ata de reunião: descobre com quem ficou cada tarefa ("@Ana", "Ana: enviar…", "enviar… (Ana)", "Ana vai enviar…"). */
+export function donoDaTarefa(titulo: string): { titulo: string; resp?: string } {
+  let m = titulo.match(/\s*@([\p{L}][\p{L}.-]*)/u); if (m) return { titulo: titulo.replace(m[0], '').trim(), resp: m[1] }
+  m = titulo.match(/^(\p{Lu}[\p{L}]+)\s*(?::|-|–|fica com|ficou com)\s+(.+)$/u); if (m) return { titulo: m[2].trim(), resp: m[1] }
+  m = titulo.match(/^(.+?)\s*\((\p{Lu}[\p{L}]+)\)\s*$/u); if (m) return { titulo: m[1].trim(), resp: m[2] }
+  m = titulo.match(/^(\p{Lu}[\p{L}]+)\s+(?:vai|deve|precisa)\s+(.+)$/u); if (m) return { titulo: m[2].trim().replace(/^\p{Ll}/u, c => c.toUpperCase()), resp: m[1] }
+  return { titulo }
 }

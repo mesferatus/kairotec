@@ -10,7 +10,7 @@ import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
 import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
 import { clicavel } from '../lib/clicavel'
-import { passaFiltro, pesoTopo, escondeNoDescanso, foraDoExpediente } from '../lib/tarefasExtra'
+import { passaFiltro, pesoTopo, escondeNoDescanso, foraDoExpediente, naEntrada, semanaAtual, AREAS_VIDA } from '../lib/tarefasExtra'
 import { perguntar } from '../components/Dialogo'
 import { Tabela, Raias, Gantt, MultiBarra, type Sel } from './BoardExtras'
 
@@ -83,7 +83,12 @@ export default function Board() {
   }
   const [verTrabalho, setVerTrabalho] = useState(false)
   const descanso = !verTrabalho && foraDoExpediente(data.settings.fimExpediente)
-  const tasks = data.tasks.filter(x => !(descanso && escondeNoDescanso(x, data.settings.fimExpediente)) && (pf === 'all' || x.projectId === pf) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
+  const focoP = data.settings.focoProjeto && data.settings.focoProjeto.ate > new Date().toISOString() ? data.settings.focoProjeto.id : undefined
+  const nEntrada = data.tasks.filter(naEntrada).length
+  const tres = data.settings.tresDaSemana?.semana === semanaAtual() ? data.settings.tresDaSemana.ids : []
+  const areaDe = (x: Task) => data.projects.find(p => p.id === x.projectId)?.areaVida
+  const passaPf = (x: Task) => pf === 'all' || (pf === 'entrada' ? naEntrada(x) : pf === 'semana' ? tres.includes(x.id) : pf.startsWith('area:') ? areaDe(x) === pf.slice(5) : x.projectId === pf)
+  const tasks = data.tasks.filter(x => !(descanso && escondeNoDescanso(x, data.settings.fimExpediente)) && (!focoP || x.projectId === focoP) && passaPf(x) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
   const filtros = data.settings.filtrosSalvos ?? []
   const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
   const proj = (id?: string) => data.projects.find(p => p.id === id)
@@ -121,7 +126,11 @@ export default function Board() {
       </select>
       {(() => { const gr = etiquetasPorGrupo(data.tasks); return Object.keys(gr).length > 0 && <select className="input" aria-label="Filtrar por etiqueta" value={etq} onChange={e => setEtq(e.target.value)} style={{ width: 150 }}>
         <option value="">Todas as etiquetas</option>{Object.entries(gr).map(([k, l]) => <optgroup key={k} label={k}>{l.map(g => <option key={g} value={g}>{textoEtiqueta(g)}</option>)}</optgroup>)}</select> })()}
-      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+      <button className="btn icon ghost" title="Registrar ocorrência (atraso, avaria…) com tarefa de ação" aria-label="Registrar ocorrência" onClick={() => window.dispatchEvent(new Event('kairotec:ocorrencia'))}>⚠️</button>
+      <button className="btn icon ghost" title="Pessoas e follow-up (quem está com o quê, o que você espera de quem)" aria-label="Pessoas" onClick={() => window.dispatchEvent(new Event('kairotec:pessoas'))}>👥</button>
+      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">📥 Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">⭐ As 3 da semana</option>}
+        <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>🌱 {a}</option>)}</optgroup>
+        <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>
       <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
       {!mobile && <button className="btn icon" title="Imprimir esta lista numa folha" aria-label="Imprimir lista de tarefas" onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}>🖨️</button>}
       {view === 'quadro' && !mobile && <button className={`btn sm ${data.settings.raias ? 'on' : 'ghost'}`} title="Dividir o quadro em raias por projeto" aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}>☰ Raias</button>}

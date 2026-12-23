@@ -205,3 +205,33 @@ export async function relatorioMesExcel(d: Data, ref = new Date()): Promise<Blob
   const buf = await wb.xlsx.writeBuffer()
   return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
 }
+
+/** Relatório de horas para apontamento: cada registro do cronômetro (ou manual) com projeto e cliente (etiqueta cliente:Nome). */
+export async function relatorioHorasExcel(d: Data, dias = 30, agora = new Date()): Promise<Blob> {
+  const wb = new (await excel()).Workbook(); wb.creator = 'Kairotec'; wb.created = new Date()
+  const desde = new Date(agora.getTime() - dias * 864e5)
+  const cliente = (t: Task) => t.tags?.find(x => /^cliente:/i.test(x))?.split(':').slice(1).join(':').trim() ?? ''
+  const linhas: { dia: Date; h: number; tarefa: string; projeto: string; cliente: string; area: string }[] = []
+  for (const t of d.tasks) for (const l of t.timeLog ?? []) {
+    const a = new Date(l.start), h = (Date.parse(l.end) - a.getTime()) / 36e5
+    if (a < desde || a > agora || !(h > 0)) continue
+    linhas.push({ dia: a, h: Math.round(h * 100) / 100, tarefa: t.title, projeto: d.projects.find(p => p.id === t.projectId)?.name ?? 'Sem projeto', cliente: cliente(t), area: t.area ?? '' })
+  }
+  linhas.sort((x, y) => +x.dia - +y.dia)
+  const ws = wb.addWorksheet('Apontamento', { properties: { tabColor: { argb: ACCENT } } }); bg(ws)
+  ws.columns = [{ width: 13 }, { width: 9 }, { width: 44 }, { width: 24 }, { width: 18 }, { width: 16 }]
+  title(ws, 'Apontamento de horas', `Últimos ${dias} dias · gerado em ${new Date().toLocaleString('pt-BR')}`, 6)
+  header(ws.addRow(['Dia', 'Horas', 'Tarefa', 'Projeto', 'Cliente', 'Área']))
+  for (const l of linhas) { const r = ws.addRow([l.dia, l.h, l.tarefa, l.projeto, l.cliente, l.area]); r.getCell(1).numFmt = 'dd/mm/yyyy'; r.getCell(2).numFmt = '0.00'; r.eachCell(c => { c.border = border(); c.font = { name: FONT, size: 10 } }) }
+  ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: 6 } }
+  const tot = ws.addRow(['Total', { formula: `SUM(B4:B${3 + linhas.length})` }]); tot.font = { name: FONT, bold: true }; tot.getCell(2).numFmt = '0.00'
+  const rs = wb.addWorksheet('Por projeto e cliente'); bg(rs)
+  rs.columns = [{ width: 28 }, { width: 20 }, { width: 10 }]
+  title(rs, 'Horas por projeto e cliente', `Últimos ${dias} dias`, 3)
+  header(rs.addRow(['Projeto', 'Cliente', 'Horas']))
+  const soma = new Map<string, number>(); for (const l of linhas) { const k = `${l.projeto}\u0000${l.cliente}`; soma.set(k, (soma.get(k) ?? 0) + l.h) }
+  for (const [k, h] of [...soma].sort((a, b) => b[1] - a[1])) { const [p, c] = k.split('\u0000'); const r = rs.addRow([p, c || '—', Math.round(h * 100) / 100]); r.getCell(3).numFmt = '0.00'; r.eachCell(x => { x.border = border(); x.font = { name: FONT, size: 10 } }) }
+  if (soma.size) rs.addConditionalFormatting({ ref: `C4:C${3 + soma.size}`, rules: [{ type: 'dataBar', priority: 1, cfvo: [{ type: 'min' }, { type: 'max' }], color: { argb: ACCENT }, gradient: false } as unknown as ExcelJS.ConditionalFormattingRule] })
+  const buf = await wb.xlsx.writeBuffer()
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+}

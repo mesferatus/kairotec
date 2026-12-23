@@ -46,6 +46,7 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
         <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.outlookAuto} onChange={e => { setSettings({ outlookAuto: e.target.checked }); if (e.target.checked) outlookNow() }} />
           <div style={{ flex: 1 }}><b>Sincronizar sozinho a cada 15 minutos</b><div className="muted" style={{ fontSize: 12 }}>As reuniões aparecem no Calendário, no "Seu dia" e nos lembretes. Você pode ligar cada uma a um projeto.</div></div></label>
       </> : <div className="muted" style={{ fontSize: 13 }}>Automático só no app do PC. Aqui, use a assinatura de link abaixo ou importe um arquivo .ics.</div>}
+      <AgendaParaAssinar />
       <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic">🔗</span><div style={{ flex: 1 }}><b>Assinar link de calendário (.ics)</b>
         <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Para o "novo Outlook" ou Outlook na web: Configurações → Calendário → Calendários compartilhados → <i>Publicar um calendário</i> → copie o link ICS. Atualiza a cada 30 min. {icsEvents ? `${icsEvents} eventos.` : ''}</div>
         <div className="row"><input className="input" placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics" value={ics} onChange={e => setIcs(e.target.value)} />
@@ -100,4 +101,23 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
     </Card>}
   </>}
   </>
+}
+
+/** O contrário: a agenda do Kairotec como link .ics para assinar no celular ou no Outlook (só leitura). */
+function AgendaParaAssinar() {
+  const { data, toast } = useStore()
+  const [link, setLink] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [ligado, setLigado] = useState(false)
+  useEffect(() => { void import('../lib/icsAssinar').then(m => setLigado(m.icsLigado())) }, [])
+  // com o link ligado, atualiza o arquivo de hora em hora enquanto o app está aberto
+  useEffect(() => { if (!ligado) return; const vai = () => void import('../lib/icsAssinar').then(m => m.publicarIcs(data)).catch(() => {}); const i = setInterval(vai, 36e5); return () => clearInterval(i) }, [ligado]) // eslint-disable-line react-hooks/exhaustive-deps
+  const gerar = async () => { setOcupado(true); try { const m = await import('../lib/icsAssinar'); const l = await m.publicarIcs(data); if (!l) { toast('Ligue a sincronização com o GitHub primeiro (Sincronizar aparelhos)'); return } setLink(l); setLigado(true); try { await navigator.clipboard.writeText(l) } catch { /* mostra na tela */ } toast('📅 Link copiado: cole em “Adicionar calendário por URL” no celular ou no Outlook') } catch (e) { toast((e as Error).message) } finally { setOcupado(false) } }
+  return <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic">📤</span><div style={{ flex: 1 }}><b>Sua agenda como link para assinar</b>
+    <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Eventos e prazos do Kairotec num link .ics (só leitura) para o calendário do celular, Google Agenda ou Outlook. Fica num Gist secreto da sua conta e se atualiza sozinho com o app aberto.</div>
+    {link && <input className="input" readOnly value={link} onFocus={e => e.target.select()} aria-label="Link da agenda" style={{ marginBottom: 6 }} />}
+    <div className="row" style={{ gap: 6 }}><Btn variant="sm" disabled={ocupado || !syncConnected()} onClick={() => void gerar()}>{ocupado ? 'Gerando…' : ligado ? 'Atualizar e copiar link' : 'Criar link'}</Btn>
+      {ligado && <Btn variant="sm ghost" onClick={() => void import('../lib/icsAssinar').then(m => { m.pararIcs(); setLigado(false); setLink(null); toast('Link da agenda desligado') })}>Desligar</Btn>}
+      {!syncConnected() && <small className="muted">precisa da sincronização com o GitHub ligada</small>}</div>
+  </div></div>
 }

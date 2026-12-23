@@ -317,6 +317,11 @@ export default function Settings() {
           <Btn variant="sm" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Ver</Btn></div>
           <Lugares />
           <FimExpediente />
+          <Pomodoro />
+          <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b>🔔 Aviso para outro serviço (webhook)</b> <span className="muted" style={{ fontSize: 12 }}>{data.settings.webhookConcluir ? 'ligado' : 'desligado'}</span></summary>
+            <div className="muted" style={{ fontSize: 12, margin: '6px 0' }}>Quando você concluir uma tarefa, o app manda o título, o projeto e o prazo para este endereço (ex.: Zapier, Make, n8n, Power Automate, canal do Teams).</div>
+            <input className="input" type="url" placeholder="https://…" defaultValue={data.settings.webhookConcluir ?? ''} onBlur={e => { const v = e.target.value.trim(); setSettings({ webhookConcluir: /^https:\/\//.test(v) ? v : undefined }); if (v && !/^https:\/\//.test(v)) toast('O endereço precisa começar com https://') }} aria-label="Endereço do webhook" />
+          </details>
         </Sec>
         <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">
           <Backups />
@@ -333,6 +338,8 @@ export default function Settings() {
           <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
           <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥 Importar planilha</Btn>
           <Btn onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
+          <Btn title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}>✔️ Todoist (.csv)</Btn>
+          <Btn title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}>🗃️ Obsidian (.zip)</Btn>
           <Btn onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}>⬇ Tudo em Markdown</Btn>
           <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (await confirmar('Substituir todos os dados atuais?', { ok: 'Substituir', perigo: true })) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
           <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}>✨ Começar do zero</Btn>
@@ -451,6 +458,17 @@ function FontePorTela() {
   return <details className="fonte-tela"><summary>🔠 Tamanho da letra por tela</summary>
     {TELAS.map(([id, nome]) => <label key={id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ width: 90 }}>{nome}</span>
       <input type="range" min={90} max={130} step={5} value={f[id] ?? 100} onChange={e => mudar(id, Number(e.target.value))} aria-label={`Tamanho da letra em ${nome}`} style={{ flex: 1 }} /><span className="mono" style={{ width: 44 }}>{f[id] ?? 100}%</span></label>)}
+  </details>
+}
+
+/** Ciclos do pomodoro (foco, pausa, pausa longa a cada N). */
+function Pomodoro() {
+  const { data, setSettings } = useStore()
+  const c = data.settings.pomodoro ?? { foco: 25, pausa: 5, longa: 15, cada: 4 }
+  const campo = (k: keyof typeof c, l: string, max: number) => <label className="row" style={{ gap: 6 }}>{l} <input className="input" type="number" min={1} max={max} value={c[k]} onChange={e => setSettings({ pomodoro: { ...c, [k]: Math.max(1, Math.min(max, Number(e.target.value) || 1)) } })} style={{ width: 64 }} aria-label={l} /></label>
+  return <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b>🍅 Pomodoro</b> <span className="muted" style={{ fontSize: 12 }}>{c.foco}/{c.pausa} min · longa de {c.longa} a cada {c.cada}</span></summary>
+    <div className="row wrap" style={{ gap: 12, marginTop: 8, fontSize: 13 }}>{campo('foco', 'Foco (min)', 120)}{campo('pausa', 'Pausa', 60)}{campo('longa', 'Pausa longa', 90)}{campo('cada', 'Longa a cada', 12)}
+      {([[25, 5, 15, 4], [50, 10, 20, 3], [90, 15, 30, 2]] as const).map(([f, p, l, k]) => <button key={f} className="chip" onClick={() => setSettings({ pomodoro: { foco: f, pausa: p, longa: l, cada: k } })}>{f}/{p}</button>)}</div>
   </details>
 }
 

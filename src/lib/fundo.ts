@@ -37,7 +37,7 @@ export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
       const d = live.current, now = new Date(); if (!d.settings.onboarded || now.getDay() < 5 && now.getDay() !== 0 || now.getDay() === 5 && now.getHours() < 14) return
       const r = weeklyReview(d, now); if (d.settings.ultimaRevisao === r.title) return
       replaceAll({ ...d, notes: [...d.notes, { id: 'rv' + Date.now(), title: r.title, icon: '🔁', folder: 'Revisões', body: r.body, tags: ['revisao'], updatedAt: now.toISOString() }], settings: { ...d.settings, ultimaRevisao: r.title } })
-      play('chime'); toast(`🔁 Sua revisão da semana (com a semana que vem) está em Notas → Revisões`)
+      play('chime'); toast(`🔁 Sua revisão da semana está em Notas → Revisões. Quer fazer a revisão guiada agora?`, { label: 'Fazer agora', run: () => window.dispatchEvent(new Event('kairotec:revisao-guiada')) })
     }
     const t = setTimeout(rev, 9000), i = setInterval(rev, 30 * 60000) // sexta à tarde: aparece mesmo com o app aberto desde cedo
     return () => { clearTimeout(t); clearInterval(i) }
