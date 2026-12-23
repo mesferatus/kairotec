@@ -13,7 +13,7 @@ export type Action =
   | { tipo: 'criar_evento'; titulo: string; data: string; inicio: string; fim: string }
   | { tipo: 'criar_nota'; titulo: string; conteudo: string }
   | { tipo: 'registrar_feito'; titulo: string; projeto?: string }
-  | { tipo: 'lembrete'; texto: string; at: string }
+  | { tipo: 'lembrete'; texto: string; at: string; lugar?: string; lugarNome?: string }
   | { tipo: 'gasto'; valor: number; desc: string; cat: string; data: string }
   | { tipo: 'criar_meta'; titulo: string; prazo?: string; alvo?: number }
 
@@ -32,7 +32,8 @@ export function describe(d: Data, a: Action): string {
     case 'registrar_feito': return `Registrar como feito: “${a.titulo}”`
     case 'gasto': return `💸 Gasto de ${a.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · ${a.desc} (${a.cat})`
     case 'criar_meta': return `🎯 Nova meta “${a.titulo}”${a.alvo ? ` · ${a.alvo}x` : ''}${a.prazo ? ` · até ${fmt(a.prazo)}` : ''}`
-    case 'lembrete': return `🔔 Lembrar “${a.texto}” — ${new Date(a.at).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+    case 'lembrete': if (a.lugar) return `📍 Lembrar “${a.texto}” ao chegar em ${a.lugarNome ?? 'um lugar salvo'}`
+      return `🔔 Lembrar “${a.texto}” — ${new Date(a.at).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
   }
 }
 
@@ -46,7 +47,7 @@ export function applyActions(d: Data, acoes: Action[]): Data {
       const projectId = d.projects.find(p => a.projeto && p.name.toLowerCase().includes(a.projeto.toLowerCase()))?.id
       tasks.push({ id: id(), title: a.titulo.trim(), status: 'todo', priority: a.prioridade ?? 'media', due: a.prazo, start: iso(new Date()), estimate: a.horas, projectId, tags: ['assistente'], createdAt: now })
     } else if (a.tipo === 'criar_evento') events.push({ id: id(), title: a.titulo, date: a.data, start: a.inicio, end: a.fim })
-    else if (a.tipo === 'lembrete') lembretes.push({ id: id(), texto: a.texto, at: a.at })
+    else if (a.tipo === 'lembrete') lembretes.push({ id: id(), texto: a.texto, at: a.at, ...(a.lugar ? { lugar: a.lugar } : {}) })
     else if (a.tipo === 'gasto') gastos.push({ id: id(), valor: a.valor, desc: a.desc, cat: a.cat, date: a.data })
     else if (a.tipo === 'criar_meta') metas.push({ id: id(), title: a.titulo, icon: '🎯', due: a.prazo, alvo: a.alvo, feito: 0, createdAt: now })
     else if (a.tipo === 'registrar_feito') { const projectId = d.projects.find(p => a.projeto && p.name.toLowerCase().includes(a.projeto.toLowerCase()))?.id; tasks.push({ id: id(), title: a.titulo.trim(), status: 'done', priority: 'media', start: iso(new Date()), due: iso(new Date()), doneAt: iso(new Date()), projectId, tags: ['ideias'], createdAt: now }) }

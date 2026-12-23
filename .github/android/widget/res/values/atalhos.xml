@@ -3,4 +3,5 @@
   <string name="atalho_kai">Falar com a Kai</string>
   <string name="atalho_tarefa">Nova tarefa</string>
   <string name="atalho_agenda">Agenda de hoje</string>
+  <string name="tile_kai">Nova tarefa (Kai)</string>
 </resources>

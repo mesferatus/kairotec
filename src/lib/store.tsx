@@ -11,13 +11,16 @@ import { iso, addDays, parse } from './date'
 import { mudancas } from './historico'
 import { nextDate } from './recur'
 import { syncAll, loadHandles, type SyncState } from './sync'
-import { mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
+import { juntarJanelas, mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
 import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
 import { carimbar } from './carimbo'
 import { logErro } from './diag'
+
+/** identifica esta janela/aba entre as outras abertas do app */
+const JANELA = Math.random().toString(36).slice(2)
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
@@ -182,11 +185,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // grava no aparelho no máximo a cada 300 ms (digitar numa nota não regrava tudo a cada tecla);
   // ao sair, minimizar ou fechar, grava na hora o que estiver pendente
+  // dados que chegaram de outra janela: não reenvia nem para a nuvem nem de volta (a outra janela já cuida)
+  const deFora = useRef<Data | null>(null), canal = useRef<BroadcastChannel | null>(null)
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const c = new BroadcastChannel('kairotec-dados'); canal.current = c
+    c.onmessage = (e: MessageEvent<{ de: string; dados: Data }>) => {
+      const r = e.data; if (!r?.dados || r.de === JANELA) return
+      const n = juntarJanelas(ref.current, r.dados); deFora.current = n; skipPush.current = true; ref.current = n; setData(n)
+    }
+    return () => { c.close(); canal.current = null }
+  }, [])
   const saveWarned = useRef(false), pendingSave = useRef<Data | null>(null), saveT = useRef<number | undefined>(undefined)
   const flushSave = () => {
     clearTimeout(saveT.current); saveT.current = undefined
     const d = pendingSave.current; if (!d) return
     pendingSave.current = null
+    // avisa as outras janelas/abas do app (PC com página em janela separada, widgets, várias abas)
+    if (d !== deFora.current) try { canal.current?.postMessage({ de: JANELA, dados: d }) } catch { /* dados não clonáveis: as outras janelas pegam ao recarregar */ }
     saveData(d).then(r => {
       if (saveWarned.current) return
       if (r.error) { saveWarned.current = true; toast(`⚠️ ${r.error}. Baixe um backup em Ajustes para não perder nada.`) }
@@ -227,6 +243,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (syncConnected()) setSync({ cloudSync: 'ok', lastCloud: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), cloudError: undefined })
       }).catch(e => cloudFail(e))
       skipPush.current = false
+      if (data === deFora.current) { setSync({ status: 'saved', lastSaved: new Date().toLocaleTimeString('pt-BR') }); return }
       Promise.all([syncAll(data), cloud]).then(([r]) => setSync({ status: r.error ? 'error' : 'saved', lastSaved: new Date().toLocaleTimeString('pt-BR'), error: r.error }))
     }, 1200)
   // eslint-disable-next-line react-hooks/exhaustive-deps

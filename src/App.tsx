@@ -44,7 +44,7 @@ import { applyPairCode, pullSync } from './lib/cloudsync'
 import { syncOutlook, syncIcsUrl } from './lib/integrations'
 import { Onboarding } from './components/Onboarding'
 import { FocusTimer } from './components/FocusTimer'
-import { useReminders, useKaiReminders, notify, listenNotifActions, scheduleRoutinesNative } from './lib/reminders'
+import { useReminders, useKaiReminders, useLembretesLugar, notify, listenNotifActions, scheduleRoutinesNative } from './lib/reminders'
 import Dashboard from './views/Dashboard'
 import Calendar from './views/Calendar'
 import Board from './views/Board'
@@ -327,6 +327,7 @@ function Shell() {
     notify('🔔 Kai lembrando', l.texto, l.id, { lembrete: l.id })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useKaiReminders(data, fireReminder)
+  useLembretesLugar(data, fireReminder)
   // botões das notificações: ✅ Feito / ⏰ Adiar 1h
   useEffect(() => {
     listenNotifActions()

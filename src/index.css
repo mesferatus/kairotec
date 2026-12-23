@@ -2742,3 +2742,16 @@ html.daltonico { --ok: color-mix(in srgb, #0072b2 62%, var(--text)) !important; 
 .bn-barra { position: fixed; left: 0; right: 0; z-index: 60; display: flex; gap: 2px; overflow-x: auto; padding: 6px 8px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0,0,0,.08) }
 .bn-barra button { flex: 0 0 auto; min-width: 42px; height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font-size: 16px }
 .bn-barra button:active { background: var(--hover) }
+
+/* duas páginas lado a lado + janela só da página */
+@media (min-width: 761px) {
+  .notes:has(.nota-lado) { grid-template-columns: 270px 1fr 1fr }
+  .notes.painel-fechado:has(.nota-lado) { grid-template-columns: 0 1fr 1fr }
+  .notes:has(.nota-lado) .neditor > div > *:not(.cover) { padding-left: 32px; padding-right: 16px }
+}
+.nota-lado { overflow: auto; border-left: 1px solid var(--line); padding: 8px 12px 60px; min-width: 0 }
+.nota-lado .crumbs { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; background: var(--bg); z-index: 2; padding: 6px 0 }
+html.solo, html.solo body, html.solo #root { height: 100% }
+.solo-w { height: 100vh; overflow: hidden } .solo-w .notes { height: 100% }
+html.solo .notes, html.solo .notes.painel-fechado { grid-template-columns: 1fr } html.solo .nlist { display: none }
+html.solo .notes:has(.nota-lado) { grid-template-columns: 1fr 1fr }

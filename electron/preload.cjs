@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('kairotecDesktop', {
     onEstado: cb => { const f = (_e, v) => cb(v); ipcRenderer.on('kairotec:cerebro', f); return () => ipcRenderer.removeListener('kairotec:cerebro', f) },
   },
   onGo: cb => ipcRenderer.on('kairotec:go', (_e, v) => cb(v)),
+  notificar: (titulo, texto, dados) => ipcRenderer.send('kairotec:notificar', { titulo, texto, dados }),
+  onNotif: cb => ipcRenderer.on('kairotec:notif', (_e, v) => cb(v)),
   onMini: cb => ipcRenderer.on('kairotec:mini', (_e, v) => cb(v)),
   toggleMini: () => ipcRenderer.send('kairotec:toggle-mini'),
   onWidgetPrint: cb => ipcRenderer.on('kairotec:widget-print', () => cb()),

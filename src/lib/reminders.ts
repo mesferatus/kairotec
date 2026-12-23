@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { lembretesNoLugar } from './lugar'
 import { eventsOn } from './recur'
 import { useEffect } from 'react'
 import type { Data, RotinaAgenda } from './types'
@@ -14,6 +15,8 @@ export function emReuniao(data: Data, now = new Date()) {
 /** Notificação com botões de ação (Feito / Adiar 1h) quando o navegador permite; senão, simples. */
 export async function notify(title: string, body: string, tag: string, data?: Record<string, string>) {
   try {
+    // .exe: notificação do Windows com botões Concluir / Adiar 1 h
+    const dk = window.kairotecDesktop; if (dk?.notificar) { dk.notificar(title, body, data); return }
     if (!('Notification' in window) || Notification.permission !== 'granted') return
     const reg = await navigator.serviceWorker?.getRegistration()
     if (reg) { await reg.showNotification(title, { body, tag, icon: '/icon-192.png', data, actions: data ? [{ action: 'feito', title: '✅ Feito' }, { action: 'adiar', title: '⏰ Adiar 1h' }] : [] } as NotificationOptions); return }
@@ -23,6 +26,7 @@ export async function notify(title: string, body: string, tag: string, data?: Re
 /** Ação tocada numa notificação (navegador ou app Android) → evento "kairotec:notif" na janela. */
 export function listenNotifActions() {
   const emit = (action: string, data: Record<string, string>) => window.dispatchEvent(new CustomEvent('kairotec:notif', { detail: { action, data } }))
+  window.kairotecDesktop?.onNotif?.(v => emit(v.action, v.data ?? {}))
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'kairotec:notif') emit(e.data.action, e.data.data ?? {}) })
   const m = location.hash.match(/notif=([^&]+)/)
   if (m) { try { const x = JSON.parse(decodeURIComponent(m[1])); setTimeout(() => emit(x.action, x.data ?? {}), 1500) } catch { /* ignore */ } history.replaceState(null, '', location.pathname + location.search) }
@@ -65,7 +69,7 @@ async function scheduleNative(list: Lembrete[]) {
     if (!Capacitor.isNativePlatform()) return
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     if ((await LocalNotifications.requestPermissions()).display !== 'granted') return
-    const future = list.filter(l => !l.done && new Date(l.at).getTime() > Date.now() + 5000)
+    const future = list.filter(l => !l.done && !l.lugar && new Date(l.at).getTime() > Date.now() + 5000)
     const pending = (await LocalNotifications.getPending()).notifications.filter(n => !n.extra?.rotina).map(n => n.id)
     const want = future.map(l => nid(l.id)), drop = pending.filter(id => !want.includes(id))
     if (drop.length) await LocalNotifications.cancel({ notifications: drop.map(id => ({ id })) })
@@ -81,6 +85,19 @@ export function useKaiReminders(data: Data, fire: (l: Lembrete) => void) {
     tick(); const i = setInterval(tick, 15000); return () => clearInterval(i)
   }, [data.lembretes, data.events, data.settings.naoPerturbeReuniao, fire]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { scheduleNative(data.lembretes ?? []) }, [data.lembretes])
+}
+
+/** Lembretes por lugar: acompanha a posição (só enquanto houver algum pendente) e avisa ao chegar. */
+export function useLembretesLugar(data: Data, fire: (l: Lembrete) => void) {
+  const pend = (data.lembretes ?? []).filter(l => !l.done && l.lugar), lugares = data.settings.lugares ?? []
+  const chave = pend.map(l => l.id).join(',') + '|' + lugares.map(l => l.id + l.raio).join(',')
+  useEffect(() => {
+    if (!pend.length || !lugares.length || !('geolocation' in navigator)) return
+    const id = navigator.geolocation.watchPosition(p => {
+      for (const l of lembretesNoLugar(pend, lugares, { lat: p.coords.latitude, lon: p.coords.longitude })) fire(l)
+    }, () => { /* sem permissão ou sem GPS: segue sem avisar por lugar */ }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 30000 })
+    return () => navigator.geolocation.clearWatch(id)
+  }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /**

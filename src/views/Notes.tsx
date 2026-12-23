@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
-import { Btn, Icon, Empty, spring, Modal } from '../components/ui'
+import { Btn, Icon, Empty, spring, Modal, useIsMobile } from '../components/ui'
+import { abrirEmJanela } from '../lib/janela'
 import { COVERS, ICONS, coverBg } from '../lib/art'
 import { TEMPLATES } from '../lib/blocks'
 import type { Note } from '../lib/types'
@@ -72,7 +73,9 @@ export default function Notes() {
   const [q, setQ] = useState('')
   const [listOpen, setListOpen] = useState(true)
   const [cofreAberto, setCofreAberto] = useState<{ id: string; doc?: unknown[]; body: string; chave: CryptoKey } | null>(null)
-  const [picker, setPicker] = useState<'icon' | 'cover' | 'tpl' | 'menu' | 'move' | 'hist' | null>(null)
+  const [lado, setLado] = useState<string | null>(null)
+  const isMob = useIsMobile()
+  const [picker, setPicker] = useState<'icon' | 'cover' | 'tpl' | 'menu' | 'move' | 'hist' | 'ladoEscolher' | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   // como no AppFlowy: o painel de páginas recolhe (« / Ctrl+\\) e cada seção abre e fecha; fica lembrado neste aparelho
   const [painel, setPainel] = useState(() => localStorage.getItem('kairotec:notas-painel') !== '0')
@@ -104,6 +107,20 @@ export default function Notes() {
   const [kaiOut, setKaiOut] = useState<{ acts: Action[]; on: Record<number, boolean> } | null>(null)
   useEffect(() => { setKaiOut(null); setKaiMenu(false) }, [sel])
   const note = data.notes.find(n => n.id === sel)
+  const notaLado = lado ? data.notes.find(n => n.id === lado && !n.trashed) : undefined
+  // a mesma página editada em outra janela: recarrega o editor daqui com o texto novo
+  const meuTexto = useRef<{ id?: string; body?: string }>({})
+  useEffect(() => {
+    if (!note || note.cofre) return
+    const m = meuTexto.current
+    if (m.id !== note.id) { meuTexto.current = { id: note.id, body: note.body }; return }
+    if (note.body !== m.body) { m.body = note.body; setRev(r => r + 1) }
+  }, [note?.id, note?.body]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ladoTexto = useRef<{ id?: string; body?: string; v: number }>({ v: 0 })
+  if (notaLado && (ladoTexto.current.id !== notaLado.id || ladoTexto.current.body !== notaLado.body)) {
+    if (ladoTexto.current.id === notaLado.id) ladoTexto.current.v++
+    ladoTexto.current = { id: notaLado.id, body: notaLado.body, v: ladoTexto.current.v }
+  }
 
   const open = (id?: string) => { setSel(id); setListOpen(false); setPicker(null) }
   useEffect(() => { const h = () => { create() }; window.addEventListener('kairotec:new-page', h); return () => window.removeEventListener('kairotec:new-page', h) })
@@ -379,7 +396,7 @@ export default function Notes() {
           <span className="tpl-c" style={{ background: coverBg(t.cover) }} /><span className="tpl-n">{t.icon} {t.name}</span></motion.button>)}</div>
       </motion.div>}</AnimatePresence>
 
-      {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página cofreAberto" action="Nova página" onAction={() => create()} />}
+      {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página aberta" action="Nova página" onAction={() => create()} />}
       <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
@@ -397,8 +414,12 @@ export default function Notes() {
                 <button onClick={() => kaiTool('tags')}>🏷️ Sugerir tags</button>
               </motion.div>}</AnimatePresence></div>}
             <div style={{ position: 'relative' }}><Btn variant="ghost icon" title="Mais" onClick={() => setPicker(picker === 'menu' ? null : 'menu')}>⋯</Btn>
-              <AnimatePresence>{(picker === 'menu' || picker === 'move' || picker === 'hist') && <motion.div className="pmenu" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
-                {picker === 'hist' ? <>
+              <AnimatePresence>{(picker === 'menu' || picker === 'move' || picker === 'hist' || picker === 'ladoEscolher') && <motion.div className="pmenu" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
+                {picker === 'ladoEscolher' ? <>
+                  <div className="slash-t">Qual página abrir ao lado?</div>
+                  <div style={{ maxHeight: 320, overflow: 'auto' }}>{data.notes.filter(n => !n.trashed && n.id !== note.id && !n.db).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 40).map(n =>
+                    <button key={n.id} onClick={() => { setLado(n.id); setPicker(null) }}>{n.icon ?? '📄'} {n.title || 'Sem título'}</button>)}</div>
+                </> : picker === 'hist' ? <>
                   <div className="slash-t">Histórico de versões</div>
                   {!note.versions?.length && <div className="muted" style={{ padding: '6px 10px', fontSize: 13 }}>Ainda não há versões antigas. Elas são guardadas a cada 10 min de edição.</div>}
                   {note.versions?.map((v, i) => <button key={i} title={v.body.slice(0, 200)} onClick={async () => { if (!await confirmar(`Voltar para a versão de ${new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}? (a atual vira uma versão no histórico)`, { ok: 'Voltar' })) return; upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: v.title, body: v.body, doc: undefined }); setRev(r => r + 1); setPicker(null); toast('Versão restaurada · Ctrl+Z desfaz') }}>
@@ -424,6 +445,8 @@ export default function Notes() {
                   <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
                   <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>
                   <button onClick={() => { save({ privada: !note.privada }); setPicker(null); toast(note.privada ? 'Página visível de novo na busca e para a Kai' : '🙈 Página privada: fora da busca, das recentes e da Kai') }}>{note.privada ? '👁 Deixar de ser privada' : '🙈 Página privada'}</button>
+                  {!isMob && <button onClick={() => { setPicker(null); abrirEmJanela(note.id) }}>🪟 Abrir em outra janela</button>}
+                  {!isMob && <button onClick={() => { setPicker('ladoEscolher') }}>◫ Abrir outra página ao lado</button>}
                   {!note.db && <button onClick={() => { setPicker(null); void protegerSenha() }}>{note.cofre ? '🔓 Tirar a senha' : '🔐 Proteger com senha'}</button>}
                   <button onClick={() => { save({ locked: !note.locked }); setPicker(null); toast(note.locked ? 'Página destravada' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔓 Destravar página' : '🔒 Travar página'}</button>
                   <button onClick={() => { setOutline(o => !o); setPicker(null) }}>☰ {outline ? 'Esconder sumário' : 'Mostrar sumário'}</button>
@@ -466,10 +489,10 @@ export default function Notes() {
           return <nav className="outline"><div className="side-sec" style={{ padding: '0 0 6px' }}>Sumário</div>
             {hs.length ? hs.map((h, i) => <button key={i} style={{ paddingLeft: (h[1].length - 1) * 14 + 8 }} onClick={() => { const t = h[2].replace(/[*_`]/g, '').trim(); const el = [...document.querySelectorAll('.bn-editor [data-content-type="heading"]')].find(x => x.textContent?.trim() === t); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}>{h[2].replace(/[*_`]/g, '')}</button>)
               : <span className="muted" style={{ fontSize: 13 }}>Sem títulos ainda — use / Título.</span>}</nav> })()}
-        {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, cofreAberto só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
+        {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, aberta só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
         {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}>🔐</div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
         note.db ? <Database db={note} open={open} /> :
-          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else save({ doc, body }) }} onLink={link}
+          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }) } }} onLink={link}
             page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => open(p.id) } }}
             renderDb={id => { const db = data.notes.find(n => n.id === id && n.db && !n.trashed); return db ? <div>
               <button className="bdb-t" onClick={() => open(db.id)}>{db.icon} {db.title || 'Banco de dados'} <span className="muted">↗</span></button><Database db={db} open={open} /></div> : null }}
@@ -488,5 +511,16 @@ export default function Notes() {
           {backlinks.map(b => <button key={b.id} className="subpage" onClick={() => open(b.id)}><span>{b.icon ?? '📄'}</span>{b.title}</button>)}</div>}
       </motion.div>}</AnimatePresence>
     </div>
+    {notaLado && notaLado.id !== note?.id && <aside className="nota-lado" aria-label="Página ao lado">
+      <div className="crumbs"><b style={{ flex: 1 }}>{notaLado.icon ?? '📄'} {notaLado.title || 'Sem título'}</b>
+        <button className="btn ghost sm" onClick={() => { open(notaLado.id); setLado(null) }} title="Abrir esta como principal">⇄</button>
+        <button className="btn ghost sm icon" aria-label="Fechar página ao lado" onClick={() => setLado(null)}><Icon n="x" s={14} /></button></div>
+      {notaLado.cofre || notaLado.db ? <p className="muted" style={{ padding: 16 }}>Abra esta página como principal para ver.</p> :
+        <Suspense fallback={<div className="skel"><i style={{ width: '80%' }} /></div>}><NotionEditor key={'lado:' + notaLado.id + ':' + ladoTexto.current.v} readOnly={notaLado.locked} doc={notaLado.doc} body={notaLado.body}
+          onChange={(doc, body) => { ladoTexto.current.body = body; upsertNote({ id: notaLado.id, doc, body, tags: tagsOf(body) }) }} onLink={link} onReady={() => { /* sem Kai na página ao lado */ }}
+          page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => setLado(p.id) } }}
+          renderDb={() => <span className="muted">Banco de dados (abra como principal)</span>}
+          onCreate={() => upsertNote({ title: 'Nova página', icon: '📄', parentId: notaLado.id, folder: 'Geral', body: '' }).id} /></Suspense>}
+    </aside>}
   </motion.div>
 }
