@@ -67,12 +67,14 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
     return out.sort((a, b) => b.score - a.score).slice(0, filtrando ? 30 : 9)
   }, [f, index, data.projects])
   useEffect(() => { if (open) { setQ(''); setI(0) } }, [open])
-  const pick = (k: number) => { opts[k]?.run(); close() }
+  const recentes = data.settings.buscasRecentes ?? []
+  const pick = (k: number) => { const t = q.trim(); if (t) setSettings({ buscasRecentes: [t, ...recentes.filter(x => x !== t)].slice(0, 8) }); opts[k]?.run(); close() }
   const dica = (d: string) => { setQ(x => (x.trim() ? x.trim() + ' ' : '') + (d.startsWith('@') || d.startsWith('#') ? d[0] : d + ' ')); setI(0) }
   return <AnimatePresence>{open && <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
     <motion.div className="modal pal" role="dialog" aria-label="Buscar ou executar" initial={{ opacity: 0, scale: .96, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
       <input autoFocus aria-label="Buscar ou executar" placeholder="Buscar ou executar… (ex.: @projeto prazo:semana)" value={q} onChange={e => { setQ(e.target.value); setI(0) }}
         onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(x + 1, opts.length - 1)) } if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(x - 1, 0)) } if (e.key === 'Enter') pick(i); if (e.key === 'Escape') close() }} />
+      {!q && recentes.length > 0 && <div className="row wrap pal-rec" style={{ gap: 6, padding: '8px 14px 0' }}><small className="muted">Recentes:</small>{recentes.map(r => <button key={r} type="button" className="chip" onClick={() => { setQ(r); setI(0) }}>🕘 {r}</button>)}<button type="button" className="chip" onClick={() => setSettings({ buscasRecentes: [] })} aria-label="Limpar buscas recentes">✕</button></div>}
       {!q && <div className="row wrap pal-dicas" style={{ gap: 6, padding: '6px 14px 0' }}>{DICAS.map(d => <button key={d} type="button" className="chip" onClick={() => dica(d)}>{d}</button>)}</div>}
       <div style={{ padding: '6px 0 8px', maxHeight: '55vh', overflow: 'auto' }}>{opts.map((o, k) => <div key={k} className={`opt ${k === i ? 'on' : ''}`} onMouseEnter={() => setI(k)} onClick={() => pick(k)}>{o.l}<small>{o.h}</small></div>)}
         {!opts.length && <div className="opt muted">Nada encontrado</div>}</div>

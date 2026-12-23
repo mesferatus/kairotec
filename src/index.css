@@ -2721,3 +2721,24 @@ html.daltonico { --ok: color-mix(in srgb, #0072b2 62%, var(--text)) !important; 
 .proj-ico-in { width: 46px !important; flex: none; text-align: center; padding: 0 4px }
 .fonte-tela { margin-top: 10px; font-size: 13px } .fonte-tela summary { cursor: pointer; padding: 4px 0 } .fonte-tela label { margin: 4px 0 }
 .onde-esta { margin-top: 10px } .onde-esta summary { cursor: pointer; font-weight: 600; padding: 4px 0 }
+.dash-org { display: flex; justify-content: center; margin: 4px 0 8px }
+@media (min-width: 900px) { .dash-org { position: absolute; right: 18px; bottom: 6px; margin: 0 } }
+.org-l { display: grid; gap: 4px } .org-i { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; background: var(--hover); font-size: 14px }
+
+/* foco em tela cheia */
+.foco-cheio { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 16%, var(--bg)), var(--bg) 70%) }
+.fc-t { font-size: clamp(64px, 16vw, 140px); font-weight: 700; letter-spacing: -.02em; line-height: 1 }
+.fc-bar { width: min(420px, 80vw); height: 8px; border-radius: 8px; background: var(--hover); overflow: hidden } .fc-bar i { display: block; height: 100%; background: var(--accent) }
+.fc-n { font-size: 20px; font-weight: 600; max-width: 640px }
+.cofre-f { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 60px 20px; text-align: center }
+/* busca em tela cheia no celular */
+@media (max-width: 760px) {
+  .modal.pal { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; top: 0; transform: none }
+  .modal.pal input { font-size: 17px; padding-top: max(14px, env(safe-area-inset-top)) }
+}
+/* modo uma mão: o conteúdo começa perto do polegar */
+@media (max-width: 760px) { html.uma-mao .page { padding-top: 30vh } html.uma-mao .modal.pal input { margin-top: 30vh } }
+.bn-barra { position: fixed; left: 0; right: 0; z-index: 60; display: flex; gap: 2px; overflow-x: auto; padding: 6px 8px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0,0,0,.08) }
+.bn-barra button { flex: 0 0 auto; min-width: 42px; height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font-size: 16px }
+.bn-barra button:active { background: var(--hover) }

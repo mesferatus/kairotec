@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Icon, spring } from './ui'
@@ -36,6 +37,10 @@ export function FocusTimer() {
   }, [el, pomo, t, toast])
   const show = (s: number) => `${String(Math.floor(Math.abs(s) / 60)).padStart(2, '0')}:${String(Math.abs(s) % 60).padStart(2, '0')}`
   const pct = pomo ? Math.min(1, el / POMO) : 0
+  const [cheia, setCheia] = useState(false)
+  useEffect(() => { if (!t) setCheia(false) }, [t])
+  useEffect(() => { if (!cheia) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setCheia(false) }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [cheia])
+  const parar = () => { const m = stopTimer(); toast(m ? `${m} min registrados em "${task!.title}"` : 'Cronômetro parado') }
   return <AnimatePresence>{t && task && <motion.div className="focus" initial={{ y: -30, opacity: 0, scale: .9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -30, opacity: 0 }} transition={spring}>
     <span className="focus-kai" title="A Kai segura o cronômetro pra você"><KaiFace size={26} mood={pomo && left < 60 ? 'wow' : 'think'} /></span>
     <svg width="30" height="30" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" strokeWidth="4" />
@@ -44,6 +49,15 @@ export function FocusTimer() {
     <div className="focus-t"><b className="mono">{pomo ? (left >= 0 ? show(left) : '+' + show(left)) : show(el)}</b><span>{task.title}</span></div>
     <div className="focus-amb" role="group" aria-label="Som ambiente">{([['chuva', '🌧️'], ['cafe', '☕'], ['mar', '🌊']] as const).map(([k, e]) =>
       <button key={k} className={amb === k ? 'on' : ''} title={`Som de ${k}`} aria-pressed={amb === k} onClick={() => setAmb(a => a === k ? null : k)}>{e}</button>)}</div>
-    <button className="btn sm" onClick={() => { const m = stopTimer(); toast(m ? `${m} min registrados em "${task.title}"` : 'Cronômetro parado') }}><Icon n="check" s={14} /> Parar</button>
+    <button className="btn ghost sm icon" title="Foco em tela cheia" aria-label="Foco em tela cheia" onClick={() => setCheia(true)}>⛶</button>
+    <button className="btn sm" onClick={parar}><Icon n="check" s={14} /> Parar</button>
+    {cheia && createPortal(<motion.div className="foco-cheio" role="dialog" aria-label="Foco em tela cheia" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <KaiFace size={150} mood={pomo && left < 60 ? 'wow' : 'think'} />
+      <div className="fc-t mono">{pomo ? (left >= 0 ? show(left) : '+' + show(left)) : show(el)}</div>
+      {pomo && <div className="fc-bar"><i style={{ width: `${pct * 100}%` }} /></div>}
+      <div className="fc-n">{task.title}</div>
+      <div className="row" style={{ gap: 10 }}><button className="btn" onClick={() => setCheia(false)}>Sair da tela cheia</button><button className="btn primary" onClick={() => { setCheia(false); parar() }}>✓ Terminei</button></div>
+      <small className="muted">A Kai segura o tempo. Esc sai.</small>
+    </motion.div>, document.body)}
   </motion.div>}</AnimatePresence>
 }

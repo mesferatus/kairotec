@@ -16,6 +16,7 @@ import { bnToMd, inlineMd, mdInline, type BnBlock } from '../lib/bn'
 import type { KaiTool } from '../components/NotionEditor'
 import { KaiFace } from '../components/Kai'
 import { confirmar, perguntar } from '../components/Dialogo'
+import { cifrar, cifrarCom, decifrar } from '../lib/cofre'
 import { abrirMenu } from '../lib/menuContexto'
 import { clicavel } from '../lib/clicavel'
 import { diffLinhas, ladoALado } from '../lib/diff'
@@ -70,6 +71,7 @@ export default function Notes() {
   const [sel, setSel] = useState<string | undefined>(() => takeNote() ?? data.notes.find(n => n.pinned)?.id ?? data.notes.find(n => !n.parentId)?.id)
   const [q, setQ] = useState('')
   const [listOpen, setListOpen] = useState(true)
+  const [cofreAberto, setCofreAberto] = useState<{ id: string; doc?: unknown[]; body: string; chave: CryptoKey } | null>(null)
   const [picker, setPicker] = useState<'icon' | 'cover' | 'tpl' | 'menu' | 'move' | 'hist' | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   // como no AppFlowy: o painel de páginas recolhe (« / Ctrl+\\) e cada seção abre e fecha; fica lembrado neste aparelho
@@ -154,6 +156,29 @@ export default function Notes() {
   const exportMd = (n: Note) => { download(new Blob([`# ${n.icon ?? ''} ${n.title}\n\n${n.body}`], { type: 'text/markdown' }), `${n.title || 'pagina'}.md`) }
   const descendants = (id: string): string[] => data.notes.filter(n => n.parentId === id).flatMap(n => [n.id, ...descendants(n.id)])
   const save = (p: Partial<Note>) => note && upsertNote({ id: note.id, ...p, ...(p.body !== undefined ? { tags: tagsOf(p.body) } : {}) })
+  const tempoCofre = useRef<ReturnType<typeof setTimeout>>()
+  const guardarCofre = (id: string, chave: CryptoKey, sal: string, doc: unknown[] | undefined, body: string) => {
+    clearTimeout(tempoCofre.current)
+    tempoCofre.current = setTimeout(() => { void cifrarCom(chave, sal, JSON.stringify({ doc, body })).then(cofre => upsertNote({ id, cofre })) }, 500)
+  }
+  const abrirCofre = async () => {
+    if (!note?.cofre) return
+    const senha = await perguntar(`Senha de "${note.title || 'Sem título'}"`, { senha: true, ok: 'Abrir' }); if (!senha) return
+    try { const { texto, chave } = await decifrar(note.cofre, senha); const o = JSON.parse(texto) as { doc?: unknown[]; body: string }; setCofreAberto({ id: note.id, doc: o.doc, body: o.body ?? '', chave }) }
+    catch { toast('Senha errada') }
+  }
+  const protegerSenha = async () => {
+    if (!note) return
+    if (note.cofre) {
+      if (cofreAberto?.id !== note.id) { toast('Abra a página com a senha primeiro'); return }
+      save({ cofre: undefined, doc: cofreAberto.doc, body: cofreAberto.body }); setCofreAberto(null); toast('Senha removida'); return
+    }
+    const s1 = await perguntar('Escolha uma senha para esta página. Se esquecer, não dá para recuperar.', { senha: true, ok: 'Continuar' }); if (!s1) return
+    const s2 = await perguntar('Repita a senha', { senha: true, ok: 'Proteger' }); if (s2 !== s1) { if (s2 !== null) toast('As senhas não batem'); return }
+    const { cofre } = await cifrar(JSON.stringify({ doc: note.doc, body: note.body }), s1)
+    upsertNote({ id: note.id, cofre, doc: undefined, body: '', versions: [], tags: [] }); setCofreAberto(null)
+    toast('🔐 Página protegida: o conteúdo agora fica cifrado')
+  }
   const link = (title: string) => {
     const ex = data.notes.find(n => n.title.toLowerCase() === title.toLowerCase())
     if (ex) open(ex.id); else { create({ title, parentId: note?.id }); toast('Página criada') }
@@ -354,7 +379,7 @@ export default function Notes() {
           <span className="tpl-c" style={{ background: coverBg(t.cover) }} /><span className="tpl-n">{t.icon} {t.name}</span></motion.button>)}</div>
       </motion.div>}</AnimatePresence>
 
-      {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página aberta" action="Nova página" onAction={() => create()} />}
+      {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página cofreAberto" action="Nova página" onAction={() => create()} />}
       <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
@@ -399,6 +424,7 @@ export default function Notes() {
                   <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
                   <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>
                   <button onClick={() => { save({ privada: !note.privada }); setPicker(null); toast(note.privada ? 'Página visível de novo na busca e para a Kai' : '🙈 Página privada: fora da busca, das recentes e da Kai') }}>{note.privada ? '👁 Deixar de ser privada' : '🙈 Página privada'}</button>
+                  {!note.db && <button onClick={() => { setPicker(null); void protegerSenha() }}>{note.cofre ? '🔓 Tirar a senha' : '🔐 Proteger com senha'}</button>}
                   <button onClick={() => { save({ locked: !note.locked }); setPicker(null); toast(note.locked ? 'Página destravada' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔓 Destravar página' : '🔒 Travar página'}</button>
                   <button onClick={() => { setOutline(o => !o); setPicker(null) }}>☰ {outline ? 'Esconder sumário' : 'Mostrar sumário'}</button>
                   <button onClick={() => { exportMd(note); setPicker(null) }}>⬇ Exportar .md</button>
@@ -440,8 +466,10 @@ export default function Notes() {
           return <nav className="outline"><div className="side-sec" style={{ padding: '0 0 6px' }}>Sumário</div>
             {hs.length ? hs.map((h, i) => <button key={i} style={{ paddingLeft: (h[1].length - 1) * 14 + 8 }} onClick={() => { const t = h[2].replace(/[*_`]/g, '').trim(); const el = [...document.querySelectorAll('.bn-editor [data-content-type="heading"]')].find(x => x.textContent?.trim() === t); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}>{h[2].replace(/[*_`]/g, '')}</button>)
               : <span className="muted" style={{ fontSize: 13 }}>Sem títulos ainda — use / Título.</span>}</nav> })()}
-        {note.db ? <Database db={note} open={open} /> :
-          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked ? ':l' : '')} readOnly={note.locked} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.doc} body={note.body} onChange={(doc, body) => save({ doc, body })} onLink={link}
+        {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, cofreAberto só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
+        {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}>🔐</div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
+        note.db ? <Database db={note} open={open} /> :
+          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else save({ doc, body }) }} onLink={link}
             page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => open(p.id) } }}
             renderDb={id => { const db = data.notes.find(n => n.id === id && n.db && !n.trashed); return db ? <div>
               <button className="bdb-t" onClick={() => open(db.id)}>{db.icon} {db.title || 'Banco de dados'} <span className="muted">↗</span></button><Database db={db} open={open} /></div> : null }}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Seg, useIsMobile, Page, Empty } from '../components/ui'
 import { useEditors } from '../components/editors'
 import { eventsOn } from '../lib/recur'
@@ -20,6 +20,21 @@ export default function Calendar() {
   const sw = <Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
   const [inicio, setInicio] = useState<{ y: number; m: number }>()
   const mobile = useIsMobile()
+  // pinça com dois dedos: abrir = aproxima (ano → mês → semana), fechar = afasta
+  const modoRef = useRef(mode); modoRef.current = mode
+  useEffect(() => {
+    let d0 = 0
+    const dist = (e: TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+    const ini = (e: TouchEvent) => { d0 = e.touches.length === 2 ? dist(e) : 0 }
+    const mov = (e: TouchEvent) => {
+      if (!d0 || e.touches.length !== 2) return
+      const r = dist(e) / d0, m = modoRef.current
+      const prox = r > 1.35 ? (m === 'ano' ? 'mes' : m === 'mes' ? 'semana' : null) : r < .7 ? (m === 'semana' ? 'mes' : m === 'mes' ? 'ano' : null) : null
+      if (prox) { d0 = 0; set(prox); navigator.vibrate?.(8) }
+    }
+    document.addEventListener('touchstart', ini, { passive: true }); document.addEventListener('touchmove', mov, { passive: true })
+    return () => { document.removeEventListener('touchstart', ini); document.removeEventListener('touchmove', mov) }
+  }, [])
   if (mode === 'lista') return <Lista switcher={sw} />
   if (mode === 'ano') return <Ano switcher={sw} abrirMes={(y, m) => { setInicio({ y, m }); set('mes') }} />
   return <>{mode === 'mes' ? <Planner switcher={sw} inicio={inicio} /> : <Agenda switcher={sw} />}{!mobile && <Bandeja />}</>

@@ -186,5 +186,34 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
           ...(q && !list.some(p => p.title.toLowerCase() === q) ? [{ title: `＋ Nova página “${q0.replace(/^\[+/, '').trim()}”`, group: 'Ligar a página', onItemClick: () => link(q0.replace(/^\[+/, '').trim()) }] : [])]
       }) as (q: string) => Promise<DefaultReactSuggestionItem[]>} />
     </BlockNoteView>
+    {!readOnly && <BarraCelular editor={editor} />}
+  </div>
+}
+
+/** Celular: barra de formatação colada em cima do teclado enquanto você escreve. */
+function BarraCelular({ editor }: { editor: any }) {
+  const [foco, setFoco] = useState(false), [base, setBase] = useState(0)
+  useEffect(() => {
+    if (!matchMedia('(max-width: 760px)').matches) return
+    const el = editor.domElement as HTMLElement | undefined; if (!el) return
+    const vv = window.visualViewport
+    const pos = () => setBase(vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0)
+    const on = () => { setFoco(true); pos() }, off = () => setTimeout(() => { if (!el.contains(document.activeElement)) setFoco(false) }, 150)
+    el.addEventListener('focusin', on); el.addEventListener('focusout', off); vv?.addEventListener('resize', pos); vv?.addEventListener('scroll', pos)
+    return () => { el.removeEventListener('focusin', on); el.removeEventListener('focusout', off); vv?.removeEventListener('resize', pos); vv?.removeEventListener('scroll', pos) }
+  }, [editor])
+  if (!foco) return null
+  const tipo = (type: string, props?: Record<string, unknown>) => { const b = editor.getTextCursorPosition().block; editor.updateBlock(b, b.type === type && !props ? { type: 'paragraph' } : { type, props }) }
+  const estilo = (k: string) => editor.toggleStyles({ [k]: true })
+  const segura = (f: () => void) => (e: { preventDefault: () => void }) => { e.preventDefault(); f(); editor.focus() }
+  return <div className="bn-barra" style={{ bottom: base }} role="toolbar" aria-label="Formatação">
+    <button onPointerDown={segura(() => estilo('bold'))} aria-label="Negrito"><b>B</b></button>
+    <button onPointerDown={segura(() => estilo('italic'))} aria-label="Itálico"><i>I</i></button>
+    <button onPointerDown={segura(() => estilo('strike'))} aria-label="Riscado"><s>S</s></button>
+    <button onPointerDown={segura(() => tipo('heading', { level: 2 }))} aria-label="Título">T</button>
+    <button onPointerDown={segura(() => tipo('checkListItem'))} aria-label="Caixa de seleção">☑</button>
+    <button onPointerDown={segura(() => tipo('bulletListItem'))} aria-label="Lista">•</button>
+    <button onPointerDown={segura(() => tipo('numberedListItem'))} aria-label="Lista numerada">1.</button>
+    <button onPointerDown={segura(() => editor.undo?.())} aria-label="Desfazer">↶</button>
   </div>
 }

@@ -1,3 +1,4 @@
+import { setVibrar } from './lib/vibrar'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MenuTarefa } from './components/MenuTarefa'
 import { ACOES_ATALHO, atalhoDe, combo, mostrar, precisaForaDoTexto, type AcaoAtalho } from './lib/atalhos'
@@ -301,6 +302,8 @@ function Shell() {
   useEffect(() => { setSoundOn(data.settings.sounds !== false) }, [data.settings.sounds])
   useEffect(() => { setTemaSom(data.settings.theme) }, [data.settings.theme])
   useEffect(() => { document.documentElement.classList.toggle('daltonico', !!data.settings.daltonico) }, [data.settings.daltonico])
+  useEffect(() => { document.documentElement.classList.toggle('uma-mao', !!data.settings.umaMao) }, [data.settings.umaMao])
+  useEffect(() => { setVibrar(data.settings.vibrar !== false) }, [data.settings.vibrar])
   const amigo = useMemo(() => amigoDoDia(new Date(), data.settings.aniversario), [data.settings.aniversario])
   // dias de uso (para as conquistas) + aviso quando destrava roupinha nova
   useEffect(() => {
