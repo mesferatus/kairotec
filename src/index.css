@@ -2694,3 +2694,22 @@ html.menos-anim .fundo-anim { display: none; }
   html.print-note .print-capa p { font-size: 15px; color: #555; margin: 0; border-top: 3px solid #111; padding-top: 12px; width: 60% }
   html.print-note .print-capa small { position: absolute; bottom: 4vh; left: 8%; color: #999; letter-spacing: .2em; text-transform: uppercase }
 }
+
+/* gráfico na resposta da Kai */
+.kai-graf { margin: 10px 0 2px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, transparent) }
+.kai-graf figcaption { font-size: 12px; color: var(--muted); margin-bottom: 6px }
+.kai-graf-b { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: 110px; align-items: end }
+.kai-graf-b > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; font-size: 11px }
+.kai-graf-b i { display: block; width: 70%; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--accent) 45%, transparent) }
+.kai-graf-b .on i { background: var(--accent) }
+.kai-graf-b span { color: var(--muted) } .kai-graf-b small { font-size: 10.5px }
+.kai-amigo { position: absolute; left: -16px; top: -10px; font-size: 20px; pointer-events: none; animation: amigo-pula 2.4s ease-in-out infinite; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)) }
+@keyframes amigo-pula { 0%, 100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-6px) rotate(6deg) } }
+.menos-anim .kai-amigo { animation: none }
+
+/* minijogo de pausa */
+.jogo-ini { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 10px 0 }
+.jogo-area { position: relative; height: min(52vh, 360px); margin-top: 8px; border-radius: 14px; overflow: hidden; touch-action: none;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%), var(--hover) }
+.jogo-alvo { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; font-size: 34px; line-height: 1; cursor: pointer; padding: 6px }
+.focus-kai { display: inline-flex; margin-right: -6px; z-index: 1 }

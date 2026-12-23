@@ -5,12 +5,15 @@ import { FAIXAS, insights, mapaCalor, mesAMes, metaDoMes } from '../lib/insights
 import { perguntar } from '../components/Dialogo'
 import { pctDelta } from '../lib/kpi'
 import { printMonthReport } from '../lib/printreport'
+import { exportarPptx } from '../lib/pptx'
+import { hoursOf } from '../lib/recur'
+import { startOfWeek } from '../lib/date'
 import { KpiPanel } from '../components/Extras'
 import { Card, Page, Seg, CountUp, Empty, plural } from '../components/ui'
 
 /** Painel de BI pessoal: horas, prazos, lead time e ritmo, por período. */
 export default function Insights() {
-  const { data, setSettings } = useStore()
+  const { data, setSettings, toast } = useStore()
   const [days, setDays] = useState<'7' | '30' | '90' | '365'>('30')
   const [calor, setCalor] = useState(false)
   const [mesVer, setMesVer] = useState(false)
@@ -20,6 +23,9 @@ export default function Insights() {
   const meta = data.settings.metaPrazo, mm = useMemo(() => meta ? metaDoMes(data, meta) : null, [data, meta])
   const definirMeta = async () => { const v = await perguntar('Meta do mês: quantos % das entregas no prazo? (deixe vazio para tirar)', { valor: String(meta ?? 90), inputMode: 'numeric', ok: 'Salvar' }); if (v === null) return; const n = Math.round(Number(v)); setSettings({ metaPrazo: v.trim() && n > 0 && n <= 100 ? n : undefined }) }
   const r = useMemo(() => insights(data, Number(days)), [data, days])
+  const metaFoco = data.settings.metaFocoSemana
+  const focoSemana = useMemo(() => { const a = startOfWeek(new Date(), data.settings.weekStart).toISOString(); return Math.round(data.tasks.reduce((s, t) => s + hoursOf(t, a), 0) * 10) / 10 }, [data.tasks, data.settings.weekStart])
+  const definirMetaFoco = async () => { const v = await perguntar('Meta de horas de foco por semana (deixe vazio para tirar)', { valor: String(metaFoco ?? 10), inputMode: 'numeric', ok: 'Salvar' }); if (v === null) return; const n = Math.round(Number(v.replace(',', '.')) * 2) / 2; setSettings({ metaFocoSemana: v.trim() && n > 0 && n <= 80 ? n : undefined }) }
   const prev = useMemo(() => { const n = new Date(); n.setDate(n.getDate() - Number(days)); return insights(data, Number(days), n) }, [data, days])
   const dl = (a: number | null, b: number | null, menorMelhor = false) => { const p = pctDelta(a, b); if (p === null || p === 0) return null
     const bom = menorMelhor ? p < 0 : p > 0; return <span style={{ color: bom ? 'var(--ok)' : 'var(--warn)', fontSize: 12, fontWeight: 600 }}>{p > 0 ? '▲' : '▼'} {Math.abs(p)}%</span> }
@@ -31,7 +37,8 @@ export default function Insights() {
   return <Page>
     <div className="head"><div><h1>Insights</h1><p>Seu BI pessoal — como você entrega, onde vai seu tempo.</p></div><div className="sp" />
       <Seg value={days} onChange={setDays} options={[{ v: '7', l: '7 dias' }, { v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
-      <button className="btn sm ghost" style={{ marginLeft: 8 }} title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button></div>
+      <button className="btn sm ghost" style={{ marginLeft: 8 }} title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}>⬇ PDF do mês</button>
+      <button className="btn sm ghost" title="Baixar o painel como apresentação PowerPoint" onClick={async () => { toast('Montando a apresentação…'); try { await exportarPptx(data, Number(days)); toast('📊 PowerPoint baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}>⬇ PowerPoint</button></div>
     <div className="ins">
       <div className="kpis ins-k" tabIndex={0} aria-label="Indicadores">
         {[
@@ -44,6 +51,9 @@ export default function Insights() {
           <div className="v" style={{ color: k.c }}>{k.v === null ? '—' : <CountUp value={k.v} suffix={k.suf ?? ''} />}</div><div className="s">{k.s}{k.d && <> · {k.d} <span className="muted">{days === '7' ? 'vs semana anterior' : 'vs período anterior'}</span></>}</div>
           {k.l === 'No prazo' && <button className="meta-mes" onClick={definirMeta} title="Definir a meta do mês">
             {mm ? <><span className="bar"><i style={{ width: `${Math.min(100, (mm.pct ?? 0) / meta! * 100)}%`, background: mm.bateu ? 'var(--ok)' : 'var(--accent)' }} /></span><small>{mm.pct === null ? `meta ${meta}% · sem entregas com prazo no mês` : `mês: ${mm.pct}% de ${meta}%${mm.bateu ? ' 🎯' : ''}`}</small></> : <small>🎯 definir meta do mês</small>}
+          </button>}
+          {k.l === 'Foco' && <button className="meta-mes" onClick={definirMetaFoco} title="Definir a meta de foco da semana">
+            {metaFoco ? <><span className="bar"><i style={{ width: `${Math.min(100, focoSemana / metaFoco * 100)}%`, background: focoSemana >= metaFoco ? 'var(--ok)' : 'var(--accent)' }} /></span><small>semana: {focoSemana}h de {metaFoco}h{focoSemana >= metaFoco ? ' 🎯' : ''}</small></> : <small>🎯 meta de foco semanal</small>}
           </button>}</Card>)}
       </div>
 

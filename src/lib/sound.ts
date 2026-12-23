@@ -16,8 +16,13 @@ function ac() {
   if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   return ctx
 }
+/* cada família de tema tem seu "timbre": o mesmo som num tom diferente */
+let tom = 1, onda: OscillatorType | undefined
+const TOM: Record<string, [number, OscillatorType?]> = { praia: [1.12], festa: [1.19, 'triangle'], show: [1.26, 'triangle'], espaco: [.84, 'sine'], galaxia: [.84, 'sine'], meianoite: [.89], noite: [.89], magia: [1.33, 'sine'], bruxinha: [1.33, 'sine'], realeza: [.94, 'triangle'], cozinha: [1.06], primavera: [1.12, 'sine'], jardim: [1.12, 'sine'], gotico: [.79, 'triangle'], neon: [1.19, 'square'] }
+export const setTemaSom = (tema?: string) => { const t = TOM[tema ?? ''] ?? [1]; tom = t[0]; onda = t[1] }
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', vol = .08, slide?: number) {
   const c = ac(); if (!c) return
+  freq *= tom; if (slide) slide *= tom; if (onda && type !== 'square') type = onda
   const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain()
   o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur)
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur)
