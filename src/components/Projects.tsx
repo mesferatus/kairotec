@@ -4,12 +4,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
 import { compartilharProjeto, linkProjeto, pararProjeto } from '../lib/shareprojeto'
 import { canShareLive, WEB_URL } from '../lib/sharelist'
-import { confirmar } from './Dialogo'
+import { confirmar, perguntar } from './Dialogo'
 import { logErro } from '../lib/diag'
 import { applyTemplate, modeloDoProjeto, PROJ_TEMPLATES, type ProjTemplate } from '../lib/projetos'
 import { useEditors } from './editors'
 import { Btn, DoneToggle, Empty, Icon, spring } from './ui'
 import { fmt, today } from '../lib/date'
+import { AREAS_VIDA } from '../lib/tarefasExtra'
 import type { FileLink, Milestone, Project } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
 import { clicavel } from '../lib/clicavel'
@@ -92,12 +93,15 @@ export function Projects({ filter }: { filter?: string }) {
               <AddRow placeholder="Pasta, link do SharePoint ou do painel Power BI" onAdd={url => set({ links: [...(p.links ?? []), { id: nid(), name: url.split(/[\\/]/).filter(Boolean).pop() ?? url, url, kind: kindOf(url) }] })} />
             </section>
           </div>
+          <div className="row wrap" style={{ gap: 6, margin: '6px 0' }}><span className="side-sec" style={{ padding: 0 }}>🌱 Área da vida</span>{AREAS_VIDA.map(a => <button key={a} className={`chip ${p.areaVida === a ? 'on' : ''}`} onClick={() => set({ areaVida: p.areaVida === a ? undefined : a })}>{a}</button>)}
+            <span className="sp" style={{ flex: 1 }} /><button className="btn ghost sm" title="O app mostra só este projeto por um tempo" onClick={async () => { const h = await perguntar('Focar neste projeto por quantas horas?', { valor: '2', inputMode: 'numeric', ok: 'Focar' }); const n = Number(h?.replace(',', '.')); if (!(n > 0)) return; setSettings({ focoProjeto: { id: p.id, ate: new Date(Date.now() + n * 36e5).toISOString() } }); toast(`🎯 Foco em ${p.name} por ${n}h: o resto fica escondido`) }}>🎯 Focar só neste projeto</button></div>
           <div className="side-sec" style={{ marginTop: 6 }}>🧭 Fases</div>
           {(p.fases ?? []).length > 0 ? <div className="prj-fases">{(p.fases ?? []).map((f, i) => { const tf = tasks.filter(t => t.fase === f.id), fd = tf.filter(t => t.status === 'done').length, pc = tf.length ? Math.round(fd / tf.length * 100) : 0
             return <div key={f.id} className="prj-fase"><span className="prj-fase-n">{i + 1}. {f.nome}</span><span className="prj-pct"><i style={{ width: `${pc}%`, background: p.color }} /></span><small className="mono muted">{fd}/{tf.length}</small>
               <button className="btn ghost icon sm" aria-label={`Apagar fase ${f.nome}`} onClick={() => set({ fases: (p.fases ?? []).filter(x => x.id !== f.id) })}><Icon n="x" s={12} /></button></div> })}
             {tasks.some(t => !t.fase) && <small className="muted">{tasks.filter(t => !t.fase).length} entrega(s) sem fase · escolha a fase ao abrir a tarefa</small>}</div>
-            : <button className="btn ghost sm" style={{ marginBottom: 6 }} onClick={() => set({ fases: ['Planejamento', 'Execução', 'Entrega'].map(nome => ({ id: nid(), nome })) })}>Usar Planejamento · Execução · Entrega</button>}
+            : <div className="row wrap" style={{ gap: 6, marginBottom: 6 }}><button className="btn ghost sm" onClick={() => set({ fases: ['Planejamento', 'Execução', 'Entrega'].map(nome => ({ id: nid(), nome })) })}>Usar Planejamento · Execução · Entrega</button>
+              <button className="btn ghost sm" title="Ciclo de melhoria contínua" onClick={() => set({ fases: ['P · Planejar', 'D · Fazer', 'C · Checar', 'A · Agir'].map(nome => ({ id: nid(), nome })) })}>Usar ciclo PDCA</button></div>}
           <AddRow placeholder="Nova fase (ex.: Testes)" onAdd={nome => set({ fases: [...(p.fases ?? []), { id: nid(), nome }] })} />
           <div className="side-sec" style={{ marginTop: 6 }}>📦 Entregas</div>
           <div className="prj-tasks">

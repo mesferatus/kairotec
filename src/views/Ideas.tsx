@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Btn, Card, Icon, Page, spring } from '../components/ui'
 import { KaiFace } from '../components/Kai'
+import { Listas } from '../components/Listas'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { organize } from '../lib/kai'
 import { voiceError, listen, voiceSupported, ditadoDoWindows } from '../lib/voice'
@@ -68,6 +69,7 @@ export default function Ideas() {
           </>}
         </Card>
       </motion.div>}</AnimatePresence>
+      <Listas />
     </div>
   </Page>
 }

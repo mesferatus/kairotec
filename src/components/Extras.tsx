@@ -52,6 +52,7 @@ export function KpiPanel() {
     save(ks); toast(`📊 ${pts.length} valores importados`)
   }
   return <Card title={<span className="row" style={{ gap: 8 }}>Meus indicadores <button className="btn sm ghost" onClick={() => setNovo(v => !v)}>{novo ? 'Cancelar' : '+ Indicador'}</button>
+    {!kpis.some(k => /otif/i.test(k.nome)) && <button className="btn sm ghost" title="Cria OTIF, lead time e acuracidade de estoque com metas" onClick={() => save([...kpis, { id: uid(), nome: 'OTIF', unidade: '%', meta: 95, maiorMelhor: true, pontos: [] }, { id: uid(), nome: 'Lead time', unidade: ' dias', meta: 3, maiorMelhor: false, pontos: [] }, { id: uid(), nome: 'Acuracidade de estoque', unidade: '%', meta: 99.5, maiorMelhor: true, pontos: [] }])}>🚚 Logística</button>}
     <label className="btn sm ghost" title="Importar de planilha (Data, Indicador, Valor)">⬆ Planilha<input type="file" accept=".csv,.xlsx,.txt" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importar(f) }} /></label></span>} sub="você lança, a Kai acompanha" delay={.05} className="ins-wide">
     {novo && <div className="kpi-new">
       <input className="input" placeholder="Nome (ex.: OTIF)" value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} />
@@ -64,7 +65,8 @@ export function KpiPanel() {
       <div className="kpi-grid">{kpis.map(k => { const s = kpiStatus(k)
         return <div key={k.id} className="kpi-c">
           <div className="row" style={{ gap: 6 }}><b style={{ flex: 1 }}>{k.nome}</b>
-            {s.bom !== undefined && <span className="chip" style={{ color: s.bom ? 'var(--ok)' : 'var(--warn)' }}>{s.bom ? 'na meta' : 'fora da meta'}</span>}
+            {s.bom !== undefined && (() => { const perto = !s.bom && s.last && k.meta !== undefined && Math.abs(s.last.v - k.meta) <= Math.abs(k.meta) * .03
+              return <span className="chip" title="Semáforo: verde na meta, amarelo perto (até 3%), vermelho longe" style={{ color: s.bom ? 'var(--ok)' : perto ? 'var(--c4, #e0a800)' : 'var(--warn)' }}>{s.bom ? '🟢 na meta' : perto ? '🟡 perto da meta' : '🔴 fora da meta'}</span> })()}
             <button className="btn ghost icon sm" title="Excluir" onClick={async () => { if (await confirmar(`Excluir o indicador ${k.nome}?`, { ok: 'Excluir', perigo: true })) save(kpis.filter(x => x.id !== k.id)) }}>✕</button></div>
           <div className="kpi-v">{s.last ? s.last.v.toLocaleString('pt-BR') : '—'}<small>{k.unidade}</small>
             {s.delta !== undefined && s.delta !== 0 && <span style={{ color: (s.delta > 0) === (k.maiorMelhor ?? true) ? 'var(--ok)' : 'var(--warn)' }}>{s.delta > 0 ? '▲' : '▼'} {Math.abs(Math.round(s.delta * 100) / 100).toLocaleString('pt-BR')}</span>}</div>

@@ -6,6 +6,17 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23f', data: '23/12/2026', itens: [
+    '📥 Caixa de entrada nas Entregas (o que entrou sem projeto e sem prazo) e 🔁 revisão da semana guiada com as 3 da semana.',
+    '🌱 Áreas da vida nos projetos (Trabalho, Pessoal, Saúde, Estudos) e 🎯 foco num projeto só por algumas horas.',
+    '👥 Pessoas e follow-up: o que está com cada um, o que você espera de quem, texto de cobrança e página de 1:1.',
+    '📋 Listas simples (filmes, livros, cursos com progresso), checklists prontos e 🏔️ metas de longo prazo ligadas às do trimestre.',
+    '⏱️ Registrar horas à mão, relatório de horas por projeto/cliente em Excel e pomodoro com ciclos do seu jeito.',
+    '⚠️ Registro de ocorrências com tarefa de ação, 🧩 5W2H na tarefa, ciclo PDCA, 🐟 diagrama de Ishikawa e 🚚 KPIs de logística com semáforo.',
+    '🗣️ A ata de reunião já cria as tarefas com o responsável (“@Ana”, “Carlos: …”).',
+    '🧠 Cartões de estudo das suas notas com repetição espaçada e 🖍️ destaques de leitura.',
+    '🔗 Agenda como link .ics para assinar, exportar para Obsidian, importar/exportar Todoist e TickTick, e aviso por webhook ao concluir.',
+  ] },
   { id: '2026-12-23e', data: '23/12/2026', itens: [
     '☁️ Com a sincronização ligada, uma cópia por dia vai para o GitHub (cifrada com sua senha), com 14 dias de versões para voltar.',
     '🩺 O app confere e conserta sozinho itens quebrados; em Ajustes → Dados tem “Verificar dados” e “Liberar espaço”.',

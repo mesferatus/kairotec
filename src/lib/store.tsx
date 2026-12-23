@@ -306,6 +306,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // histórico: guarda o que mudou (só as últimas 40 mudanças)
       const mud = mudancas(prev, res, id => d0.projects.find(p => p.id === id)?.name ?? 'nenhum')
       if (mud.length) res.historico = [...(prev?.historico ?? []), ...mud.map(o => ({ at: new Date().toISOString(), quem: d0.settings.userName?.split(' ')[0], o }))].slice(-40)
+      // webhook: avisa outro serviço (Zapier, n8n, Teams…) quando uma tarefa é concluída
+      const wh = d0.settings.webhookConcluir
+      if (wh && !CONVIDADO && res.status === 'done' && prev?.status !== 'done') void fetch(wh, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento: 'tarefa_concluida', titulo: res.title, projeto: d0.projects.find(p => p.id === res.projectId)?.name, prazo: res.due, concluidaEm: new Date().toISOString(), etiquetas: res.tags }) }).catch(() => {})
       // tarefa recorrente: ao concluir, nasce a próxima
       let next: Task | undefined
       if (res.repeat && res.status === 'done' && prev?.status !== 'done') {

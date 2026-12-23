@@ -39,7 +39,8 @@ export default function Dashboard() {
   const email = () => { const r = rel(); location.href = `mailto:?subject=${encodeURIComponent(r.title)}&body=${encodeURIComponent(plainReport(r.body))}` }
   const week = useMemo(() => { const d = new Date(); const back = (d.getDay() - data.settings.weekStart + 7) % 7; return Array.from({ length: 7 }, (_, i) => addDays(d, i - back)) }, [data.settings.weekStart])
   const selEvents = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
-  const selTasks = data.tasks.filter(x => !escondeNoDescanso(x, data.settings.fimExpediente) && x.due === sel && x.status !== 'done' && !(sel === t && x.estrelaDia === t))
+  const focoP = data.settings.focoProjeto && data.settings.focoProjeto.ate > new Date().toISOString() ? data.settings.focoProjeto.id : undefined
+  const selTasks = data.tasks.filter(x => !escondeNoDescanso(x, data.settings.fimExpediente) && (!focoP || x.projectId === focoP) && x.due === sel && x.status !== 'done' && !(sel === t && x.estrelaDia === t))
   const tres = minhas3(data.tasks, t)
   // a Kai lembra o que você costuma fazer neste dia da semana (e ainda não está na lista de hoje)
   const doDia = useMemo(() => { const wd = new Date().getDay(), abertos = new Set(data.tasks.filter(x => x.status !== 'done' && x.due === t).map(x => x.title.toLowerCase()))

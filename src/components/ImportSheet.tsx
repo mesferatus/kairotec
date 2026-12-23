@@ -7,6 +7,7 @@ import { applyImport, buildImport, FIELD_LABEL, guessFields, parseTable, readXls
 import { fmt } from '../lib/date'
 import { play } from '../lib/sound'
 import { ehTrello, trelloParaLinhas } from '../lib/trello'
+import { ehTickTick, ehTodoist, tickTickParaLinhas, todoistParaLinhas } from '../lib/todoist'
 
 /** Importar planilha (Excel, CSV ou colado do Power BI) → tarefas. Abre com o evento 'kairotec:import'. */
 export function ImportSheet() {
@@ -21,7 +22,10 @@ export function ImportSheet() {
     if (/\.xlsx$/i.test(f.name)) return readXlsx(f)
     const txt = await f.text()
     if (/\.json$/i.test(f.name) || txt.trimStart().startsWith('{')) { const j: unknown = JSON.parse(txt); if (ehTrello(j)) return trelloParaLinhas(j); throw new Error('json') }
-    return parseTable(txt)
+    const t = parseTable(txt)
+    if (ehTodoist(t)) return todoistParaLinhas(t, f.name.replace(/\.csv$/i, ''))
+    if (ehTickTick(t)) return tickTickParaLinhas(t)
+    return t
   }
   const load = (r: string[][]) => { if (!r.length) return toast('Não achei linhas nessa planilha'); setRows(r); setFields(guessFields(r[0])); setHeader(true) }
   const preview = useMemo(() => rows.length ? buildImport(data, rows, fields, header) : null, [data, rows, fields, header])
@@ -35,7 +39,7 @@ export function ImportSheet() {
         {!rows.length ? <>
           <div className="imp-hello"><KaiFace size={46} mood="happy" /><span className="muted">Traga suas entregas do Excel ou do Power BI: escolha o arquivo ou cole as linhas (com o cabeçalho). Eu descubro as colunas sozinha.</span></div>
           <label className="imp-drop" onDragOver={e => e.preventDefault()} onDrop={async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { try { load(await lerArquivo(f)) } catch { toast('Não consegui ler esse arquivo') } } }}>
-            <Icon n="sheet" s={26} /><b>Escolher arquivo .xlsx, .csv ou JSON do Trello</b><small className="muted">ou arraste para cá</small>
+            <Icon n="sheet" s={26} /><b>Escolher arquivo .xlsx, .csv, JSON do Trello ou CSV do Todoist/TickTick</b><small className="muted">ou arraste para cá</small>
             <input type="file" hidden accept=".xlsx,.csv,.txt,.json,text/csv,application/json" onChange={async e => { const f = e.target.files?.[0]; if (f) { try { load(await lerArquivo(f)) } catch { toast('Não consegui ler esse arquivo') } } }} />
           </label>
           <textarea className="input" rows={5} placeholder={'…ou cole aqui (Ctrl+V) linhas copiadas do Excel:\nAtividade\tPrazo\tProjeto\tPrioridade\nDashboard OTIF\t15/12\tBI Logística\tAlta'} value={paste} onChange={e => setPaste(e.target.value)} />

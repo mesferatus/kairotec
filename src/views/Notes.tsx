@@ -25,6 +25,7 @@ import { diffLinhas, ladoALado } from '../lib/diff'
 import { compartilharNota, linkNota, pararNota } from '../lib/sharenota'
 import { canShareLive, WEB_URL } from '../lib/sharelist'
 import { Comments } from '../components/Comentarios'
+import { IshikawaDiagrama, lerIshikawa } from '../components/Ishikawa'
 
 const NotionEditor = lazy(() => import('../components/NotionEditor').then(m => ({ default: m.NotionEditor })))
 const tagsOf = (body: string) => [...new Set([...body.matchAll(/(?:^|\s)#([\p{L}\w-]+)/gu)].map(m => m[1]))]
@@ -81,12 +82,14 @@ export default function Notes() {
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const ed = useRef<any>(null)
   const [kaiMenu, setKaiMenu] = useState(false)
+  const [verIshi, setVerIshi] = useState(false)
   const [leitura, setLeitura] = useState(false) // modo leitura: sem botões, letra maior, sem editar
   const [busca, setBusca] = useState(false)
   const [rev, setRev] = useState(0)
   const [kaiOut, setKaiOut] = useState<{ acts: Action[]; on: Record<number, boolean> } | null>(null)
   useEffect(() => { setKaiOut(null); setKaiMenu(false); setLeitura(false); setBusca(false); avisarNotaAberta(sel) }, [sel])
   const note = data.notes.find(n => n.id === sel)
+  const ishi = useMemo(() => note && /^#{2,3}\s+Máquina\s*$/mi.test(note.body) ? lerIshikawa(note.body) : null, [note])
   const notaLado = lado ? data.notes.find(n => n.id === lado && !n.trashed) : undefined
   // a mesma página editada em outra janela: recarrega o editor daqui com o texto novo
   const meuTexto = useRef<{ id?: string; body?: string }>({})
@@ -397,6 +400,7 @@ export default function Notes() {
 
       {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página aberta" action="Nova página" onAction={() => create()} />}
       <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''} ${leitura ? 'nleitura' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
+        {verIshi && ishi && <IshikawaDiagrama dados={ishi} fechar={() => setVerIshi(false)} />}
         {busca && <BuscaPagina editor={() => ed.current} raiz={() => document.querySelector<HTMLElement>('.notes .nmain .bn-editor') ?? document.querySelector<HTMLElement>('.notes .bn-editor')} fechar={() => setBusca(false)} podeEditar={!note.locked && !leitura} />}
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
@@ -404,8 +408,9 @@ export default function Notes() {
             <span className="muted">{note.icon} {note.title}</span>
             <span style={{ flex: 1 }} />
             {leitura && <Btn variant="ghost sm sair-leitura" onClick={() => setLeitura(false)}>✏️ Editar</Btn>}
+            {ishi && <Btn variant="ghost sm" title="Ver como diagrama espinha de peixe" onClick={() => setVerIshi(true)}>🐟 Diagrama</Btn>}
             <Btn variant="ghost icon" title={note.pinned ? 'Remover dos favoritos' : 'Favoritar'} onClick={() => save({ pinned: !note.pinned })} style={{ color: note.pinned ? 'var(--accent)' : undefined }}>{note.pinned ? '★' : '☆'}</Btn>
-            <span className="muted mono desk-only" style={{ fontSize: 11 }}>{note.body.split(/\s+/).filter(Boolean).length} palavras · editada {new Date(note.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            <span className="muted mono desk-only" style={{ fontSize: 11 }}>{note.body.split(/\s+/).filter(Boolean).length} palavras · {Math.max(1, Math.round(note.body.split(/\s+/).filter(Boolean).length / 200))} min de leitura · editada {new Date(note.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
             {!note.db && <div style={{ position: 'relative' }}><motion.button className="kai-pg-btn" whileTap={{ scale: .92 }} onClick={() => setKaiMenu(m => !m)} title="Ferramentas da Kai"><KaiFace size={22} mood="happy" level={data.settings.kaiXp ?? 0} /> Kai</motion.button>
               <AnimatePresence>{kaiMenu && <motion.div className="pmenu kai-pmenu" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
                 <div className="slash-t">Kai nesta página</div>
