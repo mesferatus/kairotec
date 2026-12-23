@@ -45,3 +45,39 @@ ${inner}
   const w = f.contentWindow!; w.document.open(); w.document.write(html); w.document.close()
   setTimeout(() => { w.focus(); w.print(); setTimeout(() => f.remove(), 1000) }, 250)
 }
+
+const STATUS_PT: Record<string, string> = { backlog: 'Backlog', todo: 'A fazer', doing: 'Em andamento', review: 'Revisão', done: 'Concluídas' }
+const dm = (s?: string) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : ''
+
+/** Lista de tarefas numa folha bonita: agrupada por coluna, com caixinhas para marcar no papel. */
+export function printTarefas(d: Data, tasks: Data['tasks'], titulo = 'Minhas entregas') {
+  const pj = (id?: string) => d.projects.find(p => p.id === id)?.name ?? ''
+  const md = [`# ${titulo}`, '']
+  for (const s of ['doing', 'todo', 'review', 'backlog', 'done']) {
+    const l = tasks.filter(t => t.status === s).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
+    if (!l.length) continue
+    md.push(`## ${STATUS_PT[s]} (${l.length})`, '', '| | Tarefa | Projeto | Prazo | Quem |', '|---|---|---|---|---|')
+    for (const t of l) md.push(`| ${s === 'done' ? '☑' : '☐'} | ${t.title.replace(/\|/g, '/')} | ${pj(t.projectId)} | ${dm(t.due)} | ${t.resp ?? ''} |`)
+    md.push('')
+  }
+  printMd(titulo, md.join('\n'))
+}
+
+/** A semana numa folha: um bloco por dia com os compromissos e as entregas que vencem. */
+export function printSemana(d: Data, inicio: Date, eventsOn: (evs: Data['events'], ds: string) => Data['events']) {
+  const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+  const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  const fim = new Date(inicio); fim.setDate(fim.getDate() + 6)
+  const titulo = `Semana de ${dm(iso(inicio))} a ${dm(iso(fim))}`
+  const md = [`# ${titulo}`, '']
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(inicio); x.setDate(x.getDate() + i); const ds = iso(x)
+    const evs = eventsOn(d.events, ds).sort((a, b) => a.start.localeCompare(b.start)), tks = d.tasks.filter(t => t.due === ds && t.status !== 'done')
+    md.push(`## ${DIAS[x.getDay()]}, ${dm(ds)}`, '')
+    if (!evs.length && !tks.length) md.push('Livre', '')
+    for (const e of evs) md.push(`- **${e.start}–${e.end}** ${e.title}`)
+    for (const t of tks) md.push(`- [ ] ${t.title}`)
+    md.push('')
+  }
+  printMd(titulo, md.join('\n'))
+}

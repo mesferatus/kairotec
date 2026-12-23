@@ -16,7 +16,7 @@ import { avisosKai } from './lib/avisoKai'
 import { feriadoBrasil, mostrarFeriadosAlemanha } from './lib/feriados'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
-import { updateWidget } from './lib/widget'
+import { updateWidget, lugaresParaAndroid, lugaresJaAvisados } from './lib/widget'
 import { monthlyReport, prevMonthKey } from './lib/monthly'
 import { achievements, OUTFITS } from './lib/wellbeing'
 import { temaDaRoupa } from './lib/temasRoupa'
@@ -29,8 +29,12 @@ import { Tour } from './components/Tour'
 import { Palette } from './components/Palette'
 import { Novidades } from './components/Novidades'
 import { requestNote } from './lib/nav'
+import { LequeCriar } from './components/LequeCriar'
+import { Abas } from './components/Abas'
+import { listen } from './lib/voice'
+import { parseQuick } from './lib/parse'
 import { mandarArquivoKai } from './lib/kaiConversa'
-import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, takeShortcut } from './lib/native'
+import { APK_URL, apkUpdateAvailable, onBackButton, seguirFonteDoCelular, takeFocoWidget, takeSharedFotos, takeShared, takeSharedFile, takeShortcut } from './lib/native'
 import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
 import { amigoDoDia } from './lib/amigos'
 import { Minijogo } from './components/Minijogo'
@@ -66,6 +70,7 @@ const NAV = [
   { id: 'widgets', l: 'Widgets', i: 'grid', k: '', C: Widgets, mob: false },
   { id: 'ajustes', l: 'Ajustes', i: 'gear', k: '9', C: Settings, mob: false },
 ]
+const NOMES_TELA: Record<string, string> = Object.fromEntries(NAV.map(n => [n.id, n.l]))
 const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario', agenda: 'calendario' }
 
 function Shell() {
@@ -76,7 +81,7 @@ function Shell() {
   useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
   const [pal, setPal] = useState(false)
   useReminders(data)
-  const { toast, replaceAll, setSettings, upsertNote } = useAcoes()
+  const { toast, replaceAll, setSettings, upsertNote, upsertTask } = useAcoes()
   const live = useRef(data); live.current = data
   // rotinas agendadas: confere a cada minuto (e ao abrir) se alguma passou do horário
   const storeApi = useStore()
@@ -122,9 +127,26 @@ function Shell() {
   // texto compartilhado de outro app vai direto para a Kai
   useEffect(() => {
     const go = () => takeShared().then(t => { if (!t) return; try { localStorage.setItem('kairotec:kai-draft', t.slice(0, 600)) } catch { /* ignore */ } setView(v => v === 'assistente' ? 'inicio' : v); setTimeout(() => setView('assistente'), 30); toast('📥 Recebi o texto — confira e envie para a Kai') })
-    const atalho = () => takeShortcut().then(a => { if (!a) return; if (a === 'nova') quick(); else setView(a === 'agenda' ? 'calendario' : 'assistente') })
+    const atalho = () => takeShortcut().then(a => { if (!a) return; if (a === 'nova') quick(); else if (a === 'ditar') ditarTarefa(); else if (a === 'foco') setView('bemestar'); else setView(a === 'agenda' ? 'calendario' : 'assistente') })
     const arq = () => takeSharedFile().then(f => { if (!f) return; mandarArquivoKai(f); toast(`📥 Recebi ${f.name} — a Kai já está lendo`) })
-    go(); atalho(); arq(); const v = () => { if (!document.hidden) { go(); atalho(); arq() } }
+    // foco feito pelo widget (app fechado): o tempo entra numa tarefa "Foco pelo widget", e aparece nas horas de foco
+    const foco = () => takeFocoWidget().then(l => {
+      if (!l.length) return
+      const d = live.current, t = d.tasks.find(x => x.tags?.includes('foco-widget'))
+      const min = Math.round(l.reduce((a, s) => a + (Date.parse(s.end) - Date.parse(s.start)) / 60000, 0))
+      upsertTask(t ? { id: t.id, timeLog: [...(t.timeLog ?? []), ...l] } : { title: 'Foco pelo widget', status: 'done', priority: 'baixa', tags: ['foco-widget'], timeLog: l })
+      toast(`⏱️ ${min} min de foco pelo widget guardados`)
+    })
+    // várias fotos de uma vez (Galeria → Compartilhar → Kairotec): uma nota com todas, já reduzidas
+    const fotos = () => takeSharedFotos().then(async l => {
+      if (!l.length) return
+      const { fotoParaDataUrl } = await import('./lib/foto')
+      const urls = await Promise.all(l.map(u => fetch(u).then(r => r.blob()).then(b => fotoParaDataUrl(b)).catch(() => u)))
+      const quando = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      const n = upsertNote({ title: `${urls.length} fotos · ${quando}`, icon: '🖼️', folder: 'Fotos', tags: ['foto'], body: '', doc: [...urls.map(url => ({ type: 'image', props: { url, caption: '', previewWidth: 520 } })), { type: 'paragraph', content: [] }] })
+      requestNote(n.id); setView('notas'); toast(`🖼️ ${urls.length} fotos viraram uma nota`)
+    })
+    go(); atalho(); arq(); foco(); fotos(); const v = () => { if (!document.hidden) { go(); atalho(); arq(); foco(); fotos() } }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // resumo da manhã: uma vez por dia, mostra (e fala, se a voz estiver ligada)
@@ -182,6 +204,8 @@ function Shell() {
     const desk = window.kairotecDesktop; if (!desk) return
     document.documentElement.classList.add('desk')
     desk.onQuick(() => quick())
+    desk.onCriarTexto?.(t => criarDeTexto(t, '⚡'))
+    desk.onMidia?.(k => { const d = live.current; if (k === 'stop' || d.timer) { if (d.timer) { const m = storeApi.stopTimer(); toast(`⏹ Foco parado · ${m} min`) } return } const ult = d.tasks.filter(x => x.timeLog?.length && x.status !== 'done').sort((a, b) => b.timeLog![b.timeLog!.length - 1].end.localeCompare(a.timeLog![a.timeLog!.length - 1].end))[0]; if (ult) { storeApi.startTimer(ult.id); toast(`▶ Foco em ${ult.title}`) } else toast('Comece um foco numa tarefa primeiro') })
     desk.onGo?.(v => { if (v === 'kai-conversa') setKaiAberta(true); else setView(v) })
     desk.onMini?.(m => document.documentElement.classList.toggle('mini', m))
     desk.onPrint?.(url => {
@@ -334,7 +358,13 @@ function Shell() {
     }
     window.addEventListener('kairotec:notif', h); return () => window.removeEventListener('kairotec:notif', h)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { updateWidget(data) }, [data])
+  useEffect(() => { updateWidget(data); void lugaresParaAndroid(data) }, [data])
+  // o Android já avisou (app fechado) de um lembrete por lugar: marca como feito sem avisar de novo
+  useEffect(() => {
+    const ver = () => lugaresJaAvisados().then(ids => { if (!ids.length) return; const d = live.current; replaceAll({ ...d, lembretes: (d.lembretes ?? []).map(x => ids.includes(x.id) ? { ...x, done: true } : x) }) })
+    ver(); const v = () => { if (!document.hidden) ver() }
+    document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // a Kai comemora cada tarefa concluída 🎉
   const doneCount = data.tasks.filter(t => t.status === 'done').length
   const prevDone = useRef(doneCount)
@@ -362,6 +392,36 @@ function Shell() {
   // festa: concluiu tudo o que vencia hoje → confete
   const [party, setParty] = useState(0)
   const isMob = useIsMobile()
+  // texto solto vira tarefa (ditado do widget, janelinha rápida do PC)
+  const criarDeTexto = (t: string, ic = '✅') => {
+    const d = live.current, p = parseQuick(t.slice(0, 200), d.projects)
+    upsertTask({ title: (p.title || t).slice(0, 140), due: p.date, start: p.date, priority: p.priority ?? 'media', projectId: p.projectId, status: 'todo', tags: p.tags })
+    play('pop'); toast(`${ic} Virou tarefa: ${(p.title || t).slice(0, 60)}`)
+  }
+  // botão 🎤 do widget: fala e vira tarefa, sem precisar escrever
+  const ditarTarefa = () => {
+    let feito = false
+    listen(t => { if (feito || !t.trim()) return; feito = true; criarDeTexto(t) },
+      err => { if (err && err !== 'permissao') toast('🎤 Não consegui ouvir. Tente de novo pelo widget.') })
+  }
+  const [leque, setLeque] = useState(false)
+  useEffect(() => seguirFonteDoCelular(), [])
+  useEffect(() => { window.kairotecDesktop?.teclasMidia?.(!!data.settings.teclasMidia) }, [data.settings.teclasMidia])
+  // celular: a barra de baixo some quando você rola para baixo e volta ao subir
+  useEffect(() => {
+    if (!isMob) { document.documentElement.classList.remove('nav-oculta'); return }
+    const pos = new WeakMap<EventTarget, number>(), raiz = document.documentElement
+    const h = (e: Event) => {
+      const el = (e.target === document ? document.scrollingElement : e.target) as HTMLElement | null
+      if (!el || el.closest?.('.modal, .sheet, .leque-bg, .board')) return
+      const y = el.scrollTop, a = pos.get(el) ?? y; pos.set(el, y)
+      if (y < 40 || y - a < -8) raiz.classList.remove('nav-oculta')
+      else if (y - a > 10 && el.scrollHeight - el.clientHeight > 200) raiz.classList.add('nav-oculta')
+    }
+    document.addEventListener('scroll', h, { capture: true, passive: true })
+    return () => { document.removeEventListener('scroll', h, { capture: true }); raiz.classList.remove('nav-oculta') }
+  }, [isMob])
+  useEffect(() => { document.documentElement.classList.remove('nav-oculta') }, [view])
   const [partyIcon, setPartyIcon] = useState<string>()
   useEffect(() => { setSomConcluir(itemEmUso(data, 'som')?.id.slice(4)) }, [data.settings.lojaUso?.som, data.settings.lojaItens]) // eslint-disable-line react-hooks/exhaustive-deps
   // meta do mês batida (com pelo menos 5 entregas): festa uma vez por mês
@@ -430,7 +490,8 @@ function Shell() {
       <motion.b initial={{ opacity: 0, y: 12, letterSpacing: '.2em' }} animate={{ opacity: 1, y: 0, letterSpacing: '-.03em' }} transition={{ delay: .25, duration: .6, ease: [.2, .8, .2, 1] }}>kairotec<span>.</span></motion.b>
       <motion.small initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .55 }}>{hello}{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''} ✨</motion.small>
     </motion.div>}</AnimatePresence>
-    {window.kairotecDesktop && <div className="titlebar"><span>kairotec<i>.</i></span></div>}
+    {window.kairotecDesktop && <div className="titlebar"><span>kairotec<i>.</i></span>
+      <button className="tb-busca" onClick={() => setPal(true)} title="Buscar e comandos"><Icon n="search" s={13} /> Buscar tarefas, notas, comandos…<kbd>Ctrl K</kbd></button></div>}
     <header className="topbar">
       <Logo size={40} />
       <div className="t"><b>kairotec<span style={{ color: 'var(--accent)' }}>.</span></b><span>{hello}{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}</span></div>
@@ -478,7 +539,7 @@ function Shell() {
         <button className="nav search" onClick={() => setPal(true)}><span className="ico"><Icon n="search" /></span><span className="lbl">Buscar</span><kbd>Ctrl K</kbd></button>
         <motion.button whileTap={{ scale: .88, rotate: 90 }} className="brand-new" onClick={create} title={`${view === 'notas' ? 'Nova página' : view === 'calendario' ? 'Novo evento' : 'Nova tarefa'} (N)`} aria-label="Criar"><Icon n="plus" s={18} /></motion.button>
       </div>
-      {NAV.map((n, i) => <Fragment key={n.id}>{i === 2 && <motion.button className="nav-plus" whileTap={{ scale: .88, rotate: 90 }} aria-label="Criar" onClick={create}><Icon n="plus" s={24} /></motion.button>}{i === 4 && <div className="side-sec">Ferramentas</div>}<motion.button whileTap={{ scale: .94 }} key={n.id} className={`nav ${view === n.id ? 'on' : ''} ${n.mob ? '' : 'more'}`} onClick={() => setView(n.id)} aria-label={n.l}>
+      {NAV.map((n, i) => <Fragment key={n.id}>{i === 2 && <motion.button className="nav-plus" whileTap={{ scale: .88, rotate: 90 }} aria-label="Criar" aria-haspopup="menu" onClick={() => isMob ? setLeque(true) : create()}><Icon n="plus" s={24} /></motion.button>}{i === 4 && <div className="side-sec">Ferramentas</div>}<motion.button whileTap={{ scale: .94 }} key={n.id} className={`nav ${view === n.id ? 'on' : ''} ${n.mob ? '' : 'more'}`} onClick={() => setView(n.id)} aria-label={n.l}>
         {view === n.id && <motion.div layoutId="navpill" className="nav-pill" transition={spring} />}
         <span className="ico"><Icon n={n.i} s={18} /></span><span className="lbl">{n.l}</span>
         {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
@@ -490,7 +551,7 @@ function Shell() {
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
-    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
+    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}>{!isMob && <Abas view={view} setView={setView} nomes={NOMES_TELA} />}<AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
@@ -500,6 +561,7 @@ function Shell() {
     <Minijogo />
     <MenuContexto />
     <Ajuda />
+      <LequeCriar aberto={leque} fechar={() => setLeque(false)} irNotas={() => setView('notas')} />
     <ConflitosSync />
   </div></MotionConfig>
 }

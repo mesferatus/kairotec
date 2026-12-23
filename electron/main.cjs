@@ -43,6 +43,35 @@ function boundsOk(b) {
   return screen.getAllDisplays().some(d => b.x >= d.workArea.x - 50 && b.y >= d.workArea.y - 50 && b.x < d.workArea.x + d.workArea.width && b.y < d.workArea.y + d.workArea.height)
 }
 
+const soloId = url => { try { return new URL(url).searchParams.get('solo') } catch { return null } }
+function soloBounds(url) {
+  const b = (readPrefs().solo ?? {})[soloId(url)]
+  return boundsOk(b) ? b : { width: 960, height: 820 }
+}
+
+/** Ctrl+Alt+T: janelinha rápida de tarefa por cima de qualquer programa (o app não precisa aparecer) */
+let rapida = null
+function abrirRapida() {
+  if (rapida && !rapida.isDestroyed()) { rapida.show(); rapida.focus(); return }
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, W = 560, H = 132
+  rapida = new BrowserWindow({ x: Math.round(d.x + (d.width - W) / 2), y: Math.round(d.y + d.height * .22), width: W, height: H, frame: false, resizable: false, alwaysOnTop: true,
+    skipTaskbar: true, show: false, transparent: true, backgroundColor: '#00000000', icon: ICON, title: 'Kairotec · tarefa rápida',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true } })
+  rapida.loadURL('app://kairotec/?rapida=1')
+  rapida.once('ready-to-show', () => { rapida.show(); rapida.focus() })
+  rapida.on('blur', () => { if (rapida && !rapida.isDestroyed()) rapida.close() })
+  rapida.on('closed', () => { rapida = null })
+}
+ipcMain.on('kairotec:rapida-criar', (_e, texto) => { if (win && typeof texto === 'string' && texto.trim()) win.webContents.send('kairotec:criar-texto', texto.trim().slice(0, 300)); if (rapida && !rapida.isDestroyed()) rapida.close() })
+ipcMain.on('kairotec:rapida-fechar', () => { if (rapida && !rapida.isDestroyed()) rapida.close() })
+// janela de página: sempre por cima das outras
+ipcMain.handle('kairotec:sempre-no-topo', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w) return false; w.setAlwaysOnTop(!!on, 'floating'); return w.isAlwaysOnTop() })
+// teclas de mídia controlam o cronômetro de foco (só enquanto você pediu, para não roubar a música dos outros apps)
+ipcMain.on('kairotec:teclas-midia', (_e, on) => {
+  for (const k of ['MediaPlayPause', 'MediaStop']) if (globalShortcut.isRegistered(k)) globalShortcut.unregister(k)
+  if (on) { globalShortcut.register('MediaPlayPause', () => win?.webContents.send('kairotec:midia', 'play')); globalShortcut.register('MediaStop', () => win?.webContents.send('kairotec:midia', 'stop')) }
+})
+
 function createWindow() {
   const p = readPrefs(), b = boundsOk(p.bounds) ? p.bounds : { width: 1440, height: 900 }
   win = new BrowserWindow({
@@ -56,11 +85,14 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => {
     // página do caderno numa janela só dela (os dados andam entre as janelas pelo BroadcastChannel)
     if (url.startsWith('app://kairotec/') && url.includes('?solo=')) return { action: 'allow', overrideBrowserWindowOptions: {
-      width: 960, height: 820, minWidth: 420, minHeight: 360, autoHideMenuBar: true, icon: ICON, title: 'Kairotec · página',
+      ...soloBounds(url), minWidth: 420, minHeight: 360, autoHideMenuBar: true, icon: ICON, title: 'Kairotec · página',
       backgroundColor: readPrefs().bg || '#0b0806', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true } } }
     if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }
   })
-  win.webContents.on('did-create-window', filha => {
+  win.webContents.on('did-create-window', (filha, det) => {
+    // cada página separada lembra o tamanho e a posição dela
+    const id = soloId(det?.url ?? '')
+    if (id) { const g = () => { if (!filha.isMinimized() && !filha.isMaximized()) { const all = readPrefs().solo ?? {}; all[id] = filha.getBounds(); writePrefs({ solo: all }) } }; filha.on('resize', g); filha.on('move', g) }
     filha.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
     filha.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url) } })
   })
@@ -132,6 +164,7 @@ app.whenReady().then(() => {
   globalShortcut.register('Control+Alt+J', () => { show(); win.webContents.send('kairotec:go', 'kai-conversa') }) // conversa flutuante da Kai por cima de qualquer tela
   globalShortcut.register('Control+Alt+M', toggleMini)
   globalShortcut.register('Control+Alt+S', capturarTela) // print da tela inteira vira uma nota
+  globalShortcut.register('Control+Alt+T', abrirRapida)
   setupUpdates()
   setTimeout(checarManha, 4000); setInterval(checarManha, 5 * 60 * 1000)
   setTimeout(sincWidgets, 2500)

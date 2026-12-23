@@ -7,7 +7,7 @@ import { addDays, iso, parse, today, fmt } from '../lib/date'
 import { STATUS_LABEL, type Status } from '../lib/types'
 import { cabeMaisUma } from '../lib/tarefasExtra'
 
-import { EV_MENU_TAREFA as EV, type AbrirMenu as Abrir } from '../lib/menuTarefa'
+import { EV_MENU_TAREFA as EV, EV_MENU_FECHAR, type AbrirMenu as Abrir } from '../lib/menuTarefa'
 
 const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
 
@@ -18,8 +18,9 @@ export function MenuTarefa() {
   useEffect(() => {
     const h = (e: Event) => setM((e as CustomEvent<Abrir>).detail)
     const fecha = (e: KeyboardEvent) => e.key === 'Escape' && setM(null)
-    window.addEventListener(EV, h); window.addEventListener('keydown', fecha)
-    return () => { window.removeEventListener(EV, h); window.removeEventListener('keydown', fecha) }
+    const some = () => setM(null)
+    window.addEventListener(EV, h); window.addEventListener('keydown', fecha); window.addEventListener(EV_MENU_FECHAR, some)
+    return () => { window.removeEventListener(EV, h); window.removeEventListener('keydown', fecha); window.removeEventListener(EV_MENU_FECHAR, some) }
   }, [])
   const x = m ? data.tasks.find(t => t.id === m.id) : undefined
   const t = today()

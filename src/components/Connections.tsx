@@ -94,6 +94,9 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
         <div style={{ flex: 1 }}><b>Recibo do dia no canto da tela, toda manhã</b><div className="muted" style={{ fontSize: 12 }}>A impressorinha aparece fixa no canto direito na primeira vez que o PC liga depois das 6h. O ✕ esconde até o dia seguinte; o 📌 deixa por cima das janelas.</div></div>
         <Btn variant="sm" onClick={e => { e.preventDefault(); void window.kairotecDesktop!.widget!({ mostrar: true }) }}>Mostrar agora</Btn></label>}
       <div className="list-row"><Icon n="bolt" /><div style={{ flex: 1 }}><b>Atalho de qualquer lugar: Ctrl + Alt + K</b><div className="muted" style={{ fontSize: 12 }}>Abre a criação rápida mesmo com o app minimizado.</div></div></div>
+      <div className="list-row"><Icon n="bolt" /><div style={{ flex: 1 }}><b>Tarefa rápida por cima de tudo: Ctrl + Alt + T</b><div className="muted" style={{ fontSize: 12 }}>Abre uma janelinha no meio da tela, em qualquer programa. Escreva e dê Enter: a tarefa vai para o app sem ele aparecer.</div></div></div>
+      <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.teclasMidia} onChange={e => setSettings({ teclasMidia: e.target.checked || undefined })} />
+        <div style={{ flex: 1 }}><b>Teclas de mídia controlam o foco</b><div className="muted" style={{ fontSize: 12 }}>▶/⏸ começa ou para o cronômetro na última tarefa em que você focou; ⏹ para. Enquanto ligado, essas teclas deixam de pausar a música dos outros apps.</div></div></label>
     </Card>}
   </>}
   </>

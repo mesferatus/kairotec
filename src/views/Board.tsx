@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { Page, Icon, Seg, spring, Empty, DoneToggle, useIsMobile } from '../components/ui'
 import { useEditors } from '../components/editors'
 import { Projects } from '../components/Projects'
-import { menuTarefa } from '../lib/menuTarefa'
+import { menuTarefa, EV_ARRASTO, type Arrasto } from '../lib/menuTarefa'
 import { corEtiqueta } from '../lib/tarefasExtra'
 import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
@@ -37,6 +37,49 @@ export default function Board() {
   const [colVista, setColVista] = useState<Status>('todo')
   const irCol = (c: Status) => { setColVista(c); boardRef.current?.querySelector<HTMLElement>(`[data-status="${c}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }) }
   useEffect(() => { if (mobile && view === 'quadro') { const el = boardRef.current?.querySelector<HTMLElement>('[data-status="todo"]'); if (el && boardRef.current) boardRef.current.scrollLeft = el.offsetLeft - 16 } }, [mobile, view])
+  // segurar e arrastar (celular): o cartão segue o dedo e cai na coluna ou na aba embaixo dele
+  const [arr, setArr] = useState<{ id: string; x: number; y: number; alvo?: Status }>()
+  const ultimaAba = useRef<{ c?: Status; t: number }>({ t: 0 })
+  useEffect(() => {
+    const alvoEm = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest('[data-col-aba], [data-status]') as HTMLElement | null)
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<Arrasto>).detail, el = alvoEm(d.x, d.y)
+      const alvo = (el?.dataset.colAba ?? el?.dataset.status) as Status | undefined
+      if (d.fase === 'move') {
+        setArr({ id: d.id, x: d.x, y: d.y, alvo })
+        // parou em cima de uma aba: a coluna aparece
+        const ab = el?.dataset.colAba as Status | undefined
+        if (ab && ultimaAba.current.c !== ab) ultimaAba.current = { c: ab, t: Date.now() }
+        else if (ab && Date.now() - ultimaAba.current.t > 450) { irCol(ab); ultimaAba.current.t = Infinity }
+        if (!ab) ultimaAba.current = { t: 0 }
+        return
+      }
+      setArr(undefined); ultimaAba.current = { t: 0 }
+      const x = data.tasks.find(k => k.id === d.id)
+      if (!x || !alvo || alvo === x.status) return
+      const lim = data.settings.limiteAndamento
+      if (alvo === 'doing' && lim && data.tasks.filter(k => k.status === 'doing').length >= lim) toast(`🚦 Limite de ${lim} em andamento`)
+      upsertTask({ id: x.id, status: alvo }); navigator.vibrate?.([12, 40, 12]); toast(`Movida para ${STATUS_LABEL[alvo]}`)
+    }
+    window.addEventListener(EV_ARRASTO, h); return () => window.removeEventListener(EV_ARRASTO, h)
+  })
+  useEffect(() => {
+    if (!arr) return
+    const trava = (e: TouchEvent) => e.preventDefault() // a tela não rola enquanto o cartão está no dedo
+    document.addEventListener('touchmove', trava, { passive: false }); return () => document.removeEventListener('touchmove', trava)
+  }, [!!arr]) // eslint-disable-line react-hooks/exhaustive-deps
+  // PC: arrastar arquivos (ou e-mails salvos) do Explorer para uma coluna: cada um vira uma tarefa com o anexo
+  const arquivosViramTarefas = async (files: File[], status: Status) => {
+    const { guardarAnexo } = await import('../lib/anexos')
+    let n = 0
+    for (const f of files.slice(0, 20)) {
+      try {
+        const a = await guardarAnexo(f, f.name)
+        upsertTask({ title: f.name.replace(/\.[^.]{1,5}$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 140) || f.name, status, priority: 'media', start: t, projectId: pf !== 'all' ? pf : undefined, anexos: [a] }); n++
+      } catch (err) { toast(err instanceof Error ? err.message : 'Não deu para anexar ' + f.name) }
+    }
+    if (n) toast(n === 1 ? '📎 Arquivo virou tarefa' : `📎 ${n} arquivos viraram tarefas`)
+  }
   const tasks = data.tasks.filter(x => (pf === 'all' || x.projectId === pf) && passaFiltro(x, q))
   const filtros = data.settings.filtrosSalvos ?? []
   const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
@@ -75,23 +118,24 @@ export default function Board() {
       </select>
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
+      {!mobile && <button className="btn icon" title="Imprimir esta lista numa folha" aria-label="Imprimir lista de tarefas" onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}>🖨️</button>}
       {view === 'quadro' && !mobile && <button className={`btn sm ${data.settings.raias ? 'on' : 'ghost'}`} title="Dividir o quadro em raias por projeto" aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}>☰ Raias</button>}
       <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Tabela' }, { v: 'matriz', l: 'Matriz' }, { v: 'linha', l: 'Linha' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 
-    {view === 'quadro' && mobile && <div className="col-abas" role="tablist" aria-label="Colunas">{COLS.map(c => <button key={c} role="tab" aria-selected={colVista === c} className={`chip ${colVista === c ? 'on' : ''}`} onClick={() => irCol(c)}>
+    {view === 'quadro' && mobile && <div className="col-abas" role="tablist" aria-label="Colunas">{COLS.map(c => <button key={c} role="tab" aria-selected={colVista === c} data-col-aba={c} className={`chip ${colVista === c ? 'on' : ''} ${arr?.alvo === c ? 'alvo' : ''}`} onClick={() => irCol(c)}>
       <span className="dot" style={{ background: CC[c] }} />{STATUS_LABEL[c]} <b>{tasks.filter(x => x.status === c).length}</b></button>)}</div>}
     <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'linha' ? <Gantt tasks={tasks} /> : view === 'quadro' && data.settings.raias && !mobile ? <Raias tasks={tasks} sel={sel} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
       const items = tasks.filter(x => x.status === s).sort((a, b) => pesoTopo(b, t) - pesoTopo(a, t) || (a.due ?? '9').localeCompare(b.due ?? '9'))
       const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
-      return <div key={s} data-status={s} className={`col ${over === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
-        onDrop={e => { setOver(undefined); const id = e.dataTransfer.getData('text'); if (cheio && !items.some(i => i.id === id)) toast(`🚦 Limite de ${lim} em andamento: termine uma antes de puxar outra (toque no número da coluna para mudar o limite)`); upsertTask({ id, status: s }) }}>
+      return <div key={s} data-status={s} className={`col ${over === s || arr?.alvo === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
+        onDrop={e => { setOver(undefined); if (e.dataTransfer.files.length) { e.preventDefault(); void arquivosViramTarefas([...e.dataTransfer.files], s); return } const id = e.dataTransfer.getData('text'); if (cheio && !items.some(i => i.id === id)) toast(`🚦 Limite de ${lim} em andamento: termine uma antes de puxar outra (toque no número da coluna para mudar o limite)`); upsertTask({ id, status: s }) }}>
         <div className="col-h"><span className="dot" style={{ background: CC[s] }} />{STATUS_LABEL[s]}{s === 'doing'
             ? <button className={`wip-n ${cheio ? 'wip-cheio' : 'muted'}`} title="Limite de tarefas em andamento ao mesmo tempo (toque para mudar)" aria-label={`${items.length}${lim ? `/${lim}` : ""} em andamento: mudar o limite`} onClick={() => { const n = lim ? (lim >= 5 ? undefined : lim + 1) : 2; setSettings({ limiteAndamento: n }); toast(n ? `🚦 No máximo ${n} em andamento ao mesmo tempo` : '🚦 Sem limite em andamento') }}>{items.length}{lim ? `/${lim}` : ''}</button>
             : <span className="muted" style={{ fontWeight: 500 }}>{items.length}</span>}
           <button className="btn ghost sm" style={{ marginLeft: 'auto' }} aria-label={`Nova tarefa em ${STATUS_LABEL[s]}`} title="Nova tarefa" onClick={() => s === 'todo' ? quick({ kind: 'task' }) : editTask({ status: s, start: t })}><Icon n="plus" s={14} /></button></div>
         <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring} className="swipe"
-          {...(mobile ? { drag: 'x' as const, dragConstraints: { left: 0, right: 0 }, dragElastic: .5, dragSnapToOrigin: true, onDragEnd: (_: unknown, i: { offset: { x: number } }) => {
+          {...(mobile && arr?.id !== x.id ? { drag: 'x' as const, dragConstraints: { left: 0, right: 0 }, dragElastic: .5, dragSnapToOrigin: true, onDragEnd: (_: unknown, i: { offset: { x: number } }) => {
             if (i.offset.x > 90) { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); toast(s === 'done' ? 'Reaberta' : 'Concluída ✓') }
             else if (i.offset.x < -90) { const nd = iso(addDays(parse(x.due ?? today()), 1)); upsertTask({ id: x.id, due: nd }); toast(`Adiada para ${fmt(nd)}`) }
           } } : {})}>
@@ -120,6 +164,7 @@ export default function Board() {
     })}</div> :
       <Tabela tasks={tasks} sel={sel} />}</div>
     <MultiBarra sel={sel} />
+    {arr && <div className="arr-fantasma" style={{ left: arr.x, top: arr.y }} aria-hidden>{data.tasks.find(k => k.id === arr.id)?.title}{arr.alvo && <small>→ {STATUS_LABEL[arr.alvo]}</small>}</div>}
   </Page>
 }
 

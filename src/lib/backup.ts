@@ -20,5 +20,10 @@ export async function makeBackup(d: Data, force = false): Promise<Backup | null>
   await kvSet(KEY, [b, ...all].slice(0, KEEP))
   // arquivo no PC: cifrado com a senha da sincronização, se você usa uma
   try { const pass = senhaSync(); await window.kairotecDesktop?.backup?.(pass ? await encryptText(json, pass) : json) } catch { /* sem arquivo, segue só no aparelho */ }
+  // celular: também na pasta que você escolheu (se escolheu)
+  try {
+    const { pastaBackupAtual, salvarNaPastaBackup } = await import('./pastaBackup')
+    if (await pastaBackupAtual()) { const pass = senhaSync(); await salvarNaPastaBackup(pass ? await encryptText(json, pass) : json) }
+  } catch { /* fora do Android */ }
   return b
 }

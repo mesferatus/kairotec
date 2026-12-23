@@ -14,13 +14,16 @@ import { assinaturaNota, atualizarNota } from './sharenota'
 import { msConnected, msPullExcel, msSyncCalendar, msUploadExcel } from './msgraph'
 import { logErro } from './diag'
 import { play } from './sound'
+import { solDoDia, LUGAR_PADRAO } from './sol'
 
 export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
   const { replaceAll, setSettings, toast } = useAcoes()
   // tema automático pelo horário
   useEffect(() => {
     const tick = () => { const a = live.current.settings.temaAuto; if (!a) return
-      const h = new Date().getHours(), de = a.de ?? 7, ate = a.ate ?? 19
+      const agora = new Date(), lg = live.current.settings.lugares?.[0] ?? LUGAR_PADRAO
+      const sol = a.sol ? solDoDia(agora, lg.lat, lg.lon) : undefined
+      const h = agora.getHours() + agora.getMinutes() / 60, de = sol?.nasce ?? a.de ?? 7, ate = sol?.poe ?? a.ate ?? 19
       const escuro = a.sistema ? matchMedia('(prefers-color-scheme: dark)').matches : !(de <= ate ? h >= de && h < ate : h >= de || h < ate)
       const want = escuro ? a.noite : a.dia
       if (live.current.settings.theme !== want) setSettings({ theme: want }) }

@@ -21,6 +21,8 @@ import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
 import { TEMAS_ROUPA } from '../lib/temasRoupa'
 
+import { solDoDia, LUGAR_PADRAO } from '../lib/sol'
+import { pastaBackupDisponivel, escolherPastaBackup, pastaBackupAtual, esquecerPastaBackup } from '../lib/pastaBackup'
 import { THEMES, LIGHT } from '../lib/temas'
 /** Pastas do seletor de temas. */
 const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
@@ -90,6 +92,8 @@ function Backups() {
     } catch { toast('Esse arquivo não é um backup do Kairotec (ou a senha está errada)') } }) }
   const [pasta, setPasta] = useState<string>()
   useEffect(() => { window.kairotecDesktop?.backupPasta?.().then(setPasta) }, [])
+  const [pastaCel, setPastaCel] = useState<string | null>(null)
+  useEffect(() => { void pastaBackupAtual().then(setPastaCel) }, [])
   const refresh = () => listBackups().then(setList)
   useEffect(() => { refresh() }, [])
   const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`
@@ -97,6 +101,9 @@ function Backups() {
     <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
       <b style={{ flex: 1 }}>💾 Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por dia, guarda os 7 últimos{window.kairotecDesktop ? ` + arquivo${senhaSync() ? ' cifrado' : ''} em ${pasta ?? 'Documentos\\Kairotec\\Backups'}` : ''}</small></b>
       {window.kairotecDesktop && <Btn variant="sm ghost" onClick={() => window.kairotecDesktop?.backupDir()}>📂 Abrir pasta</Btn>}
+      {pastaBackupDisponivel() && <Btn variant="sm ghost" title="Além do backup dentro do app, grava um arquivo por dia numa pasta do celular (Downloads, Drive, cartão…)"
+        onClick={async () => { const n = await escolherPastaBackup(); if (!n) return; setPastaCel(n); await makeBackup(data, true); refresh(); toast(`📁 Backup também na pasta ${n}`) }}>📁 {pastaCel ? `Pasta: ${pastaCel}` : 'Guardar numa pasta do celular'}</Btn>}
+      {pastaCel && <Btn variant="sm ghost icon" aria-label="Parar de guardar na pasta do celular" onClick={() => { void esquecerPastaBackup(); setPastaCel(null); toast('Backup só dentro do app') }}>✕</Btn>}
       {window.kairotecDesktop?.backupEscolher && <Btn variant="sm ghost" title="Ex.: uma pasta do OneDrive, para o backup ir para a nuvem da empresa" onClick={async () => { const p = await window.kairotecDesktop!.backupEscolher!(); if (p) { setPasta(p); toast('💾 Os backups vão para ' + p) } }}>Trocar pasta…</Btn>}
       <Btn variant="sm" onClick={async () => { await makeBackup(data, true); refresh(); play('chime'); toast('Backup feito agora 💾') }}>Fazer agora</Btn>
     </div>
@@ -185,8 +192,9 @@ export default function Settings() {
             <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b>🌗 Trocar sozinho pelo horário</b></label>
             {s.temaAuto && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <span className="muted">☀️ Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
-              <Seg value={s.temaAuto.sistema ? 'aparelho' : 'hora'} onChange={v => setSettings({ temaAuto: { ...s.temaAuto!, sistema: v === 'aparelho' || undefined } })} options={[{ v: 'hora', l: 'Pelo horário' }, { v: 'aparelho', l: 'Igual ao aparelho' }]} />
-              {!s.temaAuto.sistema && <><span className="muted">das</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.de ?? 7} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, de: Number(e.target.value) } })} />
+              <Seg value={s.temaAuto.sistema ? 'aparelho' : s.temaAuto.sol ? 'sol' : 'hora'} onChange={v => setSettings({ temaAuto: { ...s.temaAuto!, sistema: v === 'aparelho' || undefined, sol: v === 'sol' || undefined } })} options={[{ v: 'hora', l: 'Pelo horário' }, { v: 'sol', l: 'Pelo sol' }, { v: 'aparelho', l: 'Igual ao aparelho' }]} />
+              {s.temaAuto.sol && !s.temaAuto.sistema && <span className="muted" style={{ fontSize: 12.5 }}>{(() => { const lg = s.lugares?.[0] ?? LUGAR_PADRAO, x = solDoDia(new Date(), lg.lat, lg.lon); const hm = (h: number) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`; return x ? `hoje ☀️ ${hm(x.nasce)} · 🌇 ${hm(x.poe)}${s.lugares?.[0] ? ` (${s.lugares[0].nome})` : ' (São Paulo)'}` : '' })()}</span>}
+              {!s.temaAuto.sistema && !s.temaAuto.sol && <><span className="muted">das</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.de ?? 7} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, de: Number(e.target.value) } })} />
               <span className="muted">às</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.ate ?? 19} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, ate: Number(e.target.value) } })} /></>}
               <span className="muted">· 🌙 Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
             </div>}
@@ -436,6 +444,7 @@ function Lugares() {
         {[100, 250, 500, 1000].map(r => <option key={r} value={r}>até {r < 1000 ? `${r} m` : '1 km'}</option>)}</select>
       <button className="btn ghost sm icon" aria-label={`Apagar ${l.nome}`} onClick={() => setSettings({ lugares: ls.filter(x => x.id !== l.id) })}>✕</button></div>)}
     <button className="btn sm" onClick={() => void salvarAqui()}>＋ Salvar onde estou agora</button>
+    <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>No celular Android, o aviso chega até com o app fechado se a localização do Kairotec estiver em <b>Permitir o tempo todo</b> (Configurações do Android → Apps → Kairotec → Permissões → Localização).</p>
   </details>
 }
 

@@ -17,7 +17,10 @@ const read = (): Mode => { try { return (localStorage.getItem('kairotec:cal') as
 export default function Calendar() {
   const [mode, setMode] = useState<Mode>(read)
   const set = (m: Mode) => { setMode(m); try { localStorage.setItem('kairotec:cal', m) } catch { /* ignore */ } }
-  const sw = <Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
+  const { data } = useStore()
+  const imprimirSemana = () => { const h = new Date(); h.setHours(12, 0, 0, 0); const ini = new Date(h); ini.setDate(h.getDate() - ((h.getDay() - (data.settings.weekStart ?? 1) + 7) % 7)); void import('../lib/printreport').then(m => m.printSemana(data, ini, eventsOn)) }
+  const sw = <><Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
+    <button className="btn icon desk-only" title="Imprimir a semana numa folha" aria-label="Imprimir a semana" onClick={imprimirSemana}>🖨️</button></>
   const [inicio, setInicio] = useState<{ y: number; m: number }>()
   const mobile = useIsMobile()
   // pinça com dois dedos: abrir = aproxima (ano → mês → semana), fechar = afasta
