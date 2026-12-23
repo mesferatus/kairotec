@@ -12,6 +12,7 @@ import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
 import { clicavel } from '../lib/clicavel'
 import { passaFiltro, pesoTopo } from '../lib/tarefasExtra'
 import { perguntar } from '../components/Dialogo'
+import { Tabela, Raias, Gantt, MultiBarra, type Sel } from './BoardExtras'
 
 const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
 const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
@@ -21,7 +22,13 @@ export default function Board() {
   const { data, upsertTask, removeTask, toast, startTimer, setSettings } = useStore(); const { editTask, quick } = useEditors()
   const [over, setOver] = useState<Status>()
   const [pf, setPf] = useState<string>('all')
-  const [view, setView] = useState<'quadro' | 'lista' | 'projetos' | 'matriz'>('quadro')
+  const [view, setView] = useState<'quadro' | 'lista' | 'projetos' | 'matriz' | 'linha'>('quadro')
+  const [selIds, setSelIds] = useState<string[]>([])
+  const [ancora, setAncora] = useState<string>()
+  const sel: Sel = { ids: selIds, tem: id => selIds.includes(id), limpar: () => setSelIds([]),
+    alternar: (id, faixa) => { if (faixa && ancora) { const a = faixa.indexOf(ancora), b = faixa.indexOf(id); if (a >= 0 && b >= 0) { const f = faixa.slice(Math.min(a, b), Math.max(a, b) + 1); setSelIds(x => [...new Set([...x, ...f])]); return } }
+      setAncora(id); setSelIds(x => x.includes(id) ? x.filter(y => y !== id) : [...x, id]) } }
+  useEffect(() => { if (!selIds.length) return; const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelIds([]) }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [selIds.length])
   const [q, setQ] = useState('')
   const t = today()
   const mobile = useIsMobile()
@@ -55,7 +62,7 @@ export default function Board() {
 
   return <Page wide>
     <div className="head"><div><h1>Entregas</h1><p>Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui</p></div><div className="sp" />
-      <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 200 }} />
+      <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
       <select className="input" aria-label="Filtros salvos" value="" style={{ width: 'auto', maxWidth: 160 }} onChange={async e => {
         const v = e.target.value
         if (v === '+') { const nome = await perguntar('Nome deste filtro (ex.: Doca 2 atrasadas)', { ok: 'Salvar' }); if (nome?.trim()) { setSettings({ filtrosSalvos: [...filtros.filter(f => f.nome !== nome.trim()), { nome: nome.trim(), q, proj: pf }] }); toast('🔖 Filtro salvo') } }
@@ -68,12 +75,13 @@ export default function Board() {
       </select>
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
-      <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Lista' }, { v: 'matriz', l: 'Matriz' }, { v: 'projetos', l: 'Projetos' }]} />
+      {view === 'quadro' && !mobile && <button className={`btn sm ${data.settings.raias ? 'on' : 'ghost'}`} title="Dividir o quadro em raias por projeto" aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}>☰ Raias</button>}
+      <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Tabela' }, { v: 'matriz', l: 'Matriz' }, { v: 'linha', l: 'Linha' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 
     {view === 'quadro' && mobile && <div className="col-abas" role="tablist" aria-label="Colunas">{COLS.map(c => <button key={c} role="tab" aria-selected={colVista === c} className={`chip ${colVista === c ? 'on' : ''}`} onClick={() => irCol(c)}>
       <span className="dot" style={{ background: CC[c] }} />{STATUS_LABEL[c]} <b>{tasks.filter(x => x.status === c).length}</b></button>)}</div>}
-    <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
+    <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'linha' ? <Gantt tasks={tasks} /> : view === 'quadro' && data.settings.raias && !mobile ? <Raias tasks={tasks} sel={sel} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
       const items = tasks.filter(x => x.status === s).sort((a, b) => pesoTopo(b, t) - pesoTopo(a, t) || (a.due ?? '9').localeCompare(b.due ?? '9'))
       const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
       return <div key={s} data-status={s} className={`col ${over === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
@@ -87,8 +95,8 @@ export default function Board() {
             if (i.offset.x > 90) { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); toast(s === 'done' ? 'Reaberta' : 'Concluída ✓') }
             else if (i.offset.x < -90) { const nd = iso(addDays(parse(x.due ?? today()), 1)); upsertTask({ id: x.id, due: nd }); toast(`Adiada para ${fmt(nd)}`) }
           } } : {})}>
-          <div className="tcard" {...menuTarefa(x.id)} data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
-            draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={() => editTask(x)} onKeyDown={e => onCardKey(e, x, s, items)}>
+          <div className={`tcard ${sel.tem(x.id) ? 'sel' : ''}`} {...menuTarefa(x.id)} data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
+            draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? items.map(i => i.id) : undefined); return } editTask(x) }} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />
             <div className="body">
             <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo">📌 </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje">⭐ </span>}{x.title}</div>
@@ -100,6 +108,8 @@ export default function Board() {
               {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>#{g}</span>)}
               {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
               {x.repeat && <span title="Repete">↻</span>}
+              {(() => { const f = data.tasks.filter(y => y.paiId === x.id); return f.length ? <span className="chip" title="Subtarefas">↳ {f.filter(y => y.status === 'done').length}/{f.length}</span> : null })()}
+              {x.paiId && <span className="chip" title={`Subtarefa de ${data.tasks.find(y => y.id === x.paiId)?.title ?? ''}`}>↳</span>}
               {x.checklist?.length ? <span className="chip">☑ {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
               <span title={`Prioridade ${x.priority}`} style={{ color: PR[x.priority], fontWeight: 800 }}>{'▮'.repeat(x.priority === 'alta' ? 3 : x.priority === 'media' ? 2 : 1)}</span>
               {x.estimate ? <span className="mono" style={{ marginLeft: 'auto' }}>{x.estimate}h</span> : null}
@@ -108,16 +118,8 @@ export default function Board() {
           </div></div></motion.div>)}</AnimatePresence></div>
       </div>
     })}</div> :
-      <div className="card" style={{ height: '100%' }}><div className="card-b scroll">
-        <div className="list-row muted" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em' }}><span style={{ width: 22 }} /><span style={{ flex: 1 }}>Tarefa</span><span style={{ width: 150 }}>Projeto</span><span style={{ width: 110 }}>Status</span><span style={{ width: 100 }}>Prazo</span><span style={{ width: 50 }}>Horas</span></div>
-        {[...tasks].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).map(x => <motion.div layout key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}>
-          <input type="checkbox" checked={x.status === 'done'} onClick={e => e.stopPropagation()} onChange={e => upsertTask({ id: x.id, status: e.target.checked ? 'done' : 'todo' })} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} />
-          <span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span>
-          <span style={{ width: 150 }} className="row"><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--line)' }} />{proj(x.projectId)?.name ?? '—'}</span>
-          <span style={{ width: 110 }}><span className="chip" style={{ color: CC[x.status] }}>{STATUS_LABEL[x.status]}</span></span>
-          <span style={{ width: 100 }}><Due due={x.due} done={x.status === 'done'} /></span><span className="mono" style={{ width: 50 }}>{x.estimate ?? ''}</span>
-        </motion.div>)}
-      </div></div>}</div>
+      <Tabela tasks={tasks} sel={sel} />}</div>
+    <MultiBarra sel={sel} />
   </Page>
 }
 

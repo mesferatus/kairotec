@@ -1,3 +1,4 @@
+import { Okrs } from './Okrs'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
@@ -42,6 +43,7 @@ export function Projects({ filter }: { filter?: string }) {
     <div style={{ textAlign: 'center' }}><Btn variant="sm ghost" onClick={() => setTpl(v => !v)}>✨ Começar de um modelo</Btn></div>{tplMenu}</div>
 
   return <div className="prj">
+    {(!filter || filter === 'all') && <Okrs />}
     {list.map((p, i) => {
       const tasks = data.tasks.filter(t => t.projectId === p.id)
       const done = tasks.filter(t => t.status === 'done').length, pct = tasks.length ? Math.round(done / tasks.length * 100) : 0

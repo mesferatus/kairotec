@@ -101,7 +101,8 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       onNovo={c => setSettings({ camposTarefa: [...(data.settings.camposTarefa ?? []), c] })} />
     <div className="field"><label>Repetir</label>
       <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
-        <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'mensal_semana' && f.due ? repeatText(r, parse(f.due)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}</div></div>
+        <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'mensal_semana' && f.due ? repeatText(r, parse(f.due)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}</div>
+      {f.repeat && <label className="row" style={{ gap: 6, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!f.repeteAposFeita} onChange={e => s({ repeteAposFeita: e.target.checked || undefined })} /> Contar a partir do dia em que eu fizer (a próxima só aparece depois de concluir)</label>}</div>
     <div className="field"><label>Só começa depois de</label>
       <select className="input" value="" onChange={e => { if (e.target.value) s({ dependeDe: [...(f.dependeDe ?? []), e.target.value] }) }}>
         <option value="">+ adicionar tarefa que precisa terminar antes…</option>
@@ -126,13 +127,37 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
         {(f.checklist ?? []).map(c => <div key={c.id} className="ck">
           <input type="checkbox" checked={c.done} onChange={e => s({ checklist: f.checklist!.map(x => x.id === c.id ? { ...x, done: e.target.checked } : x) })} />
           <input className="ck-t" value={c.text} onChange={e => s({ checklist: f.checklist!.map(x => x.id === c.id ? { ...x, text: e.target.value } : x) })} />
+          {f.id && <button type="button" className="btn ghost sm icon" title="Virar subtarefa (com prazo próprio)" aria-label="Virar subtarefa" onClick={() => { upsertTask({ title: c.text, paiId: f.id, projectId: f.projectId, status: c.done ? 'done' : 'todo' }); s({ checklist: f.checklist!.filter(x => x.id !== c.id) }); toast('Virou subtarefa ↳') }}>↳</button>}
           <button type="button" className="btn ghost sm icon" onClick={() => s({ checklist: f.checklist!.filter(x => x.id !== c.id) })} aria-label="Remover item"><Icon n="x" s={14} /></button>
         </div>)}
         <input className="input" placeholder="+ Adicionar item (Enter)" onKeyDown={e => { const v = e.currentTarget.value.trim(); if (e.key === 'Enter' && v) { e.preventDefault(); s({ checklist: [...(f.checklist ?? []), { id: uid(), text: v, done: false }] }); e.currentTarget.value = '' } }} />
       </div></div>
+    {f.id && <Subtarefas pai={f as Task} />}
+    {!!f.paiId && (() => { const pai = data.tasks.find(x => x.id === f.paiId); return pai ? <div className="muted" style={{ fontSize: 13 }}>↳ Subtarefa de <b>{pai.title}</b> <button type="button" className="btn ghost sm" onClick={() => s({ paiId: undefined })}>Soltar</button></div> : null })()}
     <div className="field"><label>Notas</label><textarea className="input" rows={2} value={f.notes ?? ''} onChange={e => s({ notes: e.target.value })} /></div>
     <div className="field"><label>Anexos {f.anexos?.length ? `· ${f.anexos.length}` : ''}</label><Anexos value={f.anexos ?? []} onChange={v => s({ anexos: v.length ? v : undefined })} /></div>
+    <div className="field"><label>Comentários {f.comentarios?.length ? `· ${f.comentarios.length}` : ''}</label>
+      <div className="tk-cmts">{(f.comentarios ?? []).map(c => <div key={c.id} className="tk-cmt"><b>{c.quem ?? 'Você'}</b><small className="muted"> · {new Date(c.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
+        <button type="button" className="btn ghost sm icon" aria-label="Apagar comentário" onClick={() => s({ comentarios: f.comentarios!.filter(x => x.id !== c.id) })}><Icon n="x" s={12} /></button><div>{c.texto}</div></div>)}
+        <input className="input" placeholder="Escreva um comentário (Enter)" aria-label="Novo comentário" onKeyDown={e => { const v = e.currentTarget.value.trim(); if (e.key === 'Enter' && v) { e.preventDefault(); s({ comentarios: [...(f.comentarios ?? []), { id: uid(), at: new Date().toISOString(), quem: data.settings.userName?.split(' ')[0], texto: v }] }); e.currentTarget.value = '' } }} /></div></div>
+    {!!f.historico?.length && <details className="tk-hist"><summary>🕓 Histórico ({f.historico.length})</summary>
+      {[...f.historico].reverse().map((h, i) => <div key={i}><small className="muted">{new Date(h.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</small> {h.quem ?? 'Você'} {h.o}</div>)}</details>}
   </Modal>
+}
+
+/** Subtarefas: tarefas de verdade (com prazo e status) penduradas nesta. */
+function Subtarefas({ pai }: { pai: Task }) {
+  const { data, upsertTask, toast } = useStore()
+  const filhas = data.tasks.filter(x => x.paiId === pai.id)
+  const feitas = filhas.filter(x => x.status === 'done').length
+  return <div className="field"><label>Subtarefas {filhas.length ? `· ${feitas}/${filhas.length}` : ''}</label>
+    <div className="tk-subs">{filhas.map(x => <div key={x.id} className="tk-sub">
+      <input type="checkbox" checked={x.status === 'done'} aria-label={`Concluir ${x.title}`} onChange={e => upsertTask({ id: x.id, status: e.target.checked ? 'done' : 'todo' })} />
+      <input className="ck-t" value={x.title} aria-label="Título da subtarefa" onChange={e => upsertTask({ id: x.id, title: e.target.value })} />
+      <input type="date" className="input sm" value={x.due ?? ''} aria-label={`Prazo de ${x.title}`} onChange={e => upsertTask({ id: x.id, due: e.target.value || undefined })} />
+    </div>)}
+      <input className="input" placeholder="+ Nova subtarefa (Enter)" aria-label="Nova subtarefa" onKeyDown={e => { const v = e.currentTarget.value.trim(); if (e.key === 'Enter' && v) { e.preventDefault(); upsertTask({ title: v, paiId: pai.id, projectId: pai.projectId, priority: pai.priority }); e.currentTarget.value = ''; toast('Subtarefa criada ↳') } }} />
+    </div></div>
 }
 
 function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => void }) {
