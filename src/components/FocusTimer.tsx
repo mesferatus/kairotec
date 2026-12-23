@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Icon, spring } from './ui'
+import { KaiFace } from './Kai'
 import { ambient, type Ambient } from '../lib/sound'
 
 const POMO = 25 * 60
@@ -22,7 +23,7 @@ export function FocusTimer() {
   useEffect(() => {
     if (!t || !pomo || left > 0 || warned.current === t.start) return
     warned.current = t.start
-    toast('Pomodoro concluído 🍅 · hora de uma pausa')
+    toast('Pomodoro concluído 🍅 · hora de uma pausa', { label: '⭐ Jogar 1 min', run: () => window.dispatchEvent(new Event('kairotec:jogo')) })
     try { if (Notification.permission === 'granted') new Notification('Pomodoro concluído 🍅', { body: task?.title, icon: '/icon-192.png' }) } catch { /* sem notificação */ }
   }, [left, pomo, t, task, toast])
   // modo livre: lembrete de pausa e água a cada 50 min
@@ -36,6 +37,7 @@ export function FocusTimer() {
   const show = (s: number) => `${String(Math.floor(Math.abs(s) / 60)).padStart(2, '0')}:${String(Math.abs(s) % 60).padStart(2, '0')}`
   const pct = pomo ? Math.min(1, el / POMO) : 0
   return <AnimatePresence>{t && task && <motion.div className="focus" initial={{ y: -30, opacity: 0, scale: .9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -30, opacity: 0 }} transition={spring}>
+    <span className="focus-kai" title="A Kai segura o cronômetro pra você"><KaiFace size={26} mood={pomo && left < 60 ? 'wow' : 'think'} /></span>
     <svg width="30" height="30" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" strokeWidth="4" />
       {pomo && <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} transform="rotate(-90 18 18)" />}
       {!pomo && <motion.circle cx="18" cy="18" r="5" fill="var(--accent)" animate={{ opacity: [1, .3, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} />}</svg>

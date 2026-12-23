@@ -21,6 +21,8 @@ import { planText, planWeek, projectRisk, weeklyReport } from './plano'
 import { brl, goalProgress, parseGasto, weeklyReview, monthSpend } from './life'
 
 export type Taught = { frase: string; intent: string; peso?: number }
+import { formulaExcel, perguntaNumeros, planejarDia, resumoFalado } from './kaiMais'
+
 export interface KaiReply {
   texto: string
   acoes: Action[]
@@ -31,6 +33,12 @@ export interface KaiReply {
   recibo?: boolean
   reuniao?: string
   foco?: boolean
+  /** gráfico pequeno junto da resposta */
+  grafico?: import('./kaiMais').Grafico
+  /** fala em voz alta mesmo com a voz desligada */
+  falar?: boolean
+  /** abre o minijogo de pausa */
+  jogo?: boolean
   confianca?: number
   ml?: boolean
 }
@@ -229,6 +237,16 @@ export const INTENTS: Intent[] = [
       const t = priorities(d, now)[0]
       return t ? { acoes: [], foco: true, texto: `Bora! 🍅 25 minutos em “${t.title}”. Eu fico quietinha aqui.` } : { acoes: [], texto: 'Você não tem tarefas abertas para focar 🌿 Cria uma e eu cronometro!' }
     } },
+  { id: 'planejar_dia', label: 'Planejar o dia nos horários livres', exemplo: 'planeja meu dia', peso: 3, regras: [/\b(planej\w*|organiz\w*|mont\w*)\s+(o\s+|meu\s+)?dia\b/, /\bencaix\w*\s+(as\s+)?tarefas\b/],
+    run: ({ d, now }) => planejarDia(d, now) },
+  { id: 'formula', label: 'Fórmula do Excel', exemplo: 'fórmula de procv', peso: 3, regras: [/\b(formula|procv|procx|vlookup|xlookup|somase\w*|cont\s?se\w*|seerro|excel)\b/],
+    run: ({ text, n }) => ({ acoes: [], texto: formulaExcel(text, n) }) },
+  { id: 'numeros', label: 'Perguntar sobre seus números', exemplo: 'quanto entreguei no prazo em novembro?', peso: 3, regras: [/\bquant\w*\s+(eu\s+)?(entreguei|conclui|terminei|fiz|horas)\b/, /\b(grafico|meus numeros)\b/],
+    run: ({ d, n, now }) => ({ acoes: [], ...perguntaNumeros(d, n, now) }) },
+  { id: 'fim_dia', label: 'Resumo falado do dia', exemplo: 'fala como foi meu dia', peso: 3, regras: [/\b(fala|conta|resume)\s+(como\s+foi\s+)?(o\s+)?meu\s+dia\b/, /\bresumo falado\b/],
+    run: ({ d, now }) => ({ acoes: [], falar: true, texto: resumoFalado(d, now) }) },
+  { id: 'jogo', label: 'Joguinho de pausa', exemplo: 'quero jogar', peso: 2, regras: [/\b(jog\w*|joguinho|minigame|mini jogo)\b/],
+    run: () => ({ acoes: [], jogo: true, texto: 'Bora uma pausa de 1 minuto! ⭐ Pega as estrelas e foge da chuva.' }) },
   { id: 'tema', label: 'Trocar o tema', exemplo: 'muda o tema para morango', regras: [/\b(tema|cor do app|visual)\b/],
     run: ({ n }) => {
       const T: Record<string, string> = { cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura', meianoite: 'meianoite', aurora: 'aurora', grafite: 'grafite', floresta: 'floresta', cereja: 'cereja', ambar: 'ambar', galaxia: 'galaxia', neon: 'neon', chocolate: 'chocolate', petroleo: 'petroleo', vulcao: 'vulcao', uva: 'uva', pessego: 'pessego', limao: 'limao', ceu: 'ceu', areia: 'areia', algodao: 'algodao', coral: 'coral', papel: 'papel', matcha: 'matcha', contraste: 'contraste', 'alto contraste': 'contraste', show: 'show', praia: 'praia', festa: 'festa', escritorio: 'escritorio', 'escritório': 'escritorio', realeza: 'realeza', espaco: 'espaco', 'espaço': 'espaco', primavera: 'primavera', cozinha: 'cozinha', magia: 'magia', atelie: 'atelie', 'ateliê': 'atelie', 'meia-noite': 'meianoite', 'âmbar': 'ambar', 'galáxia': 'galaxia', 'petróleo': 'petroleo', 'vulcão': 'vulcao', 'pêssego': 'pessego', 'limão': 'limao', 'céu': 'ceu', 'algodão': 'algodao' }

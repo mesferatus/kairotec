@@ -16,6 +16,7 @@ export type Msg = {
   /** arquivo que veio junto (Excel, PDF, texto): nome + texto lido */
   anexo?: { nome: string; texto: string }
   at?: string
+  grafico?: KaiReply['grafico']
 }
 
 const CHAVE = 'kairotec:kai-conversa'

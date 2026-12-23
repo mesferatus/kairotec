@@ -86,10 +86,11 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
   const answer = (r: KaiReply, pergunta: string) => {
     if (r.tema) setSettings({ theme: r.tema })
     if (r.recibo) setTimeout(() => onRecibo?.(), 600)
+    if (r.jogo) setTimeout(() => window.dispatchEvent(new Event('kairotec:jogo')), 600)
     if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
     if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
     setTyping(true); setMood('think')
-    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); else if (r.acoes?.length) kaiDo('bounce'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
+    setTimeout(() => { setTyping(false); setMood(r.naoEntendi ? 'wow' : 'happy'); if (r.naoEntendi) kaiDo('shake'); else if (r.acoes?.length) kaiDo('bounce'); push({ role: 'assistant', content: styleReply(r.texto, estilo), acoes: r.acoes, sugestoes: r.sugestoes, pergunta, intent: r.intent, ml: r.ml, grafico: r.grafico, cerebro: r.naoEntendi && llmMode() === 'off' ? pergunta : undefined }); if (voz !== 'off' || convRef.current || r.falar) speak(styleReply(r.texto, estilo), voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) }, 320)
   }
 
   const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
@@ -138,7 +139,8 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     // com o cérebro ligado ela responde como um GPT: qualquer pergunta aberta, conversa ou pedido que as regras não têm certeza vai para o modelo
     const palavras = pedido.trim().split(/\s+/).length
     const aberta = /^(por ?que|porque|como|o que|qual|quais|quem|quando|onde|quanto|explica|escreve|escreva|resume|resuma|traduz|traduza|me ajuda|me fala|me conta|d[aá] ideias?|sugere|sugira|cria um texto|faz um|fa[çc]a um|compare|analise|me ensina|voc[eê] (acha|sabe|pode))/i.test(pedido.trim())
-    const big = llmMode() !== 'off' && (!!anexo || r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
+    // contas com os seus dados ficam com as regras (o cérebro não sabe somar seus números direito)
+    const big = llmMode() !== 'off' && !['planejar_dia', 'numeros', 'fim_dia', 'jogo'].includes(r.intent ?? '') && (!!anexo || r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
     if (big) {
       setTyping(true); setMood('think')
       const comArquivo = (m: { content: string; anexo?: { nome: string; texto: string } }) => m.anexo ? `${m.content}\n\n[Arquivo anexado: ${m.anexo.nome}]\n${m.anexo.texto.slice(0, 6000)}` : m.content
@@ -285,7 +287,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       <AnimatePresence initial={false}>{msgs.map((m, mi) => <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
         {m.role === 'assistant' && <span className="ai-av"><KaiFace size={28} mood={m.sugestoes ? 'wow' : 'idle'} level={xp} /></span>}
         <div className="ai-col">
-          <div className={`ai-bubble ${m.escrevendo ? 'escrevendo' : ''}`}>{m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}{m.anexo && <span className="ai-anexo">📎 {m.anexo.nome}</span>}</div>
+          <div className={`ai-bubble ${m.escrevendo ? 'escrevendo' : ''}`}>{m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}{m.anexo && <span className="ai-anexo">📎 {m.anexo.nome}</span>}{m.grafico && <MiniGrafico g={m.grafico} />}</div>
           {m.role === 'assistant' && !m.escrevendo && m.content.length > 2 && <div className="ai-ferr">
             <button onClick={() => copiar(m.content)} title="Copiar a resposta">📋 Copiar</button>
             <button onClick={() => salvarNota(m)} title="Salvar a resposta como nota no caderno">📝 Salvar como nota</button>
@@ -314,4 +316,12 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={async () => { if (conv) return pararConversa(); const { ditadoDoWindows } = await import('../lib/voice'); if (ditadoDoWindows(entrada.current)) { toast('🎤 Pode falar: o Windows escreve a mensagem. Depois aperte Enter.'); return } comecarConversa() }}>{conv ? '⏹' : '🎙️'}</button>
     </form>
   </div>
+}
+
+/** Gráfico de barras pequeno dentro da resposta da Kai. */
+function MiniGrafico({ g }: { g: NonNullable<Msg['grafico']> }) {
+  const max = Math.max(1, ...g.barras.map(b => b.v))
+  return <figure className="kai-graf" aria-label={g.titulo}><figcaption>{g.titulo}</figcaption>
+    <div className="kai-graf-b">{g.barras.map((b, i) => <div key={i} className={b.destaque ? 'on' : ''} title={`${b.l}: ${b.v}${g.suf ?? ''}`}>
+      <small>{b.v}{g.suf ?? ''}</small><i style={{ height: `${Math.max(4, b.v / max * 100)}%` }} /><span>{b.l}</span></div>)}</div></figure>
 }

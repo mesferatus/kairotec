@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MenuTarefa } from './components/MenuTarefa'
 import { ACOES_ATALHO, atalhoDe, combo, mostrar, precisaForaDoTexto, type AcaoAtalho } from './lib/atalhos'
 import { metaDoMes } from './lib/insights'
@@ -30,7 +30,9 @@ import { Novidades } from './components/Novidades'
 import { requestNote } from './lib/nav'
 import { mandarArquivoKai } from './lib/kaiConversa'
 import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, takeShortcut } from './lib/native'
-import { play, setSoundOn, setSomConcluir } from './lib/sound'
+import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
+import { amigoDoDia } from './lib/amigos'
+import { Minijogo } from './components/Minijogo'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
 import { speak } from './lib/speech'
@@ -296,6 +298,8 @@ function Shell() {
   const [more, setMore] = useState(false)
   const [keys, setKeys] = useState(false)
   useEffect(() => { setSoundOn(data.settings.sounds !== false) }, [data.settings.sounds])
+  useEffect(() => { setTemaSom(data.settings.theme) }, [data.settings.theme])
+  const amigo = useMemo(() => amigoDoDia(new Date(), data.settings.aniversario), [data.settings.aniversario])
   // dias de uso (para as conquistas) + aviso quando destrava roupinha nova
   useEffect(() => {
     const t = new Date().toISOString().slice(0, 10), dias = live.current.settings.diasDeUso ?? []
@@ -437,7 +441,7 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
+    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}{amigo && <span className="kai-amigo" title={`${amigo.nome} veio visitar a Kai`} aria-hidden>{amigo.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
     <AnimatePresence>{view !== 'assistente' && kaiAberta && <motion.div key="kai-janela" className="kai-janela" role="dialog" aria-label="Conversa com a Kai"
       initial={{ opacity: 0, scale: .6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .6, y: 40 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}>
       <KaiChat compacto onFechar={() => setKaiAberta(false)} onExpandir={() => { setKaiAberta(false); setView('assistente') }} />
@@ -496,6 +500,7 @@ function Shell() {
     <Toasts isMob={isMob} />
     <SeloOffline />
     <MenuTarefa />
+    <Minijogo />
   </div></MotionConfig>
 }
 
