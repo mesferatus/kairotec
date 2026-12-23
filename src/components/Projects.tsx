@@ -48,6 +48,7 @@ export function Projects({ filter }: { filter?: string }) {
     {(!filter || filter === 'all') && <Okrs />}
     {list.map((p, i) => {
       const tasks = data.tasks.filter(t => t.projectId === p.id)
+      const foco = tasks.reduce((a, t) => a + (t.timeLog ?? []).reduce((b, l) => b + Math.max(0, Date.parse(l.end ?? new Date().toISOString()) - Date.parse(l.start)) / 36e5, 0), 0)
       const done = tasks.filter(t => t.status === 'done').length, pct = tasks.length ? Math.round(done / tasks.length * 100) : 0
       const ms = [...(p.milestones ?? [])].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
       const next = ms.find(m => !m.done)
@@ -56,7 +57,7 @@ export function Projects({ filter }: { filter?: string }) {
       return <motion.div key={p.id} className={`card prj-c ${on ? 'on' : ''}`} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: i * .04 }} style={{ '--pc': p.color } as React.CSSProperties}>
         <button className="prj-h" onClick={() => setOpen(on ? null : p.id)}>
           {p.icone ? <span className="prj-ico">{p.icone}</span> : <span className="prj-dot" />}
-          <span className="prj-t"><b>{p.arquivado && '🗄️ '}{p.name}</b><small>{tasks.length - done} abertas · {done} concluídas{next ? ` · próximo marco: ${next.title}${next.date ? ` (${fmt(next.date)})` : ''}` : ''}</small></span>
+          <span className="prj-t"><b>{p.arquivado && '🗄️ '}{p.name}</b><small>{tasks.length - done} abertas · {done} concluídas{foco >= .1 ? ` · ⏱ ${foco < 10 ? foco.toFixed(1).replace('.', ',') : Math.round(foco)} h de foco` : ''}{next ? ` · próximo marco: ${next.title}${next.date ? ` (${fmt(next.date)})` : ''}` : ''}</small></span>
           <span className="prj-pct"><i style={{ width: `${pct}%` }} /></span><b className="mono" style={{ fontSize: 12, width: 38, textAlign: 'right' }}>{pct}%</b>
           <motion.span animate={{ rotate: on ? 90 : 0 }} className="muted">›</motion.span>
         </button>
