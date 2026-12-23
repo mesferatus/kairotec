@@ -2755,3 +2755,20 @@ html.solo, html.solo body, html.solo #root { height: 100% }
 .solo-w { height: 100vh; overflow: hidden } .solo-w .notes { height: 100% }
 html.solo .notes, html.solo .notes.painel-fechado { grid-template-columns: 1fr } html.solo .nlist { display: none }
 html.solo .notes:has(.nota-lado) { grid-template-columns: 1fr 1fr }
+.exemplo-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 12px; margin: 4px 0 8px; border-radius: 12px; font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent) }
+.exemplo-faixa span { flex: 1 1 260px }
+.ajuda-l { max-height: 58vh; overflow: auto; margin: 10px 0 6px; display: grid; gap: 8px }
+.ajuda-i button { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--hover); color: var(--fg); font-size: 14px; cursor: pointer }
+.ajuda-i.on button { background: color-mix(in srgb, var(--accent) 16%, var(--card)) }
+.ajuda-i p { margin: 4px 10px 8px; font-size: 13.5px; line-height: 1.5 }
+.conf-l { display: grid; gap: 12px; max-height: 60vh; overflow: auto }
+.conf-v { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px }
+.conf-b { text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; display: grid; gap: 4px; white-space: pre-wrap; font-size: 13px }
+.conf-b.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)) }
+.conf-b small { color: var(--muted); font-weight: 600 }
+@media (max-width: 560px) { .conf-v { grid-template-columns: 1fr } }
+.nov-l { display: grid; gap: 14px; max-height: 62vh; overflow: auto }
+.nov-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 6px }
+.nov-c { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--hover); font-size: 13.5px; line-height: 1.4 }
+.nov-e { font-size: 24px; line-height: 1; flex: none; width: 30px; text-align: center }

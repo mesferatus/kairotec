@@ -1,7 +1,7 @@
 {
   "name": "Kairotec",
   "short_name": "Kairotec",
-  "description": "Planner pessoal: agenda, entregas, notas e planilha Excel.",
+  "description": "Planner pessoal com a Kai: agenda, entregas, caderno e planilha Excel, tudo salvo no seu aparelho.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b0806",
@@ -11,13 +11,20 @@
     {
       "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "logo.svg",
@@ -25,5 +32,41 @@
       "type": "image/svg+xml"
     }
   ],
-  "scope": "./"
+  "scope": "./",
+  "id": "./",
+  "shortcuts": [
+    {
+      "name": "Nova tarefa",
+      "url": "./?atalho=nova",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Falar com a Kai",
+      "url": "./?atalho=assistente",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Agenda de hoje",
+      "url": "./?atalho=agenda",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    "productivity"
+  ]
 }

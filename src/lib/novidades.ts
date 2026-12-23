@@ -6,6 +6,19 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23a', data: '23/12/2026', itens: [
+    '❓ Central de ajuda: Ctrl+K → “Ajuda” ou pergunte à Kai “como faço…”.',
+    '🔀 Quando celular e PC mexem na mesma coisa, você escolhe qual versão fica.',
+    '🪟 Página do caderno em outra janela ou duas lado a lado (PC), sempre sincronizadas.',
+    '🔐 Página com senha, com o conteúdo cifrado.',
+    '⇅ Organize os cartões do Início: ordem e quais aparecem.',
+    '⛶ Foco em tela cheia com a Kai segurando o cronômetro.',
+    '📍 Lembrete ao chegar num lugar salvo (“quando chegar na empresa”).',
+    '🔔 Notificação do Windows com Concluir e Adiar. No Android, bloco “Nova tarefa” na barra de cima.',
+    '📥 Importe quadros do Trello. 📊 Painel em PowerPoint. 🎮 Minijogo nas pausas.',
+    '📱 Celular: busca em tela cheia, pinça no calendário, modo uma mão e barra de formatação nas notas.',
+    '🗂️ Subtarefas, comentários, histórico, OKRs, raias, linha do tempo e tabela nas Entregas.',
+  ] },
   { id: '2026-12-18a', data: '18/12/2026', itens: [
     '✨ Selecione um texto em qualquer tela: a Kai resume, melhora ou vira tarefa.',
     '📝 Cole uma ata na conversa ("ata: …") e a Kai cria as tarefas com prazo.',

@@ -34,6 +34,8 @@ import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, 
 import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
 import { amigoDoDia } from './lib/amigos'
 import { Minijogo } from './components/Minijogo'
+import { Ajuda } from './components/Ajuda'
+import { ConflitosSync } from './components/ConflitosSync'
 import { MenuContexto } from './components/MenuContexto'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
@@ -46,12 +48,9 @@ import { Onboarding } from './components/Onboarding'
 import { FocusTimer } from './components/FocusTimer'
 import { useReminders, useKaiReminders, useLembretesLugar, notify, listenNotifActions, scheduleRoutinesNative } from './lib/reminders'
 import Dashboard from './views/Dashboard'
-import Calendar from './views/Calendar'
-import Board from './views/Board'
-import Notes from './views/Notes'
-import Settings from './views/Settings'
 // telas menos usadas carregam sob demanda (abre mais rápido); depois que o app abre, já busca em segundo plano
-const carregar = { Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets') }
+const carregar = { Calendar: () => import('./views/Calendar'), Board: () => import('./views/Board'), Notes: () => import('./views/Notes'), Settings: () => import('./views/Settings'), Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets') }
+const Calendar = lazy(carregar.Calendar), Board = lazy(carregar.Board), Notes = lazy(carregar.Notes), Settings = lazy(carregar.Settings)
 const Routines = lazy(carregar.Routines), Insights = lazy(carregar.Insights), Assistant = lazy(carregar.Assistant), Ideas = lazy(carregar.Ideas), Wellbeing = lazy(carregar.Wellbeing), Widgets = lazy(carregar.Widgets)
 
 const NAV = [
@@ -199,14 +198,6 @@ function Shell() {
   // widgets da área de trabalho: o processo do PC abre/fecha as janelinhas conforme a tela Widgets
   const widgetsRef = useRef(data.settings.widgets); widgetsRef.current = data.settings.widgets
   useEffect(() => { void window.kairotecDesktop?.widgetsSync?.(data.settings.widgets ?? []) }, [data.settings.widgets])
-  // Aviso quando a sincronização precisou juntar o mesmo item editado em dois aparelhos
-  useEffect(() => {
-    const f = (e: Event) => {
-      const { n, nomes } = (e as CustomEvent<{ n: number; nomes: string[] }>).detail
-      toast(`🔀 Juntei ${n} ${n === 1 ? 'item editado' : 'itens editados'} nos dois aparelhos (${nomes.join(', ')}${n > nomes.length ? '…' : ''}). Ficou a edição mais recente.`)
-    }
-    window.addEventListener('kairotec:sync-juntou', f); return () => window.removeEventListener('kairotec:sync-juntou', f)
-  }, [toast])
   useEffect(() => {
     window.kairotecDesktop?.onWidgetOff?.(id => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ativo: false } : w) }))
     window.kairotecDesktop?.onWidgetPatch?.((id, p) => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ...p } : w) }))
@@ -348,7 +339,7 @@ function Shell() {
   const doneCount = data.tasks.filter(t => t.status === 'done').length
   const prevDone = useRef(doneCount)
   useEffect(() => { if (doneCount > prevDone.current) kaiDo('cheer'); prevDone.current = doneCount }, [doneCount])
-  useEffect(() => { const t = setTimeout(() => Object.values(carregar).forEach(f => f().catch(() => {})), 4000); return () => clearTimeout(t) }, [])
+  useEffect(() => { const t = setTimeout(() => Object.values(carregar).forEach(f => f().catch(() => {})), 1200); return () => clearTimeout(t) }, [])
   mostrarFeriadosAlemanha(!!data.settings.feriadosDE)
   // densidade e tamanho do texto (Ajustes → Tema)
   useEffect(() => { document.documentElement.classList.toggle('densa', data.settings.densidade === 'compacta') }, [data.settings.densidade])
@@ -508,6 +499,8 @@ function Shell() {
     <MenuTarefa />
     <Minijogo />
     <MenuContexto />
+    <Ajuda />
+    <ConflitosSync />
   </div></MotionConfig>
 }
 

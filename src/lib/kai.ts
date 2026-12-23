@@ -10,6 +10,7 @@
  *  Se nenhuma regra servir, ela pergunta o que você quis dizer — e aprende para a próxima vez.
  */
 import { lugarNoTexto, LONGE } from './lugar'
+import { buscarAjuda } from './ajuda'
 import type { Data, Task } from './types'
 import type { Action } from './ai'
 import { parseQuick } from './parse'
@@ -40,6 +41,8 @@ export interface KaiReply {
   falar?: boolean
   /** abre o minijogo de pausa */
   jogo?: boolean
+  /** abre a central de ajuda já buscando isto */
+  ajuda?: string
   confianca?: number
   ml?: boolean
 }
@@ -249,6 +252,10 @@ export const INTENTS: Intent[] = [
     run: ({ d, n, now }) => ({ acoes: [], ...perguntaNumeros(d, n, now) }) },
   { id: 'fim_dia', label: 'Resumo falado do dia', exemplo: 'fala como foi meu dia', peso: 3, regras: [/\b(fala|conta|resume)\s+(como\s+foi\s+)?(o\s+)?meu\s+dia\b/, /\bresumo falado\b/],
     run: ({ d, now }) => ({ acoes: [], falar: true, texto: resumoFalado(d, now) }) },
+  { id: 'ajuda', label: 'Abrir a ajuda', exemplo: 'como faço para proteger uma página?', peso: 2, regras: [/\bcomo (?:eu )?(?:fa[cç]o|uso|consigo|coloco|mudo|ativo|ligo)\b/, /\b(?:central de )?ajuda\b/],
+    run: ({ text }) => { const q = text.replace(/^.*?\bcomo (?:eu )?(?:fa[cç]o|uso|consigo|coloco|mudo|ativo|ligo)\s*(?:para|pra)?\s*/i, '').replace(/\b(?:central de )?ajuda\b/i, '').replace(/[?!.]/g, '').trim()
+      const r = buscarAjuda(q)[0]
+      return { acoes: [], ajuda: q, texto: q && r ? `**${r.t}**\n\n${r.r}\n\nAbri a ajuda caso queira ver mais.` : 'Abri a central de ajuda para você. É só buscar o que precisa. ❓' } } },
   { id: 'jogo', label: 'Joguinho de pausa', exemplo: 'quero jogar', peso: 2, regras: [/\b(jog\w*|joguinho|minigame|mini jogo)\b/],
     run: () => ({ acoes: [], jogo: true, texto: 'Bora uma pausa de 1 minuto! ⭐ Pega as estrelas e foge da chuva.' }) },
   { id: 'tema', label: 'Trocar o tema', exemplo: 'muda o tema para morango', regras: [/\b(tema|cor do app|visual)\b/],

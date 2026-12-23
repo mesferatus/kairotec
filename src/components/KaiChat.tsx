@@ -87,6 +87,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     if (r.tema) setSettings({ theme: r.tema })
     if (r.recibo) setTimeout(() => onRecibo?.(), 600)
     if (r.jogo) setTimeout(() => window.dispatchEvent(new Event('kairotec:jogo')), 600)
+    if (r.ajuda !== undefined) setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:ajuda', { detail: r.ajuda })), 700)
     if (r.foco) { const t = data.tasks.filter(x => x.status !== 'done').sort((a, b) => ({ alta: 0, media: 1, baixa: 2 }[a.priority] - { alta: 0, media: 1, baixa: 2 }[b.priority]) || (a.due ?? '9').localeCompare(b.due ?? '9'))[0]; if (t) setTimeout(() => startTimer(t.id, 'pomodoro'), 500) }
     if (r.intent === 'reuniao') setTimeout(() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: r.reuniao } })), 600)
     setTyping(true); setMood('think')
@@ -140,7 +141,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     const palavras = pedido.trim().split(/\s+/).length
     const aberta = /^(por ?que|porque|como|o que|qual|quais|quem|quando|onde|quanto|explica|escreve|escreva|resume|resuma|traduz|traduza|me ajuda|me fala|me conta|d[aá] ideias?|sugere|sugira|cria um texto|faz um|fa[çc]a um|compare|analise|me ensina|voc[eê] (acha|sabe|pode))/i.test(pedido.trim())
     // contas com os seus dados ficam com as regras (o cérebro não sabe somar seus números direito)
-    const big = llmMode() !== 'off' && !['planejar_dia', 'numeros', 'fim_dia', 'jogo'].includes(r.intent ?? '') && (!!anexo || r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
+    const big = llmMode() !== 'off' && !['planejar_dia', 'numeros', 'fim_dia', 'jogo', 'ajuda'].includes(r.intent ?? '') && (!!anexo || r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
     if (big) {
       setTyping(true); setMood('think')
       const comArquivo = (m: { content: string; anexo?: { nome: string; texto: string } }) => m.anexo ? `${m.content}\n\n[Arquivo anexado: ${m.anexo.nome}]\n${m.anexo.texto.slice(0, 6000)}` : m.content

@@ -8,7 +8,8 @@ export function Novidades({ pode }: { pode: boolean }) {
   const vista = data.settings.novidadesVistas, lista = naoVistas(vista)
   const fechar = () => setSettings({ novidadesVistas: NOVIDADES[0].id })
   return <Modal open={pode && lista.length > 0} onClose={fechar} title="✨ O que há de novo" footer={<Btn variant="primary" onClick={fechar}>Legal!</Btn>}>
-    {lista.map(n => <div key={n.id}><small className="muted">{n.data}</small>
-      <ul style={{ margin: '6px 0 0', paddingLeft: 18, display: 'grid', gap: 6 }}>{n.itens.map(x => <li key={x}>{x}</li>)}</ul></div>)}
+    <div className="nov-l">{lista.slice(0, 3).map(n => <section key={n.id}><small className="muted">{n.data}</small>
+      <div className="nov-g">{n.itens.map(x => { const m = /^(\p{Extended_Pictographic}\uFE0F?|[⇆⇅◫⛶＋])\s*/u.exec(x)
+        return <div key={x} className="nov-c"><span className="nov-e" aria-hidden>{m ? m[1] : '✨'}</span><span>{m ? x.slice(m[0].length) : x}</span></div> })}</div></section>)}</div>
   </Modal>
 }

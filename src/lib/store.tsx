@@ -24,7 +24,12 @@ const JANELA = Math.random().toString(36).slice(2)
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
+/** dados de exemplo da primeira abertura: tudo marcado com `exemplo` para sumir com um toque */
 function seed(): Data {
+  const d = seedBase(), m = <T extends object>(xs: T[]) => xs.map(x => ({ ...x, exemplo: true }))
+  return { ...d, projects: m(d.projects), tasks: m(d.tasks), events: m(d.events), notes: m(d.notes) }
+}
+function seedBase(): Data {
   const t = new Date(), d = (n: number) => iso(addDays(t, n)), now = new Date().toISOString()
   const projects: Project[] = [
     { id: 'p1', name: 'BI Logística', color: '#e6a87c' },
@@ -91,6 +96,7 @@ type Ctx = {
   undo: () => boolean
   redo: () => boolean
   startFresh: (keepNewProjects?: boolean) => void
+  apagarExemplos: () => void
   upsertTask: (t: Partial<Task> & { id?: string }) => Task
   removeTask: (id: string) => void
   upsertEvent: (e: Partial<CalEvent> & { id?: string }) => CalEvent
@@ -275,6 +281,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     replaceAll: (d) => { record(); ref.current = d; setData(d) },
     undo: () => jump(past, future),
     redo: () => jump(future, past),
+    apagarExemplos: () => {
+      keep()
+      mut(d => ({ ...d, projects: d.projects.filter(x => !x.exemplo), tasks: d.tasks.filter(x => !x.exemplo), events: d.events.filter(x => !x.exemplo), notes: d.notes.filter(x => !x.exemplo), settings: { ...d.settings, exemplosVistos: true } }))
+      undoable('Exemplos apagados · o que você criou ficou')
+    },
     startFresh: (keepNewProjects) => {
       keep()
       mut(d => ({ ...d, tasks: [], events: d.events.filter(e => e.source), notes: [], projects: keepNewProjects ? d.projects.filter(p => !['p1', 'p2', 'p3'].includes(p.id)) : [], timer: undefined }))
