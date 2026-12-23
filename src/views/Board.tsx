@@ -5,7 +5,7 @@ import { Page, Icon, Seg, spring, Empty, DoneToggle, useIsMobile } from '../comp
 import { useEditors } from '../components/editors'
 import { Projects } from '../components/Projects'
 import { menuTarefa, EV_ARRASTO, type Arrasto } from '../lib/menuTarefa'
-import { corEtiqueta } from '../lib/tarefasExtra'
+import { corEtiqueta, textoEtiqueta, etiquetasPorGrupo } from '../lib/tarefasExtra'
 import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
 import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
@@ -22,6 +22,7 @@ export default function Board() {
   const { data, upsertTask, removeTask, toast, startTimer, setSettings } = useStore(); const { editTask, quick } = useEditors()
   const [over, setOver] = useState<Status>()
   const [pf, setPf] = useState<string>('all')
+  const [etq, setEtq] = useState('')
   const [view, setView] = useState<'quadro' | 'lista' | 'projetos' | 'matriz' | 'linha'>('quadro')
   const [selIds, setSelIds] = useState<string[]>([])
   const [ancora, setAncora] = useState<string>()
@@ -80,7 +81,7 @@ export default function Board() {
     }
     if (n) toast(n === 1 ? '📎 Arquivo virou tarefa' : `📎 ${n} arquivos viraram tarefas`)
   }
-  const tasks = data.tasks.filter(x => (pf === 'all' || x.projectId === pf) && passaFiltro(x, q))
+  const tasks = data.tasks.filter(x => (pf === 'all' || x.projectId === pf) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
   const filtros = data.settings.filtrosSalvos ?? []
   const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
   const proj = (id?: string) => data.projects.find(p => p.id === id)
@@ -116,6 +117,8 @@ export default function Board() {
         {(q || pf !== 'all') && <option value="+">＋ Salvar o filtro atual…</option>}
         {filtros.map(f => <option key={'x' + f.nome} value={'x:' + f.nome}>🗑 Apagar “{f.nome}”</option>)}
       </select>
+      {(() => { const gr = etiquetasPorGrupo(data.tasks); return Object.keys(gr).length > 0 && <select className="input" aria-label="Filtrar por etiqueta" value={etq} onChange={e => setEtq(e.target.value)} style={{ width: 150 }}>
+        <option value="">Todas as etiquetas</option>{Object.entries(gr).map(([k, l]) => <optgroup key={k} label={k}>{l.map(g => <option key={g} value={g}>{textoEtiqueta(g)}</option>)}</optgroup>)}</select> })()}
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
       {!mobile && <button className="btn icon" title="Imprimir esta lista numa folha" aria-label="Imprimir lista de tarefas" onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}>🖨️</button>}
@@ -149,7 +152,7 @@ export default function Board() {
               <Due due={x.due} done={s === 'done'} />
               {x.resp && <span className="chip" title="Responsável">👤 {x.resp}</span>}
               {x.area && <span className="chip" title="Área">🏷 {x.area}</span>}
-              {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>#{g}</span>)}
+              {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>{textoEtiqueta(g)}</span>)}
               {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
               {x.repeat && <span title="Repete">↻</span>}
               {(() => { const f = data.tasks.filter(y => y.paiId === x.id); return f.length ? <span className="chip" title="Subtarefas">↳ {f.filter(y => y.status === 'done').length}/{f.length}</span> : null })()}

@@ -21,9 +21,20 @@ export const passaFiltro = (t: Task, q: string) => q.trim().toLowerCase().split(
 
 /** Cor da etiqueta: a que você escolheu ou uma fixa pelo nome. */
 const PALETA = ['#e6a87c', '#8fd19e', '#8fb8ff', '#c9a7ff', '#f0a0b8', '#f0c27a', '#7fd6bd', '#ff9f80']
+/** Etiquetas agrupadas: "cliente:Volks" → grupo "cliente", valor "Volks". */
+export const grupoEtiqueta = (tag: string): { grupo?: string; valor: string } => { const i = tag.indexOf(':'); return i > 0 && i < tag.length - 1 ? { grupo: tag.slice(0, i).trim(), valor: tag.slice(i + 1).trim() } : { valor: tag } }
+export const textoEtiqueta = (tag: string) => { const g = grupoEtiqueta(tag); return g.grupo ? `${g.grupo} · ${g.valor}` : `#${tag}` }
+/** Etiquetas por grupo (as sem grupo ficam em "outras"). */
+export function etiquetasPorGrupo(tasks: Task[]): Record<string, string[]> {
+  const out: Record<string, Set<string>> = {}
+  for (const t of tasks) for (const g of t.tags ?? []) { if (!g || g === 'rotina') continue; const k = grupoEtiqueta(g).grupo ?? 'outras'; (out[k] ??= new Set()).add(g) }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a === 'outras' ? 1 : b === 'outras' ? -1 : a.localeCompare(b)).map(([k, v]) => [k, [...v].sort()]))
+}
 export function corEtiqueta(tag: string, minhas?: Record<string, string>) {
   if (minhas?.[tag]) return minhas[tag]
-  let h = 0; for (const c of tag.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) | 0
+  // do mesmo grupo, mesma cor (cliente:Volks e cliente:Audi juntas)
+  const g = grupoEtiqueta(tag).grupo; if (g && minhas?.[g + ':']) return minhas[g + ':']
+  let h = 0; for (const c of (g ?? tag).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) | 0
   return PALETA[Math.abs(h) % PALETA.length]
 }
 
@@ -43,4 +54,21 @@ export function tarefaParecida(titulo: string, tasks: Task[]): Task | undefined 
     if (j > nota) { nota = j; melhor = t }
   }
   return nota >= 0.75 ? melhor : undefined
+}
+
+/** Horas que tarefas parecidas (já concluídas, com cronômetro) levaram: a mediana, se houver pelo menos 2. */
+export function estimativaParecidas(titulo: string, tasks: Task[]): { horas: number; n: number } | undefined {
+  const a = palavras(titulo); if (a.size < 1 || normaliza(titulo).length < 4) return
+  const hs: number[] = []
+  for (const t of tasks) {
+    if (t.status !== 'done' || !t.timeLog?.length) continue
+    const b = palavras(t.title); let comum = 0; a.forEach(w => { if (b.has(w)) comum++ })
+    if (comum / (a.size + b.size - comum) < .34) continue
+    const h = t.timeLog.reduce((s, l) => s + (Date.parse(l.end) - Date.parse(l.start)) / 36e5, 0)
+    if (h > .05) hs.push(h)
+  }
+  if (hs.length < 2) return
+  hs.sort((x, y) => x - y)
+  const m = hs.length % 2 ? hs[(hs.length - 1) / 2] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2
+  return { horas: Math.max(.5, Math.round(m * 2) / 2), n: hs.length }
 }

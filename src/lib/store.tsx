@@ -305,7 +305,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let next: Task | undefined
       if (res.repeat && res.status === 'done' && prev?.status !== 'done') {
         const base = res.repeteAposFeita ? new Date() : parse(res.due ?? iso(new Date()))
-        const nd = nextDate(base, res.repeat)
+        const nd = nextDate(base, res.repeat, res.repeatN)
         next = { ...res, id: uid(), status: 'todo', doneAt: undefined, due: iso(nd), start: iso(nd), createdAt: new Date().toISOString(), checklist: res.checklist?.map(c => ({ ...c, done: false })), historico: [{ at: new Date().toISOString(), o: 'nasceu da repetição' }], comentarios: undefined }
       }
       mut(d => ({ ...d, tasks: next ? [...upsert(d.tasks, res), next] : upsert(d.tasks, res) }))

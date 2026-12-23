@@ -81,3 +81,28 @@ export function printSemana(d: Data, inicio: Date, eventsOn: (evs: Data['events'
   }
   printMd(titulo, md.join('\n'))
 }
+
+/** Relatório do projeto numa página: andamento, fases, marcos, atrasos e próximos passos. */
+export function relatorioProjeto(d: Data, p: Data['projects'][number], hoje = new Date()): string {
+  const h = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`
+  const ts = d.tasks.filter(t => t.projectId === p.id), feitas = ts.filter(t => t.status === 'done'), abertas = ts.filter(t => t.status !== 'done')
+  const atrasadas = abertas.filter(t => t.due && t.due < h), pct = ts.length ? Math.round(feitas.length / ts.length * 100) : 0
+  const semana = new Date(hoje); semana.setDate(semana.getDate() - 7); const s7 = semana.toISOString().slice(0, 10)
+  const md = [`# ${p.name}`, '', `**Andamento:** ${pct}% · ${feitas.length} de ${ts.length} entregas concluídas${atrasadas.length ? ` · ⚠️ ${atrasadas.length} atrasada(s)` : ' · nada atrasado'}`, '']
+  if (p.desc) md.push(`> ${p.desc.replace(/\n+/g, ' ')}`, '')
+  if (p.fases?.length) {
+    md.push('## Fases', '', '| Fase | Feitas | Andamento |', '|---|---|---|')
+    for (const f of p.fases) { const tf = ts.filter(t => t.fase === f.id), fd = tf.filter(t => t.status === 'done').length; md.push(`| ${f.nome} | ${fd}/${tf.length} | ${tf.length ? Math.round(fd / tf.length * 100) : 0}% |`) }
+    md.push('')
+  }
+  if (p.milestones?.length) { md.push('## Marcos', ''); for (const m of [...p.milestones].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))) md.push(`- ${m.done ? '☑' : m.date && m.date < h ? '⚠️' : '☐'} ${m.title}${m.date ? ` · ${dm(m.date)}` : ''}`); md.push('') }
+  const recentes = feitas.filter(t => (t.doneAt ?? '').slice(0, 10) >= s7)
+  if (recentes.length) { md.push('## Entregue nos últimos 7 dias', ''); recentes.forEach(t => md.push(`- ${t.title}`)); md.push('') }
+  if (atrasadas.length) { md.push('## Atrasadas', ''); atrasadas.forEach(t => md.push(`- **${t.title}** · prazo ${dm(t.due)}${t.esperando ? ` · esperando ${t.esperando.quem}` : ''}`)); md.push('') }
+  const prox = abertas.filter(t => !t.due || t.due >= h).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).slice(0, 8)
+  if (prox.length) { md.push('## Próximos passos', ''); prox.forEach(t => md.push(`- ${t.title}${t.due ? ` · ${dm(t.due)}` : ''}${t.resp ? ` · ${t.resp}` : ''}`)); md.push('') }
+  const esperando = abertas.filter(t => t.esperando)
+  if (esperando.length) { md.push('## Dependendo de outras pessoas', ''); esperando.forEach(t => md.push(`- ${t.title} · ${t.esperando!.quem} (desde ${dm(t.esperando!.desde)})`)); md.push('') }
+  return md.join('\n')
+}
+export const printProjeto = (d: Data, p: Data['projects'][number]) => printMd(`Relatório · ${p.name}`, relatorioProjeto(d, p))

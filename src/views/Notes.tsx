@@ -11,9 +11,10 @@ import { PageMap } from '../components/PageMap'
 import { Database, PropValue, newDb } from '../components/Database'
 import { download } from '../lib/sync'
 import { takeNote, avisarNotaAberta } from '../lib/nav'
+import { BuscaPagina } from '../components/BuscaPagina'
 import { summarize, extractActions, toChecklist, suggestTags } from '../lib/kaidoc'
 import { applyActions, describe, type Action } from '../lib/ai'
-import { bnToMd, inlineMd, mdInline, type BnBlock } from '../lib/bn'
+import { bnToMd, inlineMd, mdInline, mdToBn, type BnBlock } from '../lib/bn'
 import type { KaiTool } from '../components/NotionEditor'
 import { KaiFace } from '../components/Kai'
 import { confirmar, perguntar } from '../components/Dialogo'
@@ -43,8 +44,11 @@ function goToQuote(q: string) {
   }
 }
 
-function Comments({ note, save }: { note: Note; save: (p: Partial<Note>) => void }) {
+function Comments({ note, save, quem }: { note: Note; save: (p: Partial<Note>) => void; quem?: string }) {
   const [txt, setTxt] = useState('')
+  const [resp, setResp] = useState<{ id: string; t: string } | null>(null)
+  const quando = (at: string) => new Date(at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const responder = () => { if (!resp?.t.trim()) return; save({ comments: list.map(c => c.id === resp.id ? { ...c, done: false, respostas: [...(c.respostas ?? []), { id: Date.now().toString(36), text: resp.t.trim(), at: new Date().toISOString(), quem }] } : c) }); setResp(null) }
   const [quote, setQuote] = useState('')
   const list = note.comments ?? []
   // guarda o último texto selecionado dentro da página (o clique no campo apaga a seleção)
@@ -52,13 +56,16 @@ function Comments({ note, save }: { note: Note; save: (p: Partial<Note>) => void
     const h = () => { const s = getSelection(); const t = s?.toString().trim() ?? ''; if (t && s?.anchorNode && (s.anchorNode.parentElement?.closest('.bn-editor'))) setQuote(t.slice(0, 300)) }
     document.addEventListener('selectionchange', h); return () => document.removeEventListener('selectionchange', h)
   }, [])
-  const add = () => { if (!txt.trim()) return; save({ comments: [...list, { id: Date.now().toString(36), text: txt.trim(), at: new Date().toISOString(), ...(quote ? { quote } : {}) }] }); setTxt(''); setQuote('') }
+  const add = () => { if (!txt.trim()) return; save({ comments: [...list, { id: Date.now().toString(36), text: txt.trim(), at: new Date().toISOString(), quem, ...(quote ? { quote } : {}) }] }); setTxt(''); setQuote('') }
   return <div className="comments">
     <div className="side-sec" style={{ padding: '0 0 8px' }}>Comentários {list.length ? `· ${list.filter(c => !c.done).length} abertos` : ''}</div>
     <AnimatePresence initial={false}>{list.map(c => <motion.div key={c.id} layout className={`cmt ${c.done ? 'done' : ''}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
       <span className="cmt-a">💬</span><div style={{ flex: 1, minWidth: 0 }}>
         {c.quote && <button className="cmt-q" onClick={() => goToQuote(c.quote!)} title="Ir até o trecho">“{c.quote}”</button>}
-        <div>{c.text}</div><small className="muted">{new Date(c.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>
+        <div>{c.quem && <b className="cmt-quem">{c.quem} </b>}{c.text}</div><small className="muted">{quando(c.at)} · <button className="cmt-resp-b" onClick={() => setResp(r => r?.id === c.id ? null : { id: c.id, t: '' })}>Responder{c.respostas?.length ? ` (${c.respostas.length})` : ''}</button></small>
+        {!!c.respostas?.length && <div className="cmt-resps">{c.respostas.map(r => <div key={r.id} className="cmt-r"><div>{r.quem && <b className="cmt-quem">{r.quem} </b>}{r.text}</div>
+          <small className="muted">{quando(r.at)} <button className="cmt-resp-b" aria-label="Apagar resposta" onClick={() => save({ comments: list.map(x => x.id === c.id ? { ...x, respostas: x.respostas?.filter(y => y.id !== r.id) } : x) })}>apagar</button></small></div>)}</div>}
+        {resp?.id === c.id && <input autoFocus className="input cmt-resp-i" placeholder="Sua resposta… (Enter)" value={resp.t} onChange={e => setResp({ id: c.id, t: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') responder(); if (e.key === 'Escape') setResp(null) }} />}</div>
       <button title={c.done ? 'Reabrir' : 'Resolver'} onClick={() => save({ comments: list.map(x => x.id === c.id ? { ...x, done: !x.done } : x) })}>{c.done ? '↺' : '✓'}</button>
       <button title="Excluir" onClick={() => save({ comments: list.filter(x => x.id !== c.id) })}>✕</button>
     </motion.div>)}</AnimatePresence>
@@ -90,6 +97,18 @@ export default function Notes() {
     if (!files?.length) return
     let n = 0
     for (const f of [...files].slice(0, 50)) {
+      const ext = f.name.split('.').pop()?.toLowerCase()
+      // Word e PDF viram páginas editáveis (título = nome do arquivo)
+      if (ext === 'docx' || ext === 'pdf') {
+        if (f.size > 40e6) continue
+        try {
+          const nome = f.name.replace(/\.(docx|pdf)$/i, '')
+          const corpo = ext === 'docx' ? await (await import('../lib/docx')).docxParaMd(f)
+            : await (async () => { const { pdfText, pdfToMd } = await import('../lib/pdf'); const r = await pdfText(await f.arrayBuffer()); return r.text ? pdfToMd(f.name, r.text, []) : '' })()
+          if (corpo) { create({ title: nome.slice(0, 120), body: corpo, icon: ext === 'docx' ? '📝' : '📕', folder: 'Importadas' }); n++ }
+        } catch { toast(`Não consegui ler ${f.name}`) }
+        continue
+      }
       if (f.size > 2 * 1024 * 1024) continue
       const txt = await f.text(), m = txt.match(/^#\s+(.+)$/m)
       create({ title: (m?.[1] ?? f.name.replace(/\.(md|markdown|txt)$/i, '')).trim().slice(0, 120), body: m ? txt.replace(m[0], '').trim() : txt, icon: '📄', folder: 'Importadas' }); n++
@@ -97,16 +116,21 @@ export default function Notes() {
     toast(`${n} ${n === 1 ? 'página importada' : 'páginas importadas'} 📥`)
   }
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); togglePainel() } }
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); togglePainel() }
+      // Ctrl+F / Ctrl+H: buscar (e trocar) dentro da página aberta
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'h') && document.querySelector('.notes .bn-editor')) { e.preventDefault(); setBusca(true) }
+    }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   }, [])
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const ed = useRef<any>(null)
   const [kaiMenu, setKaiMenu] = useState(false)
   const [leitura, setLeitura] = useState(false) // modo leitura: sem botões, letra maior, sem editar
+  const [busca, setBusca] = useState(false)
   const [rev, setRev] = useState(0)
   const [kaiOut, setKaiOut] = useState<{ acts: Action[]; on: Record<number, boolean> } | null>(null)
-  useEffect(() => { setKaiOut(null); setKaiMenu(false); setLeitura(false); avisarNotaAberta(sel) }, [sel])
+  useEffect(() => { setKaiOut(null); setKaiMenu(false); setLeitura(false); setBusca(false); avisarNotaAberta(sel) }, [sel])
   const note = data.notes.find(n => n.id === sel)
   const notaLado = lado ? data.notes.find(n => n.id === lado && !n.trashed) : undefined
   // a mesma página editada em outra janela: recarrega o editor daqui com o texto novo
@@ -300,6 +324,21 @@ export default function Notes() {
     if (!await confirmar(`Apagar a pasta ${p.nome}?${dentro ? ` As ${dentro} páginas dela continuam no caderno, fora das pastas.` : ''}`, { ok: 'Apagar pasta' })) return
     replaceAll({ ...data, notes: data.notes.map(n => n.pasta === id ? { ...n, pasta: undefined } : n), settings: { ...data.settings, pastasNotas: pastas.filter(x => x.id !== id) } })
   }
+  // índice automático: uma página trancada com links para tudo que está na pasta; refeita sozinha quando as páginas mudam
+  const indiceMd = (pid: string) => {
+    const linhas: string[] = [], vai = (pai: string | undefined, nivel: number) => kids(pai).filter(n => (pai || pastaDe(n) === pid) && !n.indicePasta).forEach(n => { linhas.push(`${'  '.repeat(nivel)}- [[${n.title || 'Sem título'}]]`); vai(n.id, nivel + 1) })
+    vai(undefined, 0)
+    return `_Índice automático: se atualiza sozinho quando você cria, renomeia ou move páginas desta pasta._\n\n${linhas.join('\n') || '_A pasta ainda está vazia._'}`
+  }
+  useEffect(() => {
+    for (const n of data.notes) if (n.indicePasta && !n.trashed && pastas.some(p => p.id === n.indicePasta)) { const md = indiceMd(n.indicePasta); if (md !== n.body) upsertNote({ id: n.id, body: md, doc: undefined }) }
+  })
+  const criarIndice = (pid: string) => {
+    const ja = data.notes.find(n => n.indicePasta === pid && !n.trashed); if (ja) { open(ja.id); return }
+    const p = pastas.find(x => x.id === pid)
+    create({ title: `Índice · ${p?.nome ?? 'Pasta'}`, icon: '🗂️', pasta: pid, indicePasta: pid, locked: true, body: indiceMd(pid) })
+    toast('🗂️ Índice criado: ele se atualiza sozinho')
+  }
   const Tree = ({ parent, depth, pasta }: { parent?: string; depth: number; pasta?: string }) => <>
     {kids(parent).filter(n => parent || pastaDe(n) === pasta).map(n => {
       const ch = n.db ? [] : kids(n.id)
@@ -353,7 +392,7 @@ export default function Notes() {
       {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
         {favs.length > 0 && <><Sec k="fav" t="Favoritos" />{aberta('fav') && favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
         {recent.length > 0 && <><Sec k="rec" t="Recentes" />{aberta('rec') && recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
-        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}>⇅</button><button className="tadd" title="Importar arquivos .md ou .txt" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}>📥</button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Nova pasta" aria-label="Nova pasta" onClick={() => void novaPasta()}>📁</button><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
+        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}>⇅</button><button className="tadd" title="Importar arquivos .md, .txt, Word (.docx) ou PDF" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}>📥</button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,.docx,.pdf,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Nova pasta" aria-label="Nova pasta" onClick={() => void novaPasta()}>📁</button><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
         {aberta('pag') && <>
           {pastas.map(p => { const n = data.notes.filter(x => !x.trashed && !x.parentId && x.pasta === p.id).length, ab = aberta('pasta:' + p.id)
             return <div key={p.id}>
@@ -362,6 +401,7 @@ export default function Notes() {
                 <span className="ticon">{ab ? '📂' : '📁'}</span><span className="tt">{p.nome}</span><small className="tpasta-n">{n}</small>
                 <button className="tadd" title="Renomear pasta" aria-label={`Renomear a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void renomearPasta(p.id) }}>✎</button>
                 <button className="tadd" title="Apagar pasta (as páginas ficam)" aria-label={`Apagar a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void apagarPasta(p.id) }}>✕</button>
+                <button className="tadd" title="Índice automático da pasta" aria-label={`Índice da pasta ${p.nome}`} onClick={e => { e.stopPropagation(); criarIndice(p.id) }}>≡</button>
                 <button className="tadd" title="Nova página nesta pasta" aria-label={`Nova página na pasta ${p.nome}`} onClick={e => { e.stopPropagation(); if (!ab) toggleSec('pasta:' + p.id); create({ pasta: p.id }) }}>+</button>
               </div>
               {ab && (n ? <Tree depth={1} pasta={p.id} /> : <div className="muted tpasta-vazia">Arraste páginas para cá</div>)}
@@ -399,6 +439,7 @@ export default function Notes() {
 
       {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página aberta" action="Nova página" onAction={() => create()} />}
       <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''} ${leitura ? 'nleitura' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
+        {busca && <BuscaPagina editor={() => ed.current} raiz={() => document.querySelector<HTMLElement>('.notes .nmain .bn-editor') ?? document.querySelector<HTMLElement>('.notes .bn-editor')} fechar={() => setBusca(false)} podeEditar={!note.locked && !leitura} />}
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
             {crumbs.map(c => <span key={c.id}><button onClick={() => open(c.id)}>{c.icon} {c.title}</button> / </span>)}
@@ -495,7 +536,7 @@ export default function Notes() {
         {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, aberta só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
         {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}>🔐</div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
         note.db ? <Database db={note} open={open} /> :
-          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked || leitura ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked || leitura} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }) } }} onLink={link}
+          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked || leitura ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked || leitura} pageDoc={id => { const n = data.notes.find(x => x.id === id); return n ? ((n.doc as BnBlock[] | undefined)?.length ? n.doc as BnBlock[] : mdToBn(n.body) as BnBlock[]) : undefined }} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }) } }} onLink={link}
             page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => open(p.id) } }}
             renderDb={id => { const db = data.notes.find(n => n.id === id && n.db && !n.trashed); return db ? <div>
               <button className="bdb-t" onClick={() => open(db.id)}>{db.icon} {db.title || 'Banco de dados'} <span className="muted">↗</span></button><Database db={db} open={open} /></div> : null }}
@@ -509,7 +550,7 @@ export default function Notes() {
           {kids(note.id).map(k => <motion.button key={k.id} className="subpage" whileHover={{ x: 3 }} onClick={() => open(k.id)}><span>{k.icon ?? '📄'}</span>{k.title}</motion.button>)}
           <button className="subpage ghost" onClick={() => create({ parentId: note.id })}><span>＋</span>Subpágina</button>
         </div>}
-        <Comments note={note} save={save} />
+        <Comments note={note} save={save} quem={data.settings.userName?.split(" ")[0]} />
         {backlinks.length > 0 && <div className="backlinks"><div className="side-sec" style={{ padding: '0 0 8px' }}>Mencionada em</div>
           {backlinks.map(b => <button key={b.id} className="subpage" onClick={() => open(b.id)}><span>{b.icon ?? '📄'}</span>{b.title}</button>)}</div>}
       </motion.div>}</AnimatePresence>

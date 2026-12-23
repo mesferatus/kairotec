@@ -33,13 +33,14 @@ export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
   }, [data.settings.temaAuto]) // eslint-disable-line react-hooks/exhaustive-deps
   // revisão semanal automática: a partir de sexta, uma vez por semana
   useEffect(() => {
-    const t = setTimeout(() => {
-      const d = live.current, now = new Date(); if (!d.settings.onboarded || now.getDay() < 5 && now.getDay() !== 0) return
+    const rev = () => {
+      const d = live.current, now = new Date(); if (!d.settings.onboarded || now.getDay() < 5 && now.getDay() !== 0 || now.getDay() === 5 && now.getHours() < 14) return
       const r = weeklyReview(d, now); if (d.settings.ultimaRevisao === r.title) return
       replaceAll({ ...d, notes: [...d.notes, { id: 'rv' + Date.now(), title: r.title, icon: '🔁', folder: 'Revisões', body: r.body, tags: ['revisao'], updatedAt: now.toISOString() }], settings: { ...d.settings, ultimaRevisao: r.title } })
-      play('chime'); toast(`🔁 Sua revisão da semana está em Notas → Revisões`)
-    }, 9000)
-    return () => clearTimeout(t)
+      play('chime'); toast(`🔁 Sua revisão da semana (com a semana que vem) está em Notas → Revisões`)
+    }
+    const t = setTimeout(rev, 9000), i = setInterval(rev, 30 * 60000) // sexta à tarde: aparece mesmo com o app aberto desde cedo
+    return () => { clearTimeout(t); clearInterval(i) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // conta Microsoft: agenda a cada 15 min; Excel no OneDrive sobe 1 min depois de cada mudança e as edições de lá voltam a cada 5 min
   useEffect(() => {

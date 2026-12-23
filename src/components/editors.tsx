@@ -5,15 +5,17 @@ import { shareList } from '../lib/life'
 import { canShareLive, createShared, shareUrl, stopShared, WEB_URL } from '../lib/sharelist'
 const WEB = WEB_URL
 import { hoursOf, repeatText } from '../lib/recur'
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { useStore, useAcoes, uid } from '../lib/store'
 import type { Task, CalEvent } from '../lib/types'
 import { STATUS_LABEL, PRIORITY_LABEL, REPEAT_LABEL, type Repeat } from '../lib/types'
 import { Btn, Icon, Modal, useIsMobile } from './ui'
-import { today, parse } from '../lib/date'
+import { today, parse, fmt } from '../lib/date'
+import { perguntar } from './Dialogo'
+import { TIPOS_EVENTO, tipoDoEvento } from '../lib/eventoTipo'
 import { QuickAdd } from './QuickAdd'
 import { Anexos, arrumarAnexos } from './Anexos'
-import { cabeMaisUma, LIMITE_DIA, type CampoTarefa } from '../lib/tarefasExtra'
+import { cabeMaisUma, estimativaParecidas, LIMITE_DIA, type CampoTarefa } from '../lib/tarefasExtra'
 import type { Kind } from '../lib/parse'
 
 type Ed = { editTask: (t?: Partial<Task>) => void; editEvent: (e?: Partial<CalEvent>) => void; quick: (p?: { kind?: Kind; date?: string }) => void }
@@ -57,7 +59,7 @@ function ProjectSelect({ value, onChange }: { value?: string; onChange: (v?: str
 }
 
 function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void }) {
-  const { upsertTask, removeTask, toast, startTimer, data, setSettings } = useStore()
+  const { upsertTask, removeTask, toast, startTimer, data, setSettings, replaceAll } = useStore()
   const painelLado = !useIsMobile() && data.settings.tarefaJanela !== true
   const hoje = today()
   const bias = estimateBias(data)
@@ -67,29 +69,58 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
   const s = (p: Partial<Task>) => setF(x => ({ ...x, ...p }))
   // anexos: ao salvar, apaga os removidos; ao cancelar, apaga os que foram anexados agora
   const cancel = () => { arrumarAnexos(f.anexos, t?.anexos); close() }
-  const save = () => { if (!f.title?.trim()) return; arrumarAnexos(t?.anexos, f.anexos); upsertTask({ ...f, title: f.title.trim() }); toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada'); close() }
+  const save = () => { if (!f.title?.trim()) return; arrumarAnexos(t?.anexos, f.anexos); const r = upsertTask({ ...f, title: f.title.trim() })
+    // "esperando por" com data de cobrar: a Kai lembra nesse dia às 9h
+    const c = f.esperando?.cobrar
+    if (c && c !== t?.esperando?.cobrar) { const d = live.current; replaceAll({ ...d, lembretes: [...(d.lembretes ?? []), { id: uid(), texto: `Cobrar ${f.esperando!.quem} sobre “${f.title.trim()}”`, at: new Date(c + 'T09:00').toISOString() }] }); void r }
+    toast(f.id ? 'Tarefa atualizada' : 'Tarefa criada'); close() }
+  const live = useRef(data); live.current = data
+  const modelos = data.settings.modelosTarefa ?? []
+  const usarModelo = (id: string) => { const m = modelos.find(x => x.id === id); if (!m) return
+    s({ title: f.title?.trim() ? f.title : m.titulo, checklist: [...(f.checklist ?? []), ...m.checklist.map(text => ({ id: uid(), text, done: false }))], priority: m.priority ?? f.priority, tags: [...new Set([...(f.tags ?? []), ...(m.tags ?? [])])], estimate: f.estimate ?? m.estimate })
+    toast(`📋 Modelo “${m.nome}” aplicado`) }
+  const salvarModelo = async () => {
+    const nome = await perguntar('Nome do modelo (ex.: Fechamento do mês)', { valor: f.title ?? '', ok: 'Salvar modelo' }); if (!nome?.trim()) return
+    setSettings({ modelosTarefa: [...modelos.filter(m => m.nome !== nome.trim()), { id: uid(), nome: nome.trim(), titulo: f.title ?? '', checklist: (f.checklist ?? []).map(c => c.text), priority: f.priority, tags: f.tags, estimate: f.estimate }] })
+    toast('📋 Modelo salvo · aparece em “Usar modelo” nas próximas tarefas') }
+  const sugestao = !f.estimate && f.title ? estimativaParecidas(f.title, data.tasks) : undefined
   return <Modal open={!!t} onClose={cancel} lado={painelLado && !!f.id} title={f.id ? 'Editar tarefa' : 'Nova tarefa'} footer={<>
     {f.id && <Btn variant="ghost" onClick={() => { removeTask(f.id!); close() }} style={{ color: 'var(--bad)' }}><Icon n="trash" /> Excluir</Btn>}
     {f.id && f.status !== 'done' && <Btn variant="ghost" onClick={() => { arrumarAnexos(t?.anexos, f.anexos); upsertTask({ ...f, title: f.title?.trim() || 'Tarefa' }); startTimer(f.id!); close() }} style={{ marginRight: 'auto' }}>▶ Foco 25 min</Btn>}
     {f.id && f.status === 'done' && <span style={{ marginRight: 'auto' }} />}
     <Btn onClick={cancel}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
     <input autoFocus className="input" placeholder="O que precisa ser feito?" value={f.title ?? ''} onChange={e => s({ title: e.target.value })} onKeyDown={e => e.key === 'Enter' && save()} style={{ height: 44, fontSize: 16, fontWeight: 600 }} />
+    <div className="row wrap tk-modelo" style={{ gap: 6 }}>
+      {modelos.length > 0 && <select className="input" style={{ width: 'auto', height: 32 }} value="" aria-label="Usar modelo de tarefa" onChange={e => usarModelo(e.target.value)}>
+        <option value="">📋 Usar modelo…</option>{modelos.map(m => <option key={m.id} value={m.id}>{m.nome}{m.checklist.length ? ` (${m.checklist.length} itens)` : ''}</option>)}</select>}
+      {(f.checklist?.length ?? 0) > 0 && <button type="button" className="btn ghost sm" onClick={() => void salvarModelo()}>💾 Salvar como modelo</button>}
+    </div>
     <div className="grid tk-g3" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-      <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v })} /></div>
+      <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v, fase: undefined })} />
+        {(() => { const fs = data.projects.find(p => p.id === f.projectId)?.fases ?? []; return fs.length ? <select className="input" style={{ marginTop: 6 }} aria-label="Fase do projeto" value={f.fase ?? ''} onChange={e => s({ fase: e.target.value || undefined })}>
+          <option value="">Sem fase</option>{fs.map(x => <option key={x.id} value={x.id}>🧭 {x.nome}</option>)}</select> : null })()}</div>
       <div className="field"><label>Status</label><select className="input" value={f.status ?? 'todo'} onChange={e => s({ status: e.target.value as Task['status'] })}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       <div className="field"><label>Prioridade</label><select className="input" value={f.priority ?? 'media'} onChange={e => s({ priority: e.target.value as Task['priority'] })}>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       <div className="field"><label>Início</label><input type="date" className="input" value={f.start ?? ''} onChange={e => s({ start: e.target.value || undefined })} /></div>
       <div className="field"><label>Prazo</label><input type="date" className="input" value={f.due ?? ''} onChange={e => s({ due: e.target.value || undefined })} /></div>
       <div className="field"><label>Horas est.{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h feitas` : ''}</label><input type="number" min={0} step={.5} className="input" value={f.estimate ?? ''} onChange={e => s({ estimate: e.target.value ? Number(e.target.value) : undefined })} />
+        {sugestao ? <button type="button" className="btn ghost sm" style={{ fontSize: 11.5, marginTop: 3, padding: '2px 6px' }} title={`Mediana de ${sugestao.n} tarefas parecidas que você já fez`} onClick={() => s({ estimate: sugestao.horas })}>🔮 Parecidas levaram ~{sugestao.horas}h · usar</button> : null}
         {f.estimate && bias && bias >= 1.2 ? <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}>🔮 Você costuma levar {bias}× o estimado → reserve ~{Math.round(f.estimate * bias * 2) / 2}h</div> : null}</div>
     </div>
     <div className="grid tk-tags" style={{ gridTemplateColumns: '2fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
-      <div className="field"><label>Tags (separe por vírgula)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
+      <div className="field"><label>Tags (vírgula separa; agrupe com grupo:valor, ex.: cliente:Volks)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
       <div className="field"><label>Responsável</label><input className="input" placeholder="eu" value={f.resp ?? ''} onChange={e => s({ resp: e.target.value || undefined })} list="kt-resps" />
         <datalist id="kt-resps">{[...new Set(data.tasks.map(x => x.resp).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
       <div className="field"><label>Área</label><input className="input" placeholder="ex.: Expedição" value={f.area ?? ''} onChange={e => s({ area: e.target.value || undefined })} list="kt-areas" />
         <datalist id="kt-areas">{[...new Set(data.tasks.map(x => x.area).filter(Boolean))].map(r => <option key={r} value={r} />)}</datalist></div>
     </div>
+    <div className="field"><label>⏳ Esperando por</label>
+      <div className="row wrap" style={{ gap: 8 }}>
+        <input className="input" style={{ flex: '1 1 160px' }} placeholder="ninguém (ex.: Carlos, fornecedor)" value={f.esperando?.quem ?? ''} list="kt-resps"
+          onChange={e => s({ esperando: e.target.value ? { quem: e.target.value, desde: f.esperando?.desde ?? hoje, cobrar: f.esperando?.cobrar } : undefined })} />
+        {f.esperando && <label className="row" style={{ gap: 6, fontSize: 13 }}>cobrar em <input type="date" className="input" style={{ width: 150, height: 34 }} value={f.esperando.cobrar ?? ''} onChange={e => s({ esperando: { ...f.esperando!, cobrar: e.target.value || undefined } })} /></label>}
+        {f.esperando && <span className="muted" style={{ fontSize: 12 }}>desde {fmt(f.esperando.desde)}</span>}
+      </div></div>
     <div className="row wrap" style={{ gap: 6 }}>
       <button type="button" className={`chip ${f.estrelaDia === hoje ? 'on' : ''}`} title="Uma das 3 coisas mais importantes de hoje (aparece no Início)" onClick={() => {
         if (f.estrelaDia === hoje) { s({ estrelaDia: undefined }); return }
@@ -100,8 +131,9 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
     <CamposExtras valores={f.campos ?? {}} campos={data.settings.camposTarefa ?? []} onValor={(id, v) => s({ campos: { ...(f.campos ?? {}), [id]: v } })}
       onNovo={c => setSettings({ camposTarefa: [...(data.settings.camposTarefa ?? []), c] })} />
     <div className="field"><label>Repetir</label>
-      <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
-        <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'mensal_semana' && f.due ? repeatText(r, parse(f.due)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}</div>
+      <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'cada_n_semanas', 'mensal', 'mensal_semana', 'dia_util_mes', 'anual'] as (Repeat | undefined)[]).map(r =>
+        <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r !== 'diaria' && r !== 'semanal' && r !== 'quinzenal' && r !== 'mensal' && f.due ? repeatText(r, parse(f.due), f.repeatN) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}
+        {f.repeat === 'cada_n_semanas' && <label className="row" style={{ gap: 6, fontSize: 13 }}>a cada <input type="number" min={1} max={12} className="input" style={{ width: 64, height: 34 }} value={f.repeatN ?? 3} onChange={x => s({ repeatN: Math.max(1, +x.target.value || 1) })} /> semanas</label>}</div>
       {f.repeat && <label className="row" style={{ gap: 6, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!f.repeteAposFeita} onChange={e => s({ repeteAposFeita: e.target.checked || undefined })} /> Contar a partir do dia em que eu fizer (a próxima só aparece depois de concluir)</label>}</div>
     <div className="field"><label>Só começa depois de</label>
       <select className="input" value="" onChange={e => { if (e.target.value) s({ dependeDe: [...(f.dependeDe ?? []), e.target.value] }) }}>
@@ -162,6 +194,10 @@ function Subtarefas({ pai }: { pai: Task }) {
 
 function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => void }) {
   const { upsertEvent, removeEvent, toast } = useAcoes()
+  const { data: dadosEv } = useStore()
+  // aberto numa repetição (outro dia que não o primeiro): a série continua começando no dia original
+  const orig = e?.id ? dadosEv.events.find(x => x.id === e.id) : undefined
+  const ocorrencia = orig?.repeat && e?.date && orig.date !== e.date ? e!.date! : undefined
   const [f, setF] = useState<Partial<CalEvent>>({})
   const [last, setLast] = useState<Partial<CalEvent> | null>(null)
   if (e !== last) { setLast(e); setF(e ?? {}) }
@@ -169,12 +205,14 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
   const [noOutlook, setNoOutlook] = useState(false)
   const save = () => { if (!f.title?.trim()) return; if ((f.end ?? '') <= (f.start ?? '')) { toast('O fim precisa ser depois do início'); return }
     const ev = { ...f, title: f.title.trim() }
+    if (ocorrencia && ev.date === ocorrencia && ev.repeat) ev.date = orig!.date
     if (noOutlook && !f.id && ev.date && ev.start && ev.end) {
       msCreateEvent({ title: ev.title, date: ev.date, start: ev.start, end: ev.end, location: ev.location }).then(() => toast('Também criado no Outlook 📤')).catch(er => toast(`Não deu para criar no Outlook: ${(er as Error).message}`))
     }
     upsertEvent(ev); toast(f.id ? 'Evento atualizado' : 'Evento criado'); setNoOutlook(false); close() }
   return <Modal open={!!e} onClose={close} title={f.id ? 'Editar evento' : 'Novo evento'} footer={<>
-    {f.id && <Btn variant="ghost" onClick={() => { removeEvent(f.id!); toast('Evento removido'); close() }} style={{ marginRight: 'auto', color: 'var(--bad)' }}><Icon n="trash" /> Excluir</Btn>}
+    {f.id && <Btn variant="ghost" onClick={() => { removeEvent(f.id!); toast('Evento removido'); close() }} style={{ marginRight: ocorrencia ? undefined : 'auto', color: 'var(--bad)' }}><Icon n="trash" /> {ocorrencia ? 'Excluir todos' : 'Excluir'}</Btn>}
+    {ocorrencia && <Btn variant="ghost" style={{ marginRight: 'auto' }} title="A repetição continua nos outros dias" onClick={() => { upsertEvent({ id: orig!.id, excecoes: [...(orig!.excecoes ?? []), ocorrencia] }); toast(`Pulado só em ${ocorrencia.slice(8, 10)}/${ocorrencia.slice(5, 7)}`); close() }}>⤼ Só este dia não</Btn>}
     <Btn onClick={close}>Cancelar</Btn><Btn variant="primary" onClick={save}>Salvar</Btn></>}>
     <input autoFocus className="input" placeholder="Título do compromisso" value={f.title ?? ''} onChange={x => s({ title: x.target.value })} onKeyDown={x => x.key === 'Enter' && save()} style={{ height: 44, fontSize: 16, fontWeight: 600 }} />
     <div className="grid ev-datas" style={{ gridTemplateColumns: '1.4fr 1fr 1fr', gap: 10 }}>
@@ -190,12 +228,17 @@ function EventModal({ e, close }: { e: Partial<CalEvent> | null; close: () => vo
     </div>
     <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={!!f.contagem} onChange={x => s({ contagem: x.target.checked || undefined })} /> ⏳ Contagem regressiva no Início</label>
     {!f.id && msConnected() && <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={noOutlook} onChange={x => setNoOutlook(x.target.checked)} /> 📤 Criar também no Outlook</label>}
+    <div className="field"><label>Tipo {f.projectId ? '(a cor vem do projeto)' : '(dá a cor no calendário)'}</label><div className="row wrap" style={{ gap: 6 }}>
+      {TIPOS_EVENTO.map(x => <button key={x.id} type="button" className={`chip ${(f.tipo ?? (f.title ? tipoDoEvento({ title: f.title, link: f.link }) : undefined)) === x.id ? 'on' : ''}`} style={{ '--etq': x.cor } as React.CSSProperties} onClick={() => s({ tipo: f.tipo === x.id ? undefined : x.id })}>
+        <span className="dot" style={{ background: x.cor }} />{x.ic} {x.nome}</button>)}</div></div>
     <div className="field"><label>🚗 Deslocamento até lá</label><div className="row wrap" style={{ gap: 6 }}>{[0, 10, 20, 30, 45, 60].map(n =>
       <button key={n} type="button" className={`chip ${(f.deslocamento ?? 0) === n ? 'on' : ''}`} onClick={() => s({ deslocamento: n || undefined })}>{n ? `${n} min` : 'Nenhum'}</button>)}</div>
       {!!f.deslocamento && <small className="muted">A Kai avisa a hora de sair (às {(() => { const [h, mm] = (f.start ?? '09:00').split(':').map(Number), t = h * 60 + mm - f.deslocamento!; return `${String(Math.floor((t + 1440) % 1440 / 60)).padStart(2, '0')}:${String((t + 1440) % 60).padStart(2, '0')}` })()}).</small>}</div>
     <div className="field"><label>Repetir</label>
-      <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_semana'] as (Repeat | undefined)[]).map(r =>
-        <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'diaria' ? 'Dias úteis' : r === 'mensal_semana' && f.date ? repeatText(r, parse(f.date)) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}
+      <div className="row wrap" style={{ gap: 6 }}>{([undefined, 'diaria', 'semanal', 'quinzenal', 'cada_n_semanas', 'mensal', 'mensal_semana', 'dia_util_mes', 'anual'] as (Repeat | undefined)[]).map(r =>
+        <button key={r ?? 'none'} type="button" className={`chip ${f.repeat === r ? 'on' : ''}`} onClick={() => s({ repeat: r })}>{r ? (r === 'diaria' ? 'Dias úteis' : r !== 'semanal' && r !== 'quinzenal' && r !== 'mensal' && f.date ? repeatText(r, parse(orig?.date ?? f.date), f.repeatN) : REPEAT_LABEL[r]) : 'Não repete'}</button>)}
+        {f.repeat === 'cada_n_semanas' && <label className="row" style={{ gap: 6, fontSize: 13 }}>a cada <input type="number" min={1} max={12} className="input" style={{ width: 64, height: 34 }} value={f.repeatN ?? 3} onChange={x => s({ repeatN: Math.max(1, +x.target.value || 1) })} /> semanas</label>}
+        {!!f.excecoes?.length && <span className="muted" style={{ fontSize: 12.5 }}>Pulado em {f.excecoes.map(x => `${x.slice(8, 10)}/${x.slice(5, 7)}`).join(', ')} <button type="button" className="btn ghost sm" onClick={() => s({ excecoes: undefined })}>voltar todos</button></span>}
         {f.repeat && <label className="row" style={{ gap: 6, fontSize: 13, color: 'var(--muted)' }}>até <input type="date" className="input" style={{ height: 34, width: 150 }} value={f.until ?? ''} onChange={x => s({ until: x.target.value || undefined })} /></label>}
       </div></div>
   </Modal>

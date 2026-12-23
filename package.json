@@ -39,6 +39,7 @@
     "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
     "framer-motion": "^14.14.0",
+    "mammoth": "^1.13.1",
     "node-llama-cpp": "^3.22.4",
     "pdfjs-dist": "^4.10.38",
     "pptxgenjs": "^4.0.1",

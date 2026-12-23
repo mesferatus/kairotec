@@ -1,3 +1,4 @@
+import { eventsOn } from './recur'
 /*
  * Vida pessoal: gastos, metas e revisão semanal.
  */
@@ -54,6 +55,22 @@ export function goalProgress(d: Data, m: Meta) {
 }
 
 // ---------------- revisão semanal ----------------
+/** Um resumo dia a dia da semana seguinte: compromissos, entregas e o dia mais cheio. */
+function semanaQueVem(d: Data, ini: string): string[] {
+  const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], out: string[] = []
+  let cheio = { ds: '', n: 0 }
+  for (let i = 0; i < 7; i++) {
+    const x = addDays(new Date(ini + 'T12:00'), i), ds = iso(x)
+    const evs = eventsOn(d.events, ds).sort((a, b) => a.start.localeCompare(b.start)), tks = d.tasks.filter(t => t.status !== 'done' && t.due === ds)
+    if (!evs.length && !tks.length) continue
+    const n = evs.length + tks.length; if (n > cheio.n) cheio = { ds, n }
+    out.push(`- **${DIAS[x.getDay()]} ${fmt(ds)}:** ${[...evs.slice(0, 3).map(e => `${e.start} ${e.title}`), ...tks.slice(0, 3).map(t => `◆ ${t.title}`)].join(' · ')}${n > 6 ? ` (+${n - 6})` : ''}`)
+  }
+  if (!out.length) return ['- Semana livre por enquanto 🌿']
+  if (cheio.n >= 4) out.push(`- 🔥 Dia mais cheio: ${fmt(cheio.ds)} (${cheio.n} coisas). Que tal adiantar algo antes?`)
+  return out
+}
+
 export function weeklyReview(d: Data, now = new Date()) {
   const ini = iso(startOfWeek(now, d.settings.weekStart ?? 1)), fim = iso(addDays(new Date(ini + 'T12:00'), 6)), prox = iso(addDays(new Date(ini + 'T12:00'), 7))
   const inW = (s?: string) => !!s && s.slice(0, 10) >= ini && s.slice(0, 10) <= fim
@@ -71,6 +88,8 @@ export function weeklyReview(d: Data, now = new Date()) {
     ...(travadas.length ? travadas.map(t => `- ${t.title}${t.due ? ` (prazo ${fmt(t.due)})` : ''}`) : ['- Nada atrasado 🎉']), '',
     '## ➡️ Vai para a próxima semana',
     ...(proximas.length ? proximas.map(t => `- [ ] ${t.title} · ${fmt(t.due!)}`) : ['- [ ] ']), '',
+    '## 📅 A semana que vem',
+    ...semanaQueVem(d, prox), '',
     '## 💛 Como eu me senti',
     hm ? `- Humor médio: ${hm.toFixed(1)} de 5 em ${humor.length} dias` : '- (sem registro de humor)',
     gasto ? `- Gastos da semana: ${brl(gasto)}` : '', '',

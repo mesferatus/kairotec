@@ -92,6 +92,13 @@ export function Projects({ filter }: { filter?: string }) {
               <AddRow placeholder="Pasta, link do SharePoint ou do painel Power BI" onAdd={url => set({ links: [...(p.links ?? []), { id: nid(), name: url.split(/[\\/]/).filter(Boolean).pop() ?? url, url, kind: kindOf(url) }] })} />
             </section>
           </div>
+          <div className="side-sec" style={{ marginTop: 6 }}>🧭 Fases</div>
+          {(p.fases ?? []).length > 0 ? <div className="prj-fases">{(p.fases ?? []).map((f, i) => { const tf = tasks.filter(t => t.fase === f.id), fd = tf.filter(t => t.status === 'done').length, pc = tf.length ? Math.round(fd / tf.length * 100) : 0
+            return <div key={f.id} className="prj-fase"><span className="prj-fase-n">{i + 1}. {f.nome}</span><span className="prj-pct"><i style={{ width: `${pc}%`, background: p.color }} /></span><small className="mono muted">{fd}/{tf.length}</small>
+              <button className="btn ghost icon sm" aria-label={`Apagar fase ${f.nome}`} onClick={() => set({ fases: (p.fases ?? []).filter(x => x.id !== f.id) })}><Icon n="x" s={12} /></button></div> })}
+            {tasks.some(t => !t.fase) && <small className="muted">{tasks.filter(t => !t.fase).length} entrega(s) sem fase · escolha a fase ao abrir a tarefa</small>}</div>
+            : <button className="btn ghost sm" style={{ marginBottom: 6 }} onClick={() => set({ fases: ['Planejamento', 'Execução', 'Entrega'].map(nome => ({ id: nid(), nome })) })}>Usar Planejamento · Execução · Entrega</button>}
+          <AddRow placeholder="Nova fase (ex.: Testes)" onAdd={nome => set({ fases: [...(p.fases ?? []), { id: nid(), nome }] })} />
           <div className="side-sec" style={{ marginTop: 6 }}>📦 Entregas</div>
           <div className="prj-tasks">
             {[...tasks].sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due ?? '9').localeCompare(b.due ?? '9')).map(t =>
@@ -101,6 +108,7 @@ export function Projects({ filter }: { filter?: string }) {
                 <span className="mono muted" style={{ fontSize: 12, color: t.status !== 'done' && t.due && t.due < today() ? 'var(--bad)' : undefined }}>{t.due ? fmt(t.due) : '—'}</span>
               </div>)}
             <button className="db-new" onClick={() => editTask({ projectId: p.id, due: today(), start: today() })}>+ Nova entrega neste projeto</button>
+            <button className="db-new" onClick={() => void import('../lib/printreport').then(m => m.printProjeto(data, p))}>📄 Relatório do projeto (uma página para o chefe)</button>
             <CompartilharProjeto p={p} />
             <button className="db-new" onClick={() => { const m = modeloDoProjeto(data, p, uid()); if (!m.tasks.length) { toast('Crie algumas entregas antes de salvar como modelo'); return } setSettings({ modelosProjeto: [...meus.filter(x => x.name !== m.name), m] }); toast(`⭐ Modelo “${p.name}” salvo com ${m.tasks.length} tarefas`) }}>⭐ Salvar como modelo</button>
           </div>

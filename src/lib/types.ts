@@ -1,10 +1,10 @@
 export type Status = 'backlog' | 'todo' | 'doing' | 'review' | 'done'
 export type Priority = 'baixa' | 'media' | 'alta'
-export type Repeat = 'diaria' | 'semanal' | 'quinzenal' | 'mensal' | 'mensal_semana'
+export type Repeat = 'diaria' | 'semanal' | 'quinzenal' | 'mensal' | 'mensal_semana' | 'cada_n_semanas' | 'dia_util_mes' | 'anual'
 
 export interface Milestone { id: string; title: string; date?: string; done?: boolean }
 export interface FileLink { id: string; name: string; url: string; kind: 'pasta' | 'arquivo' | 'link' }
-export interface Project { id: string; name: string; color: string; desc?: string; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string; /** compartilhado só leitura (id do Gist) */ shareId?: string; /** arquivado: some do menu e das listas */ arquivado?: boolean; /** emoji do projeto */ icone?: string; /** dado de exemplo da primeira abertura */ exemplo?: boolean }
+export interface Project { id: string; name: string; color: string; desc?: string; /** fases do projeto (planejamento, execução, entrega…) */ fases?: { id: string; nome: string }[]; milestones?: Milestone[]; links?: FileLink[]; editadoEm?: string; /** compartilhado só leitura (id do Gist) */ shareId?: string; /** arquivado: some do menu e das listas */ arquivado?: boolean; /** emoji do projeto */ icone?: string; /** dado de exemplo da primeira abertura */ exemplo?: boolean }
 export interface Task {
   /** dado de exemplo da primeira abertura */
   exemplo?: boolean
@@ -12,7 +12,13 @@ export interface Task {
   start?: string; due?: string; doneAt?: string; estimate?: number; tags: string[]; notes?: string
   createdAt: string
   repeat?: Repeat
+  /** 'cada_n_semanas': de quantas em quantas semanas */
+  repeatN?: number
   checklist?: { id: string; text: string; done: boolean }[]
+  /** fase do projeto em que a tarefa está */
+  fase?: string
+  /** esperando alguém: quem, desde quando e quando cobrar (vira lembrete) */
+  esperando?: { quem: string; desde: string; cobrar?: string }
   /** quem faz (quando divide com a equipe) */
   resp?: string
   /** 📌 fixada no topo das listas */
@@ -52,7 +58,9 @@ export interface CalEvent {
   projectId?: string; location?: string; color?: string
   /** minutos de deslocamento até o local (a Kai avisa a hora de sair) */
   deslocamento?: number
-  repeat?: Repeat; until?: string
+  /** reunião, foco, pessoal, viagem: dá a cor quando não tem projeto */
+  tipo?: import('./eventoTipo').TipoEvento
+  repeat?: Repeat; until?: string; /** 'cada_n_semanas' */ repeatN?: number; /** dias em que a repetição não acontece (AAAA-MM-DD) */ excecoes?: string[]
   source?: 'outlook' | 'ics' | 'google'; extId?: string
   /** link da reunião online (Teams/Zoom/Meet) */
   link?: string
@@ -69,6 +77,8 @@ export interface Note {
   parentId?: string; icon?: string; cover?: string; expanded?: boolean
   /** pasta do caderno (id em settings.pastasNotas); só vale para páginas da raiz */
   pasta?: string
+  /** página de índice automático desta pasta (id da pasta) */
+  indicePasta?: string
   trashed?: boolean; wide?: boolean
   /** compartilhada só leitura por link (id do Gist) */
   shareId?: string
@@ -82,7 +92,7 @@ export interface Note {
   fonte?: 'padrao' | 'serifa' | 'mono'; pequeno?: boolean
   /** posição na lista lateral (arrastar para reordenar) */
   ordem?: number
-  comments?: { id: string; text: string; at: string; done?: boolean; quote?: string }[]
+  comments?: { id: string; text: string; at: string; done?: boolean; quote?: string; quem?: string; /** respostas (conversa) */ respostas?: { id: string; text: string; at: string; quem?: string }[] }[]
   db?: DbSchema
   /** documento do editor (blocos); o body em Markdown é gerado a partir dele */
   doc?: unknown[]
@@ -100,12 +110,14 @@ export interface DbSchema { props: Prop[]; view: DbView; sort?: { prop: string; 
 /** quando uma rotina roda sozinha: dia -1 = todo dia, 0..6 = domingo..sábado; ultimo = último horário já rodado */
 /** "Meu tema": 3 cores em #rrggbb */
 export interface TemaProprio { fundo: string; texto: string; destaque: string }
+/** modelo de tarefa: título, checklist e o resto já preenchidos */
+export interface ModeloTarefa { id: string; nome: string; titulo: string; checklist: string[]; priority?: Priority; tags?: string[]; estimate?: number }
 /** modelo de projeto: tarefas com o dia relativo ao início */
 export interface ModeloProjeto { id: string; name: string; icon: string; color: string; tasks: { title: string; dia: number; horas?: number; prioridade?: Priority }[]; meu?: boolean }
 /** modelo de página feito por você (a partir de uma nota) */
 interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
-export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number; /** segue o claro/escuro do aparelho */ sistema?: boolean; /** escurece no pôr do sol e clareia no nascer (pelo primeiro lugar salvo, senão São Paulo) */ sol?: boolean }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiJeito?: 'auto' | 'trabalho' | 'divertida'; /** meta do mês de entregas no prazo (%) */ metaPrazo?: number; kaiLembraPausa?: boolean; densidade?: 'compacta'; zoomPc?: number; bloqueioMin?: number; feriadosDE?: boolean; camposTarefa?: import('./tarefasExtra').CampoTarefa[]; filtrosSalvos?: import('./tarefasExtra').FiltroSalvo[]; /** MM-DD */ aniversario?: string; aniversarioFesta?: string; metaFesta?: string; inicioFechados?: string[]; coresEtiquetas?: Record<string, string>; colunasLista?: string[]; fusoExtra?: string; jogoRecorde?: number; metaFocoSemana?: number; fontePorTela?: Record<string, number>; daltonico?: boolean; naoPerturbeReuniao?: boolean; ordemInicio?: string[]; inicioOcultos?: string[]; buscasRecentes?: string[]; umaMao?: boolean; /** PC: ▶/⏸ e ⏹ do teclado controlam o cronômetro de foco */ teclasMidia?: boolean; exemplosVistos?: boolean; lugares?: { id: string; nome: string; lat: number; lon: number; raio: number }[]; vibrar?: boolean; fundoTema?: boolean; raias?: boolean; okrs?: Okr[]; larguraMenu?: number; /** PC fraco: quase sem animação */ menosAnimacao?: boolean; /** PC: abrir tarefa em janela no meio (em vez do painel lateral) */ tarefaJanela?: boolean; atalhos?: Partial<Record<import('./atalhos').AcaoAtalho, string>>; lojaGasto?: number; lojaItens?: string[]; lojaUso?: Partial<Record<'festa' | 'pet' | 'aura' | 'som' | 'fundo', string>>
+export interface Settings { theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number; /** segue o claro/escuro do aparelho */ sistema?: boolean; /** escurece no pôr do sol e clareia no nascer (pelo primeiro lugar salvo, senão São Paulo) */ sol?: boolean }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiJeito?: 'auto' | 'trabalho' | 'divertida'; /** meta do mês de entregas no prazo (%) */ metaPrazo?: number; kaiLembraPausa?: boolean; densidade?: 'compacta'; zoomPc?: number; bloqueioMin?: number; feriadosDE?: boolean; camposTarefa?: import('./tarefasExtra').CampoTarefa[]; filtrosSalvos?: import('./tarefasExtra').FiltroSalvo[]; /** MM-DD */ aniversario?: string; aniversarioFesta?: string; metaFesta?: string; inicioFechados?: string[]; coresEtiquetas?: Record<string, string>; colunasLista?: string[]; fusoExtra?: string; jogoRecorde?: number; metaFocoSemana?: number; fontePorTela?: Record<string, number>; daltonico?: boolean; naoPerturbeReuniao?: boolean; ordemInicio?: string[]; inicioOcultos?: string[]; buscasRecentes?: string[]; umaMao?: boolean; /** modelos de tarefa (com checklist pronta) */ modelosTarefa?: ModeloTarefa[]; /** PC: ▶/⏸ e ⏹ do teclado controlam o cronômetro de foco */ teclasMidia?: boolean; exemplosVistos?: boolean; lugares?: { id: string; nome: string; lat: number; lon: number; raio: number }[]; vibrar?: boolean; fundoTema?: boolean; raias?: boolean; okrs?: Okr[]; larguraMenu?: number; /** PC fraco: quase sem animação */ menosAnimacao?: boolean; /** PC: abrir tarefa em janela no meio (em vez do painel lateral) */ tarefaJanela?: boolean; atalhos?: Partial<Record<import('./atalhos').AcaoAtalho, string>>; lojaGasto?: number; lojaItens?: string[]; lojaUso?: Partial<Record<'festa' | 'pet' | 'aura' | 'som' | 'fundo', string>>
   limiteAndamento?: number; kaiAvisaPrazos?: boolean; kaiAvisoDia?: string; kaiFrases?: string[]; kaiImitar?: boolean; ultimoSemanal?: string; rotinas?: Record<string, RotinaAgenda>; temaProprio?: TemaProprio; modelosProjeto?: ModeloProjeto[]; modelosNota?: ModeloNota[]; novidadesVistas?: string; widgets?: WidgetCfg[]; pastasNotas?: PastaNota[] }
 
 export interface Data {
@@ -138,7 +150,7 @@ export interface Meta { id: string; title: string; icon: string; due?: string; p
 export const STATUS_LABEL: Record<Status, string> = { backlog: 'Backlog', todo: 'A fazer', doing: 'Em andamento', review: 'Revisão', done: 'Concluído' }
 export const PRIORITY_LABEL: Record<Priority, string> = { baixa: 'Baixa', media: 'Média', alta: 'Alta' }
 
-export const REPEAT_LABEL: Record<Repeat, string> = { diaria: 'Todo dia', semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Todo mês', mensal_semana: 'Mesmo dia da semana no mês' }
+export const REPEAT_LABEL: Record<Repeat, string> = { diaria: 'Todo dia', semanal: 'Toda semana', quinzenal: 'A cada 15 dias', mensal: 'Todo mês', mensal_semana: 'Mesmo dia da semana no mês', cada_n_semanas: 'A cada N semanas', dia_util_mes: 'Mesmo dia útil do mês', anual: 'Todo ano' }
 
 /** widget da área de trabalho do PC (tela Widgets) */
 export type WidgetTipo = 'relogio' | 'fotos' | 'agenda' | 'frase' | 'contagem' | 'notas' | 'mes' | 'tarefas' | 'progresso' | 'foco' | 'reunioes'

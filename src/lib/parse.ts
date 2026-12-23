@@ -18,6 +18,7 @@ export interface Parsed {
   priority?: Priority
   estimate?: number
   repeat?: Repeat
+  repeatN?: number
   tags: string[]
 }
 
@@ -48,6 +49,17 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
       if (n === 5) { d = new Date(y, mo + 1, 0); while (d.getDay() !== wd) d.setDate(d.getDate() - 1) }
       else { d = new Date(y, mo, 1); while (d.getDay() !== wd) d.setDate(d.getDate() + 1); d.setDate(d.getDate() + (n - 1) * 7) }
       if (d >= new Date(now.getFullYear(), now.getMonth(), now.getDate())) { out.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; break }
+    }
+  })
+  // "a cada 3 semanas", "todo ano", "todo 5º dia útil do mês"
+  take(/\s(?:a cada|de) (\d{1,2}) (?:em \d{1,2} )?semanas(?=\s)/i, m => { const n = +m[1]; if (n === 1) out.repeat = 'semanal'; else if (n === 2) out.repeat = 'quinzenal'; else { out.repeat = 'cada_n_semanas'; out.repeatN = n } })
+  take(/\s(todo ano|anualmente|todos os anos)(?=\s)/i, () => { out.repeat = 'anual' })
+  take(/\s(?:todo|no)\s+(\d{1,2})[ºo°]?\s+dia [uú]til(?: do m[eê]s)?(?=\s)/i, m => {
+    const n = Math.max(1, +m[1]); out.repeat = 'dia_util_mes'
+    for (let add = 0; add < 3 && !out.date; add++) {
+      const x = new Date(now.getFullYear(), now.getMonth() + add, 1); let k = 0
+      while (x.getMonth() === (now.getMonth() + add) % 12) { if (x.getDay() !== 0 && x.getDay() !== 6 && ++k === n) break; x.setDate(x.getDate() + 1) }
+      if (k === n && x >= new Date(now.getFullYear(), now.getMonth(), now.getDate())) out.date = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
     }
   })
   take(/\s(a cada (15|quinze) dias|quinzenal(mente)?|de 15 em 15 dias)(?=\s)/i, () => { out.repeat = 'quinzenal' })

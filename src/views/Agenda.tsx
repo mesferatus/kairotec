@@ -1,3 +1,4 @@
+import { corDoEvento } from '../lib/eventoTipo'
 import { eventsOn } from '../lib/recur'
 import { linkReuniao, nomeReuniao } from '../lib/outlook'
 import type { ReactNode } from 'react'
@@ -42,8 +43,12 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
   const sx = useRef<{ x: number; t: number }>()
   useEffect(() => { const i = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(i) }, [])
   useEffect(() => { scroller.current?.scrollTo({ top: 7 * PX }) }, [])
-  const ws = startOfWeek(anchor, data.settings.weekStart)
-  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i))
+  // celular: "3 dias" mostra hoje e os dois seguintes com a grade de horários
+  const [tres, setTres] = useState(() => { try { return localStorage.getItem('kairotec:cal3') === '1' } catch { return false } })
+  const trocaTres = (v: boolean) => { setTres(v); try { localStorage.setItem('kairotec:cal3', v ? '1' : '0') } catch { /* ignore */ } }
+  const mob = useIsMobile(), modo3 = mob && tres, passo = modo3 ? 3 : 7
+  const ws = modo3 ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate()) : startOfWeek(anchor, data.settings.weekStart)
+  const days = Array.from({ length: passo }, (_, i) => addDays(ws, i))
   const proj = (id?: string) => data.projects.find(p => p.id === id)
   const t = today()
 
@@ -91,16 +96,17 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     onClick: () => { if (Date.now() - moved.current > 400) open() },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   })
-  if (mobile) return <Page>
+  const alternar3 = <button className={`chip ${tres ? 'on' : ''}`} onClick={() => trocaTres(!tres)} aria-pressed={tres} title="Hoje e os próximos 2 dias, com horários">{tres ? '☰ Lista da semana' : '▥ 3 dias'}</button>
+  if (mobile && !tres) return <Page>
     {drag && <div className="wd-ghost" style={{ left: drag.x, top: drag.y }}>{drag.title}</div>}
     <div className="head"><div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1></div>
-      {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn></div></div>
+      {switcher}{alternar3}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn></div></div>
     <div className="wlist" onTouchStart={e => { sx.current = { x: e.touches[0].clientX, t: Date.now() } }} onTouchEnd={e => { const a = sx.current; sx.current = undefined; if (!a || drag) return; const dx = e.changedTouches[0].clientX - a.x; if (Math.abs(dx) > 70 && Date.now() - a.t < 600) setAnchor(x => addDays(x, dx < 0 ? 7 : -7)) }}>{days.map((d, i) => {
       const ds = iso(d), evs = eventsOn(data.events, ds).sort((a, b) => a.start.localeCompare(b.start)), tks = data.tasks.filter(x => x.due === ds && x.status !== 'done')
       return <motion.div key={ds} data-day={ds} className={`wday ${ds === t ? 'today' : ''} ${drag?.over === ds ? 'drop' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .03 }}>
         <div className="wd-h"><b>{d.getDate()}</b><span>{WD[d.getDay()]}</span><button className="btn ghost sm icon" onClick={() => quick({ kind: 'event', date: ds })} aria-label="Adicionar"><Icon n="plus" s={15} /></button></div>
         {evs.length + tks.length === 0 ? <div className="wd-empty">Livre</div> : <div className="wd-items">
-          {evs.map(e => <div key={e.id} className="wd-it" {...(e.repeat ? { onClick: () => editEvent(e) } : press('e', e.id, e.title, () => editEvent(e)))} style={{ borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }}><span className="mono">{e.start}</span>{e.title}</div>)}
+          {evs.map(e => <div key={e.id} className="wd-it" {...(e.repeat ? { onClick: () => editEvent(e) } : press('e', e.id, e.title, () => editEvent(e)))} style={{ borderColor: corDoEvento(e, data.projects) }}><span className="mono">{e.start}</span>{e.title}</div>)}
           {tks.map(x => <div key={x.id} className="wd-it task" {...press('t', x.id, x.title, () => editTask(x))} style={{ borderColor: proj(x.projectId)?.color ?? 'var(--muted)' }}><span className="mono">◆</span>{x.title}</div>)}
         </div>}
       </motion.div>
@@ -109,15 +115,15 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
   return <Page wide>
     <div className="head">
       <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar · arraste para mover</p></div><div className="sp" />
-      {switcher}
-      <select className="input" aria-label="Segundo fuso horário" style={{ width: 'auto' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-      <Btn onClick={() => setLivres(true)}>🔎 Horário livre</Btn>
-      <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn>
+      {switcher}{mobile && alternar3}
+      {!mobile && <select className="input" aria-label="Segundo fuso horário" style={{ width: 'auto' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+      {!mobile && <Btn onClick={() => setLivres(true)}>🔎 Horário livre</Btn>}
+      <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -passo))} aria-label={modo3 ? 'Dias anteriores' : 'Semana anterior'}><Icon n="left" /></Btn>
       <Btn onClick={() => setAnchor(new Date())}>Hoje</Btn>
-      <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn>
+      <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, passo))} aria-label={modo3 ? 'Próximos dias' : 'Próxima semana'}><Icon n="right" /></Btn>
     </div>
     <div className="card" ref={scroller} style={{ flex: 1, minHeight: 0, maxHeight: 'calc(100dvh - 160px)', overflow: 'auto', display: 'block' }}>
-      <div className="week">
+      <div className="week" style={modo3 ? { gridTemplateColumns: `44px repeat(3, minmax(0, 1fr))` } : undefined}>
         <div className="hcol" />
         {days.map(d => <div key={iso(d)} className={`hcol ${iso(d) === t ? 'today' : ''}`}>{WD[d.getDay()]}<b>{d.getDate()}</b>
           <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap' }}>{data.tasks.filter(x => x.due === iso(d) && x.status !== 'done').slice(0, 3).map(x => <span key={x.id} className="chip" draggable onDragStart={ev => ev.dataTransfer.setData('text', 't:' + x.id)} title={`${x.title} · arraste para um horário`} style={{ cursor: 'grab', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>◆ {x.title}</span>)}</div>
@@ -129,7 +135,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
             {HOURS.map(h => <div key={h} className="hour" style={{ pointerEvents: 'none' }} />)}
             {ds === t && <div className="nowline" style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * PX }} />}
             {lanes(eventsOn(data.events, ds)).map(({ e, lane, of }) => {
-              const c = proj(e.projectId)?.color ?? 'var(--accent)'
+              const c = corDoEvento(e, data.projects)
               const top = (toMin(e.start) / 60) * PX, h = Math.max(22, ((toMin(e.end) - toMin(e.start)) / 60) * PX - 2)
               return <motion.div key={e.id} className="ev" draggable={false} initial={{ opacity: 0, scale: .95 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ scale: 1.02, zIndex: 5 }}
                 style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}

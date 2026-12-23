@@ -2825,3 +2825,30 @@ html.com-abas .main > div { height: calc(100% - 34px) !important; }
 .aba button:hover { opacity: 1; background: var(--card); }
 .aba-nova { border: 0; background: none; color: var(--muted); cursor: pointer; height: 28px; width: 28px; border-radius: 8px; }
 .aba-nova:hover { background: var(--card); color: var(--text); }
+.tl-hab .tl-d { border-style: dashed; } .tl-hab .tl-c { cursor: pointer; }
+.prj-fases { display: grid; gap: 6px; margin-bottom: 6px; }
+.prj-fase { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr auto auto; align-items: center; gap: 10px; font-size: 13px; }
+.prj-fase-n { font-weight: 600; }
+
+/* Ctrl+F na página */
+.busca-pg { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0, 0, 0, .2); }
+.busca-pg .input { height: 32px; width: 200px; flex: 1 1 140px; }
+.busca-n { font-size: 12px; min-width: 38px; text-align: center; }
+::highlight(kt-busca) { background: color-mix(in srgb, var(--warn) 45%, transparent); color: inherit; }
+::highlight(kt-busca-atual) { background: var(--accent); color: var(--accent-ink); }
+
+/* citação viva de outro bloco */
+.bn-cita { width: 100%; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 0 10px 10px 0; padding: 8px 12px; }
+.bn-cita-t { white-space: pre-wrap; }
+.bn-cita-de { margin-top: 6px; border: 0; background: none; padding: 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+.bn-cita-de:hover { color: var(--accent); }
+.cita-esc-bg { position: fixed; inset: 0; z-index: 150; background: rgba(0, 0, 0, .35); display: grid; place-items: center; }
+.cita-esc { width: min(520px, 92vw); max-height: 70vh; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+.cita-l { overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.cita-l button { text-align: left; border: 0; background: none; color: var(--text); padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13.5px; }
+.cita-l button:hover { background: var(--card); }
+.cmt-resps { margin: 6px 0 2px 4px; padding-left: 10px; border-left: 2px solid var(--line); display: grid; gap: 6px; }
+.cmt-r { font-size: 13px; }
+.cmt-quem { color: var(--accent); font-weight: 700; }
+.cmt-resp-b { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; font: inherit; font-size: inherit; text-decoration: underline; }
+.cmt-resp-i { margin-top: 6px; height: 32px; }

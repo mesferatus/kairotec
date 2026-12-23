@@ -11,9 +11,29 @@ import { bnToMd, mdToBn, PAGE_HREF, type BnBlock } from '../lib/bn'
 import { avisar } from './Dialogo'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Hooks = { onLink: (title: string) => void; renderDb: (id: string) => ReactNode; page: (id: string) => { title: string; icon?: string; open: () => void } | undefined }
+type Hooks = { onLink: (title: string) => void; renderDb: (id: string) => ReactNode; page: (id: string) => { title: string; icon?: string; open: () => void } | undefined; pageDoc?: (id: string) => BnBlock[] | undefined }
 // os blocos personalizados são renderizados fora da árvore normal; pegam as funções por aqui
 const hooks: { current: Hooks } = { current: { onLink: () => {}, renderDb: () => null, page: () => undefined } }
+
+/** acha um bloco (também dentro de colunas e filhos) */
+function acharBloco(bs: BnBlock[] | undefined, id: string): BnBlock | undefined {
+  for (const b of bs ?? []) { if (b.id === id) return b; const f = acharBloco(b.children, id); if (f) return f }
+}
+/** Citação viva: mostra o bloco de outra página e se atualiza quando ele muda lá. */
+function CitacaoViva({ noteId, blockId }: { noteId: string; blockId: string }) {
+  const [, tic] = useState(0)
+  useEffect(() => { const i = setInterval(() => tic(x => x + 1), 2500); return () => clearInterval(i) }, [])
+  const pg = hooks.current.page(noteId), b = acharBloco(hooks.current.pageDoc?.(noteId), blockId)
+  const txt = b ? bnToMd([b]).replace(/^[-*>#\s]+/gm, '').trim() : ''
+  return <div className="bn-cita" contentEditable={false}>
+    <div className="bn-cita-t">{b ? (txt || '(bloco sem texto)') : <span className="muted">O bloco citado foi apagado ou a página não existe mais.</span>}</div>
+    {pg && <button className="bn-cita-de" onClick={pg.open} title="Abrir a página original">↗ {pg.icon ?? '📄'} {pg.title || 'Sem título'} · citação que se atualiza sozinha</button>}
+  </div>
+}
+const Citacao = createReactBlockSpec(
+  { type: 'citacao', propSchema: { noteId: { default: '' }, blockId: { default: '' } }, content: 'none' },
+  { render: ({ block }) => <CitacaoViva noteId={block.props.noteId} blockId={block.props.blockId} /> },
+)
 
 const ICONS = ['💡', '📌', '⚠️', '✅', '🔥', '🌙', '🍓', '☕', '📎', '✨']
 const Callout = createReactBlockSpec(
@@ -113,7 +133,7 @@ const AudioBlock = createReactBlockSpec(
   { render: ({ block, editor }) => <AudioRec src={block.props.src} text={block.props.text} save={p => editor.updateBlock(block, { props: p } as any)} /> },
 )
 
-const schema = withMultiColumn(BlockNoteSchema.create({ blockSpecs: { ...base.blockSpecs, codeBlock, callout: Callout(), pageLink: PageLink(), database: DatabaseBlock(), sticker: Sticker(), drawing: Drawing(), audioNote: AudioBlock() } }))
+const schema = withMultiColumn(BlockNoteSchema.create({ blockSpecs: { ...base.blockSpecs, codeBlock, callout: Callout(), pageLink: PageLink(), database: DatabaseBlock(), sticker: Sticker(), drawing: Drawing(), audioNote: AudioBlock(), citacao: Citacao() } }))
 
 const dark = () => getComputedStyle(document.documentElement).colorScheme.includes('dark')
 const readFile = (f: File) => new Promise<string>((ok, bad) => {
@@ -124,8 +144,9 @@ const readFile = (f: File) => new Promise<string>((ok, bad) => {
 /** Editor de página estilo Notion (BlockNote): arrastar blocos, /comandos, colunas, tabelas, toggles e mais. */
 export type KaiTool = 'resumir' | 'checklist' | 'extrair' | 'tags'
 
-export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, page, onReady, onKai, readOnly, pageList }: {
+export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, page, onReady, onKai, readOnly, pageList, pageDoc }: {
   readOnly?: boolean
+  pageDoc?: (id: string) => BnBlock[] | undefined
   pageList?: () => { id: string; title: string; icon?: string }[]
   doc?: unknown[]; body: string
   onChange: (doc: unknown[], md: string) => void
@@ -136,7 +157,8 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
   onReady?: (editor: any) => void
   onKai?: (tool: KaiTool) => void
 }) {
-  hooks.current = { onLink, renderDb, page }
+  hooks.current = { onLink, renderDb, page, pageDoc }
+  const [citar, setCitar] = useState<{ etapa: 'pagina' } | { etapa: 'bloco'; id: string } | null>(null)
   const initial = useMemo(() => (doc?.length ? doc : mdToBn(body)) as any[], []) // eslint-disable-line react-hooks/exhaustive-deps
   const editor = useCreateBlockNote({
     schema, initialContent: initial, dropCursor: multiColumnDropCursor as any, uploadFile: readFile,
@@ -160,6 +182,8 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
         onItemClick: () => insert({ type: 'drawing', props: { src: '' } }) },
       { title: 'Áudio', subtext: 'Grave um áudio com transcrição', aliases: ['audio', 'gravar', 'gravacao', 'voz', 'nota de voz'], group: 'Kairotec', icon: <span>🎙️</span>,
         onItemClick: () => insert({ type: 'audioNote', props: { src: '', text: '' } }) },
+      ...(pageDoc && pageList ? [{ title: 'Citar bloco de outra página', subtext: 'Mostra um trecho de outra página e se atualiza sozinho', aliases: ['citar', 'citacao', 'sincronizado', 'transclusao', 'bloco'], group: 'Kairotec', icon: <span>🔗</span>,
+        onItemClick: () => setCitar({ etapa: 'pagina' }) }] : []),
       { title: 'Destaque', subtext: 'Caixa com ícone (callout)', aliases: ['callout', 'destaque', 'aviso'], group: 'Kairotec', icon: <span>💡</span>,
         onItemClick: () => insert({ type: 'callout', props: { icon: '💡' }, content: [] as any }) },
       ...([['resumir', 'Kai: resumir a página', 'Resumo com as frases principais', '📝', ['resumo', 'resumir', 'kai']], ['extrair', 'Kai: extrair tarefas', 'Acha tarefas e compromissos no texto', '✅', ['tarefas', 'extrair', 'kai']],
@@ -187,6 +211,18 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
       }) as (q: string) => Promise<DefaultReactSuggestionItem[]>} />
     </BlockNoteView>
     {!readOnly && <BarraCelular editor={editor} />}
+    {citar && pageList && pageDoc && <div className="cita-esc-bg" onClick={() => setCitar(null)}><div className="cita-esc" role="dialog" aria-label="Citar bloco" onClick={e => e.stopPropagation()}>
+      <div className="slash-t">{citar.etapa === 'pagina' ? 'De qual página?' : 'Qual bloco citar?'}</div>
+      <div className="cita-l">{citar.etapa === 'pagina'
+        ? pageList().slice(0, 60).map(p => <button key={p.id} onClick={() => setCitar({ etapa: 'bloco', id: p.id })}>{p.icon ?? '📄'} {p.title || 'Sem título'}</button>)
+        : (() => { const plano: BnBlock[] = []; const vai = (bs?: BnBlock[]) => bs?.forEach(b => { if (b.type === 'columnList' || b.type === 'column') vai(b.children); else { plano.push(b); vai(b.children) } }); vai(pageDoc(citar.id))
+          const l = plano.filter(b => b.id && !['citacao', 'pageLink', 'database'].includes(b.type)).map(b => ({ b, t: bnToMd([{ ...b, children: [] }]).trim() })).filter(x => x.t)
+          return l.length ? l.slice(0, 80).map(({ b, t }) => <button key={b.id} onClick={() => {
+            const cur = editor.getTextCursorPosition().block; editor.insertBlocks([{ type: 'citacao', props: { noteId: citar.id, blockId: b.id } } as any], cur, 'after')
+            if (!(cur.content as any[])?.length && cur.type === 'paragraph') editor.removeBlocks([cur]); setCitar(null) }}>{t.slice(0, 140)}</button>)
+            : <div className="muted" style={{ padding: 8 }}>Essa página ainda não tem texto (abra e escreva algo nela antes).</div> })()}</div>
+      <button className="btn ghost sm" onClick={() => setCitar(citar.etapa === 'bloco' ? { etapa: 'pagina' } : null)}>{citar.etapa === 'bloco' ? '← Outra página' : 'Cancelar'}</button>
+    </div></div>}
   </div>
 }
 
