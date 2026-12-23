@@ -4,6 +4,13 @@ import { useEffect } from 'react'
 import type { Data, RotinaAgenda } from './types'
 import { iso, toMin } from './date'
 
+/** Está no meio de um compromisso agora? (para o "não perturbe em reunião") */
+export function emReuniao(data: Data, now = new Date()) {
+  if (!data.settings.naoPerturbeReuniao) return false
+  const m = now.getHours() * 60 + now.getMinutes()
+  return eventsOn(data.events, iso(now)).some(e => !e.ateDia && toMin(e.start) <= m && m < toMin(e.end))
+}
+
 /** Notificação com botões de ação (Feito / Adiar 1h) quando o navegador permite; senão, simples. */
 export async function notify(title: string, body: string, tag: string, data?: Record<string, string>) {
   try {
@@ -38,7 +45,7 @@ export function useReminders(data: Data) {
           notify(`Em ${diff} min · ${e.title}`, `${e.start}–${e.end}${e.location ? ` · ${e.location}` : ''}`, e.id)
       }
       const due = data.tasks.filter(t => t.due === today && t.status !== 'done')
-      if (due.length && now.getHours() >= 8 && !seen(`kt:rem:day:${today}`))
+      if (due.length && now.getHours() >= 8 && !emReuniao(data, now) && !seen(`kt:rem:day:${today}`))
         if (due.length === 1) notify('1 entrega para hoje', due[0].title, 'day', { task: due[0].id }); else notify(`${due.length} entregas para hoje`, due.slice(0, 4).map(t => `• ${t.title}`).join('\n'), 'day')
     }
     tick(); const i = setInterval(tick, 30000); return () => clearInterval(i)
@@ -69,9 +76,10 @@ async function scheduleNative(list: Lembrete[]) {
 
 export function useKaiReminders(data: Data, fire: (l: Lembrete) => void) {
   useEffect(() => {
-    const tick = () => { const now = Date.now(); for (const l of data.lembretes ?? []) if (!l.done && new Date(l.at).getTime() <= now) fire(l) }
+    // em reunião (com o não perturbe ligado) os lembretes esperam ela acabar
+    const tick = () => { if (emReuniao(data)) return; const now = Date.now(); for (const l of data.lembretes ?? []) if (!l.done && new Date(l.at).getTime() <= now) fire(l) }
     tick(); const i = setInterval(tick, 15000); return () => clearInterval(i)
-  }, [data.lembretes, fire])
+  }, [data.lembretes, data.events, data.settings.naoPerturbeReuniao, fire]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { scheduleNative(data.lembretes ?? []) }, [data.lembretes])
 }
 

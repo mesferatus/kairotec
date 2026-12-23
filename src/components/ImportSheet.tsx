@@ -6,6 +6,7 @@ import { KaiFace } from './Kai'
 import { applyImport, buildImport, FIELD_LABEL, guessFields, parseTable, readXlsx, type Field } from '../lib/sheet'
 import { fmt } from '../lib/date'
 import { play } from '../lib/sound'
+import { ehTrello, trelloParaLinhas } from '../lib/trello'
 
 /** Importar planilha (Excel, CSV ou colado do Power BI) → tarefas. Abre com o evento 'kairotec:import'. */
 export function ImportSheet() {
@@ -16,6 +17,12 @@ export function ImportSheet() {
   const [header, setHeader] = useState(true)
   const [paste, setPaste] = useState('')
   useEffect(() => { const h = () => { setOpen(true); setRows([]); setPaste('') }; window.addEventListener('kairotec:import', h); return () => window.removeEventListener('kairotec:import', h) }, [])
+  const lerArquivo = async (f: File) => {
+    if (/\.xlsx$/i.test(f.name)) return readXlsx(f)
+    const txt = await f.text()
+    if (/\.json$/i.test(f.name) || txt.trimStart().startsWith('{')) { const j: unknown = JSON.parse(txt); if (ehTrello(j)) return trelloParaLinhas(j); throw new Error('json') }
+    return parseTable(txt)
+  }
   const load = (r: string[][]) => { if (!r.length) return toast('Não achei linhas nessa planilha'); setRows(r); setFields(guessFields(r[0])); setHeader(true) }
   const preview = useMemo(() => rows.length ? buildImport(data, rows, fields, header) : null, [data, rows, fields, header])
   const cols = Math.max(0, ...rows.slice(0, 6).map(r => r.length))
@@ -27,9 +34,9 @@ export function ImportSheet() {
       <div className="modal-b">
         {!rows.length ? <>
           <div className="imp-hello"><KaiFace size={46} mood="happy" /><span className="muted">Traga suas entregas do Excel ou do Power BI: escolha o arquivo ou cole as linhas (com o cabeçalho). Eu descubro as colunas sozinha.</span></div>
-          <label className="imp-drop" onDragOver={e => e.preventDefault()} onDrop={async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) load(/\.xlsx$/i.test(f.name) ? await readXlsx(f) : parseTable(await f.text())) }}>
-            <Icon n="sheet" s={26} /><b>Escolher arquivo .xlsx ou .csv</b><small className="muted">ou arraste para cá</small>
-            <input type="file" hidden accept=".xlsx,.csv,.txt,text/csv" onChange={async e => { const f = e.target.files?.[0]; if (f) { try { load(/\.xlsx$/i.test(f.name) ? await readXlsx(f) : parseTable(await f.text())) } catch { toast('Não consegui ler esse arquivo') } } }} />
+          <label className="imp-drop" onDragOver={e => e.preventDefault()} onDrop={async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { try { load(await lerArquivo(f)) } catch { toast('Não consegui ler esse arquivo') } } }}>
+            <Icon n="sheet" s={26} /><b>Escolher arquivo .xlsx, .csv ou JSON do Trello</b><small className="muted">ou arraste para cá</small>
+            <input type="file" hidden accept=".xlsx,.csv,.txt,.json,text/csv,application/json" onChange={async e => { const f = e.target.files?.[0]; if (f) { try { load(await lerArquivo(f)) } catch { toast('Não consegui ler esse arquivo') } } }} />
           </label>
           <textarea className="input" rows={5} placeholder={'…ou cole aqui (Ctrl+V) linhas copiadas do Excel:\nAtividade\tPrazo\tProjeto\tPrioridade\nDashboard OTIF\t15/12\tBI Logística\tAlta'} value={paste} onChange={e => setPaste(e.target.value)} />
           <div className="row" style={{ justifyContent: 'flex-end' }}><Btn variant="primary" disabled={!paste.trim()} onClick={() => load(parseTable(paste))}>Ler colunas</Btn></div>

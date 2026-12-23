@@ -123,6 +123,11 @@ export function Receipt({ open, close }: { open: boolean; close: () => void }) {
       </div>
       {shown >= lines.length && shown > 0 && <motion.div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 12 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <Btn variant="sm" onClick={() => window.print()}><Icon n="download" s={14} /> Imprimir de verdade</Btn>
+        <select className="input sm" aria-label="Imprimir em impressora térmica" value="" style={{ width: 'auto', height: 32 }} onChange={e => { const mm = Number(e.target.value); if (!mm) return
+          // impressora térmica: papel do tamanho do rolo, sem margem
+          const st = document.createElement('style'); st.textContent = `@page { size: ${mm}mm auto; margin: 0 } #recibo { width: ${mm - 6}mm !important; padding: 0 3mm !important; font-size: ${mm === 58 ? 10 : 11.5}px !important; color: #000 !important }`
+          document.head.appendChild(st); setTimeout(() => { window.print(); setTimeout(() => st.remove(), 500) }, 50) }}>
+          <option value="">🧾 Térmica…</option><option value="58">Rolo de 58 mm</option><option value="80">Rolo de 80 mm</option></select>
       </motion.div>}
     </motion.div>
   </motion.div>}</AnimatePresence>, document.body)

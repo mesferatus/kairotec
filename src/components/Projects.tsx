@@ -17,6 +17,8 @@ import { clicavel } from '../lib/clicavel'
 const nid = () => Math.random().toString(36).slice(2, 9)
 const kindOf = (url: string): FileLink['kind'] => /^https?:/i.test(url) ? 'link' : /\.[a-z0-9]{2,5}$/i.test(url) ? 'arquivo' : 'pasta'
 const ICON: Record<FileLink['kind'], string> = { pasta: '📁', arquivo: '📄', link: '🔗' }
+/** ícone pelo endereço: Power BI, SharePoint/OneDrive, Teams, Excel… */
+const iconeLink = (l: FileLink) => /powerbi\.com|app\.powerbi/i.test(l.url) ? '📊' : /sharepoint\.com|onedrive|1drv\.ms/i.test(l.url) ? '☁️' : /teams\.microsoft/i.test(l.url) ? '💬' : /\.xlsx?$|\.csv$/i.test(l.url) ? '📗' : /\.pptx?$/i.test(l.url) ? '📙' : /\.docx?$/i.test(l.url) ? '📘' : /\.pdf$/i.test(l.url) ? '📕' : ICON[l.kind]
 
 /** Abre uma pasta/arquivo: no .exe abre direto; no navegador, links abrem e caminhos são copiados. */
 async function openLink(url: string, toast: (m: string) => void) {
@@ -46,6 +48,7 @@ export function Projects({ filter }: { filter?: string }) {
     {(!filter || filter === 'all') && <Okrs />}
     {list.map((p, i) => {
       const tasks = data.tasks.filter(t => t.projectId === p.id)
+      const foco = tasks.reduce((a, t) => a + (t.timeLog ?? []).reduce((b, l) => b + Math.max(0, Date.parse(l.end ?? new Date().toISOString()) - Date.parse(l.start)) / 36e5, 0), 0)
       const done = tasks.filter(t => t.status === 'done').length, pct = tasks.length ? Math.round(done / tasks.length * 100) : 0
       const ms = [...(p.milestones ?? [])].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
       const next = ms.find(m => !m.done)
@@ -53,8 +56,8 @@ export function Projects({ filter }: { filter?: string }) {
       const set = (patch: Partial<Project>) => upsertProject({ id: p.id, ...patch })
       return <motion.div key={p.id} className={`card prj-c ${on ? 'on' : ''}`} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: i * .04 }} style={{ '--pc': p.color } as React.CSSProperties}>
         <button className="prj-h" onClick={() => setOpen(on ? null : p.id)}>
-          <span className="prj-dot" />
-          <span className="prj-t"><b>{p.arquivado && '🗄️ '}{p.name}</b><small>{tasks.length - done} abertas · {done} concluídas{next ? ` · próximo marco: ${next.title}${next.date ? ` (${fmt(next.date)})` : ''}` : ''}</small></span>
+          {p.icone ? <span className="prj-ico">{p.icone}</span> : <span className="prj-dot" />}
+          <span className="prj-t"><b>{p.arquivado && '🗄️ '}{p.name}</b><small>{tasks.length - done} abertas · {done} concluídas{foco >= .1 ? ` · ⏱ ${foco < 10 ? foco.toFixed(1).replace('.', ',') : Math.round(foco)} h de foco` : ''}{next ? ` · próximo marco: ${next.title}${next.date ? ` (${fmt(next.date)})` : ''}` : ''}</small></span>
           <span className="prj-pct"><i style={{ width: `${pct}%` }} /></span><b className="mono" style={{ fontSize: 12, width: 38, textAlign: 'right' }}>{pct}%</b>
           <motion.span animate={{ rotate: on ? 90 : 0 }} className="muted">›</motion.span>
         </button>
@@ -81,12 +84,12 @@ export function Projects({ filter }: { filter?: string }) {
                 set({ links: [...(p.links ?? []), ...add] }); toast(`${add.length} ${add.length === 1 ? 'item ligado' : 'itens ligados'} ao projeto 📁`)
               }}>
                 {(p.links ?? []).map(l => <div key={l.id} className="prj-link">
-                  <button className="prj-open" onClick={() => openLink(l.url, toast)} title={l.url}><span>{ICON[l.kind]}</span><b>{l.name}</b><small className="muted">{l.url}</small></button>
+                  <button className="prj-open" onClick={() => openLink(l.url, toast)} title={l.url}><span>{iconeLink(l)}</span><b>{l.name}</b><small className="muted">{l.url}</small></button>
                   <button className="btn ghost icon sm" onClick={() => set({ links: (p.links ?? []).filter(x => x.id !== l.id) })} aria-label="Remover"><Icon n="x" s={13} /></button>
                 </div>)}
                 {!(p.links ?? []).length && <div className="muted prj-hint">Arraste pastas e arquivos para cá{window.kairotecDesktop ? '' : ' (no app de PC)'}, ou cole o caminho / link do OneDrive abaixo.</div>}
               </div>
-              <AddRow placeholder="C:\Users\…\Entregas\Inbound ou link do SharePoint" onAdd={url => set({ links: [...(p.links ?? []), { id: nid(), name: url.split(/[\\/]/).filter(Boolean).pop() ?? url, url, kind: kindOf(url) }] })} />
+              <AddRow placeholder="Pasta, link do SharePoint ou do painel Power BI" onAdd={url => set({ links: [...(p.links ?? []), { id: nid(), name: url.split(/[\\/]/).filter(Boolean).pop() ?? url, url, kind: kindOf(url) }] })} />
             </section>
           </div>
           <div className="side-sec" style={{ marginTop: 6 }}>📦 Entregas</div>

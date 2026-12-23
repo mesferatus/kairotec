@@ -238,6 +238,12 @@ export default function Settings() {
               <Seg value={String(s.zoomPc ?? 100)} onChange={v => setSettings({ zoomPc: v === '100' ? undefined : Number(v) })} options={['90', '100', '110', '125'].map(v => ({ v, l: `${v}%` }))} /></>}
             {!window.kairotecDesktop && <small className="muted">Tamanho do texto: Ctrl + / Ctrl − no navegador (no celular segue o tamanho de fonte do aparelho).</small>}
           </div>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.naoPerturbeReuniao} onChange={e => setSettings({ naoPerturbeReuniao: e.target.checked || undefined })} /> 🔕 Não perturbe durante reuniões (os lembretes esperam o compromisso acabar)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.daltonico} onChange={e => setSettings({ daltonico: e.target.checked || undefined })} /> 🎨 Cores para daltonismo (azul e laranja no lugar de verde e vermelho)</label>
+          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!s.umaMao} onChange={e => setSettings({ umaMao: e.target.checked || undefined })} /> 👍 Modo uma mão no celular (tudo começa mais embaixo, perto do polegar)</label>
+          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={s.vibrar !== false} onChange={e => setSettings({ vibrar: e.target.checked ? undefined : false })} /> 📳 Vibrar de leve ao concluir e arrastar (celular)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fundoTema} onChange={e => setSettings({ fundoTema: e.target.checked || undefined })} /> 🌠 Fundo animado do tema (estrelas, folhas, bolhas ou neve, conforme o tema)</label>
+          <FontePorTela />
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> 🐢 Menos animação (deixa mais leve em PC fraco)</label>
           {!mobile && <div className="row wrap" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}><span className="muted" style={{ fontSize: 13 }}>Abrir tarefa</span>
             <Seg value={s.tarefaJanela ? 'janela' : 'lado'} onChange={v => setSettings({ tarefaJanela: v === 'janela' || undefined })} options={[{ v: 'lado', l: 'Painel do lado' }, { v: 'janela', l: 'Janela no meio' }]} /></div>}
@@ -287,6 +293,7 @@ export default function Settings() {
         <Sec id="projetos" {...p} icon="🗂️" title="Projetos" sub={`${data.projects.length} ${data.projects.length === 1 ? 'projeto' : 'projetos'}`}>
           {data.projects.map(p => <div key={p.id} className="list-row">
           <input type="color" value={p.color} onChange={e => upsertProject({ id: p.id, color: e.target.value })} style={{ width: 28, height: 28, border: 0, background: 'none', padding: 0 }} />
+          <input className="input proj-ico-in" value={p.icone ?? ''} maxLength={4} placeholder="🙂" aria-label={`Ícone do projeto ${p.name}`} title="Ícone (cole um emoji)" onChange={e => upsertProject({ id: p.id, icone: e.target.value.trim() || undefined })} />
           <input className="input" value={p.name} onChange={e => upsertProject({ id: p.id, name: e.target.value })} style={{ flex: 1 }} />
           <span className="muted" style={{ fontSize: 12, width: 80 }}>{data.tasks.filter(t => t.projectId === p.id).length} tarefas</span>
           <Btn variant="ghost icon" onClick={async () => { if (await confirmar(`Remover projeto "${p.name}"?`, { ok: 'Remover', perigo: true })) removeProject(p.id) }}><Icon n="trash" /></Btn></div>)}
@@ -321,6 +328,7 @@ export default function Settings() {
         </Sec>
         <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">
           <Backups />
+          <OndeEsta />
           <Lixeira />
           <div className="row wrap">
           <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
@@ -354,6 +362,10 @@ function Diagnostico() {
         try { if (navigator.share) { await navigator.share({ title: 'Diagnóstico do Kairotec', text: txt }); return } } catch { return }
         download(new Blob([txt], { type: 'text/plain' }), nome); toast('📄 Relatório salvo · é só anexar e me mandar')
       }}>📤 Enviar relatório</Btn>
+      <Btn variant="sm ghost" title="Abre a página de problemas do projeto no GitHub já com o relatório (você revisa antes de enviar)" onClick={() => {
+        const corpo = `**O que aconteceu:**\n\n(descreva aqui)\n\n**Diagnóstico:**\n\`\`\`\n${relatorio().slice(0, 5000)}\n\`\`\``
+        window.open(`https://github.com/mesferatus/kairotec/issues/new?title=${encodeURIComponent('Problema no app')}&body=${encodeURIComponent(corpo)}`, '_blank')
+      }}>🐞 Relatar no GitHub</Btn>
       {!!xs.length && <Btn variant="sm ghost" onClick={() => { limparErros(); setXs([]) }}>Limpar</Btn>}
     </div>
   </div>
@@ -428,4 +440,37 @@ function Atalhos() {
       {meus?.[a.id] && <Btn variant="sm ghost" onClick={() => { const { [a.id]: _, ...resto } = meus; void _; setSettings({ atalhos: resto }) }}>Padrão</Btn>}</div>)}
     <small className="muted">Teclas sozinhas (como N) só valem fora dos campos de texto. Com Ctrl ou Alt valem em qualquer lugar.</small>
   </div>
+}
+
+/** Tamanho da letra em cada tela (90% a 130%). */
+function FontePorTela() {
+  const { data, setSettings } = useStore()
+  const f = data.settings.fontePorTela ?? {}
+  const TELAS: [string, string][] = [['inicio', 'Início'], ['calendario', 'Calendário'], ['entregas', 'Entregas'], ['notas', 'Notas'], ['assistente', 'Kai'], ['insights', 'Insights']]
+  const mudar = (id: string, v: number) => { const n = { ...f, [id]: v }; if (v === 100) delete n[id]; setSettings({ fontePorTela: Object.keys(n).length ? n : undefined }) }
+  return <details className="fonte-tela"><summary>🔠 Tamanho da letra por tela</summary>
+    {TELAS.map(([id, nome]) => <label key={id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ width: 90 }}>{nome}</span>
+      <input type="range" min={90} max={130} step={5} value={f[id] ?? 100} onChange={e => mudar(id, Number(e.target.value))} aria-label={`Tamanho da letra em ${nome}`} style={{ flex: 1 }} /><span className="mono" style={{ width: 44 }}>{f[id] ?? 100}%</span></label>)}
+  </details>
+}
+
+/** O que está guardado onde: aparelho, backups, nuvem, Excel e anexos. */
+function OndeEsta() {
+  const { data } = useStore()
+  const [uso, setUso] = useState<{ usado: number; total: number } | null>(null)
+  const [nBk, setNBk] = useState<number | null>(null)
+  useEffect(() => { navigator.storage?.estimate?.().then(e => setUso({ usado: e.usage ?? 0, total: e.quota ?? 0 })).catch(() => {}); listBackups().then(b => setNBk(b.length)) }, [])
+  const mb = (n: number) => n > 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} GB` : `${Math.max(.1, n / 1e6).toFixed(1).replace('.', ',')} MB`
+  const anexos = data.tasks.reduce((s, t) => s + (t.anexos?.length ?? 0), 0)
+  const linhas: [string, string, string][] = [
+    ['📱', 'Neste aparelho', `${data.tasks.length} tarefas, ${data.notes.filter(n => !n.trashed).length} páginas, ${data.events.length} eventos${uso ? ` · ${mb(uso.usado)} usados${uso.total ? ` de ${mb(uso.total)}` : ''}` : ''}`],
+    ['💾', 'Backups', nBk === null ? '…' : nBk ? `${nBk} cópias diárias neste aparelho${window.kairotecDesktop ? ' + arquivo na pasta de backup' : ''}` : 'ainda nenhum'],
+    ['☁️', 'Sincronização', data.settings.autoCloud ? `ligada${data.settings.sincSenha ? ' (cifrada com sua senha)' : ''}` : 'desligada (os dados não saem do aparelho)'],
+    ['📗', 'Excel / OneDrive', data.settings.autoExcel || data.settings.msExcel ? 'planilha atualizada sozinha' : 'desligado'],
+    ['📎', 'Anexos', anexos ? `${anexos} arquivos, guardados só neste aparelho` : 'nenhum'],
+    ['🔒', 'Senhas e tokens', 'cifrados neste aparelho'],
+  ]
+  return <details className="onde-esta"><summary>🗺️ O que está guardado onde</summary>
+    {linhas.map(([i, t, d]) => <div key={t} className="row" style={{ gap: 10, fontSize: 13, padding: '4px 0' }}><span>{i}</span><b style={{ width: 130 }}>{t}</b><span className="muted" style={{ flex: 1 }}>{d}</span></div>)}
+  </details>
 }

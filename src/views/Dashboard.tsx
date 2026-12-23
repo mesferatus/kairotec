@@ -6,7 +6,7 @@ import { useStore, uid } from '../lib/store'
 import { dependencyIssues, procrastinated } from '../lib/projetos'
 import { splitSteps } from '../lib/texto'
 import { metrics } from '../lib/metrics'
-import { Card, Page, Icon, Empty, CountUp, plural, useIsMobile, DoneToggle } from '../components/ui'
+import { Card, Page, Icon, Empty, CountUp, plural, useIsMobile, DoneToggle, Modal } from '../components/ui'
 import { Donut, Area, Burndown } from '../components/charts'
 import { useEditors } from '../components/editors'
 import { Receipt } from '../components/Receipt'
@@ -140,8 +140,12 @@ export default function Dashboard() {
       </Card>],
   ]
   const fechados = data.settings.inicioFechados ?? []
-  const ordem = ['contagem', 'proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
-  const visiveis = cartoes.filter(c => c[1]).sort((x, y) => mob ? 0 : ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
+  const PADRAO = ['contagem', 'proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
+  // a ordem que você escolheu vale no PC e no celular; sem escolha, o PC usa a ordem de importância
+  const minha = data.settings.ordemInicio, ocultos = data.settings.inicioOcultos ?? []
+  const ordem = minha ? [...minha, ...PADRAO.filter(k => !minha.includes(k))] : PADRAO
+  const visiveis = cartoes.filter(c => c[1] && !ocultos.includes(c[0])).sort((x, y) => mob && !minha ? 0 : ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
+  const [organizar, setOrganizar] = useState(false)
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head home"><div><h1>{hello()}{data.settings.userName ? `, ${data.settings.userName}` : ''}</h1>
@@ -208,5 +212,18 @@ export default function Dashboard() {
         <button className="dob-b" aria-expanded={!fechados.includes(k)} aria-label={fechados.includes(k) ? 'Abrir cartão' : 'Recolher cartão'} onClick={() => setSettings({ inicioFechados: fechados.includes(k) ? fechados.filter(x => x !== k) : [...fechados, k] })}>›</button></div>
         : <Fragment key={k}>{el}</Fragment>)}
     </div>
+    <div className="dash-org"><button className="btn ghost sm" onClick={() => setOrganizar(true)}>⇅ Organizar cartões</button></div>
+    <Modal open={organizar} onClose={() => setOrganizar(false)} title="⇅ Cartões do Início">
+      <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Escolha a ordem e quais aparecem.{mob ? '' : ' No PC cabem os 6 primeiros que tiverem conteúdo.'}</p>
+      <div className="org-l">{ordem.map((k, i) => <div key={k} className="org-i">
+        <input type="checkbox" checked={!ocultos.includes(k)} aria-label={`Mostrar ${NOMES_CARTAO[k] ?? k}`} onChange={e => setSettings({ inicioOcultos: e.target.checked ? ocultos.filter(x => x !== k) : [...ocultos, k] })} />
+        <span style={{ flex: 1 }}>{NOMES_CARTAO[k] ?? k}</span>
+        <button className="btn ghost sm icon" disabled={i === 0} aria-label="Subir" onClick={() => { const o = [...ordem]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setSettings({ ordemInicio: o }) }}>↑</button>
+        <button className="btn ghost sm icon" disabled={i === ordem.length - 1} aria-label="Descer" onClick={() => { const o = [...ordem]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setSettings({ ordemInicio: o }) }}>↓</button>
+      </div>)}</div>
+      <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSettings({ ordemInicio: undefined, inicioOcultos: undefined })}>Voltar ao padrão</button>
+    </Modal>
   </Page>
 }
+
+const NOMES_CARTAO: Record<string, string> = { contagem: '⏳ Contagem regressiva', proximas: 'Próximas entregas', atencao: 'Atenção', ritmo: 'Ritmo de entregas', status: 'Status', notas: 'Notas recentes', semana: 'Semana', habitos: 'Hábitos de hoje', projetos: 'Projetos', risco: 'Risco de atraso', burn: 'Burndown' }
