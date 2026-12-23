@@ -8,6 +8,7 @@ const bin = (d: Data, kind: 'task' | 'event', item?: Task | CalEvent) => {
 const tomb = (d: Data, ...ids: string[]) => [...ids.map(id => ({ id, at: new Date().toISOString() })), ...(d.apagados ?? [])].slice(0, 2000)
 import type { Data, Task, CalEvent, Note, Project, Settings } from './types'
 import { iso, addDays, parse } from './date'
+import { mudancas } from './historico'
 import { nextDate } from './recur'
 import { syncAll, loadHandles, type SyncState } from './sync'
 import { mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
@@ -269,12 +270,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (res.status !== 'done') res.doneAt = undefined
       // a Kai percebe o que você costuma adiar
       if (prev?.due && t.due && t.due > prev.due && res.status !== 'done') res.adiamentos = (prev.adiamentos ?? 0) + 1
+      // histórico: guarda o que mudou (só as últimas 40 mudanças)
+      const mud = mudancas(prev, res, id => d0.projects.find(p => p.id === id)?.name ?? 'nenhum')
+      if (mud.length) res.historico = [...(prev?.historico ?? []), ...mud.map(o => ({ at: new Date().toISOString(), quem: d0.settings.userName?.split(' ')[0], o }))].slice(-40)
       // tarefa recorrente: ao concluir, nasce a próxima
       let next: Task | undefined
       if (res.repeat && res.status === 'done' && prev?.status !== 'done') {
-        const base = parse(res.due ?? iso(new Date()))
+        const base = res.repeteAposFeita ? new Date() : parse(res.due ?? iso(new Date()))
         const nd = nextDate(base, res.repeat)
-        next = { ...res, id: uid(), status: 'todo', doneAt: undefined, due: iso(nd), start: iso(nd), createdAt: new Date().toISOString(), checklist: res.checklist?.map(c => ({ ...c, done: false })) }
+        next = { ...res, id: uid(), status: 'todo', doneAt: undefined, due: iso(nd), start: iso(nd), createdAt: new Date().toISOString(), checklist: res.checklist?.map(c => ({ ...c, done: false })), historico: [{ at: new Date().toISOString(), o: 'nasceu da repetição' }], comentarios: undefined }
       }
       mut(d => ({ ...d, tasks: next ? [...upsert(d.tasks, res), next] : upsert(d.tasks, res) }))
       return res
