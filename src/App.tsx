@@ -31,6 +31,7 @@ import { Novidades } from './components/Novidades'
 import { requestNote } from './lib/nav'
 import { LequeCriar } from './components/LequeCriar'
 import { Abas } from './components/Abas'
+import Respirar from './components/Respirar'
 import { listen } from './lib/voice'
 import { parseQuick } from './lib/parse'
 import { mandarArquivoKai } from './lib/kaiConversa'
@@ -43,7 +44,11 @@ import { ConflitosSync } from './components/ConflitosSync'
 import { MenuContexto } from './components/MenuContexto'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
-import { speak } from './lib/speech'
+import { speak, setVozAparelho } from './lib/speech'
+import { iso } from './lib/date'
+import { temaDoLink } from './lib/tema'
+import { buscarClima, climaGuardado, reacaoClima, type Clima } from './lib/clima'
+import { paginaDiarioKai, tituloDiarioKai } from './lib/diarioKai'
 import { Lock } from './components/Lock'
 import { Evening } from './components/Evening'
 import { applyPairCode, pullSync } from './lib/cloudsync'
@@ -70,6 +75,8 @@ const NAV = [
   { id: 'widgets', l: 'Widgets', i: 'grid', k: '', C: Widgets, mob: false },
   { id: 'ajustes', l: 'Ajustes', i: 'gear', k: '9', C: Settings, mob: false },
 ]
+/** ícones alegres (opção em Ajustes → Aparência) */
+const EMOJI_TELA: Record<string, string> = { inicio: '🏡', calendario: '📅', entregas: '🚚', notas: '📒', assistente: '💛', ideias: '💡', bemestar: '🌿', insights: '📊', rotinas: '⚡', widgets: '🧩', ajustes: '⚙️' }
 const NOMES_TELA: Record<string, string> = Object.fromEntries(NAV.map(n => [n.id, n.l]))
 const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario', agenda: 'calendario' }
 
@@ -149,13 +156,29 @@ function Shell() {
     go(); atalho(); arq(); foco(); fotos(); const v = () => { if (!document.hidden) { go(); atalho(); arq(); foco(); fotos() } }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Diário da Kai: a página do mês no caderno (pasta Diário) se reescreve sozinha a cada 30 min
+  useEffect(() => {
+    if (locked) return
+    const roda = () => { const d = live.current; if (d.settings.diarioKai === false || !d.settings.onboarded) return
+      const agora = new Date(), chave = iso(agora).slice(0, 7), md = paginaDiarioKai(d, agora.getFullYear(), agora.getMonth(), agora); if (!md) return
+      const ja = d.notes.find(n => n.diarioKai === chave && !n.trashed)
+      if (ja) { if (ja.body !== md) upsertNote({ id: ja.id, body: md, doc: undefined }); return }
+      let pasta = (d.settings.pastasNotas ?? []).find(p => p.nome === 'Diário')
+      if (!pasta) { pasta = { id: Math.random().toString(36).slice(2, 10), nome: 'Diário' }; setSettings({ pastasNotas: [...(d.settings.pastasNotas ?? []), pasta] }) }
+      upsertNote({ title: tituloDiarioKai(agora.getFullYear(), agora.getMonth()), icon: '💛', folder: 'Geral', pasta: pasta.id, diarioKai: chave, locked: true, body: md }) }
+    const t = setTimeout(roda, 8000), i = setInterval(roda, 30 * 60e3); return () => { clearTimeout(t); clearInterval(i) }
+  }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
   // resumo da manhã: uma vez por dia, mostra (e fala, se a voz estiver ligada)
   useEffect(() => {
     if (locked) return
     const t = setTimeout(() => { const d = live.current, hoje = new Date().toISOString().slice(0, 10)
       if (!d.settings.onboarded || d.settings.briefDia === hoje) return
-      const txt = morningBrief(d); setSettings({ briefDia: hoje }); toast('☀️ ' + txt)
-      if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(txt, d.settings.kaiVoz, d.settings.kaiVozId) }, 2500)
+      const rc = d.settings.clima === false ? null : reacaoClima(climaGuardado())
+      const txt = morningBrief(d) + (rc ? ' ' + rc.frase : ''); setSettings({ briefDia: hoje }); toast('☀️ ' + txt)
+      if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(txt, d.settings.kaiVoz, d.settings.kaiVozId)
+      // pergunta rápida com botão: atrasadas vêm para hoje?
+      const hojeL = iso(new Date()), atras = d.tasks.filter(x => x.due && x.due < hojeL && x.status !== 'done')
+      if (atras.length) setTimeout(() => toast(`⏰ ${atras.length === 1 ? 'Uma tarefa ficou' : `${atras.length} tarefas ficaram`} para trás. Quer trazer para hoje?`, { label: 'Sim, para hoje', run: () => { const ids = new Set(atras.map(x => x.id)); const dd = live.current; replaceAll({ ...dd, tasks: dd.tasks.map(x => ids.has(x.id) ? { ...x, due: hojeL } : x) }) } }), 6000) }, 2500)
     return () => clearTimeout(t)
   }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
   // a Kai avisa sozinha durante o dia: compromisso em 10 min, entregas de hoje às 16h, atrasadas às 11h (fala se a voz estiver ligada)
@@ -178,6 +201,16 @@ function Shell() {
     const t = setTimeout(tick, 20000), i = setInterval(tick, 30000)
     return () => { clearTimeout(t); clearInterval(i) }
   }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
+  // clima do dia: a Kai pega guarda-chuva, óculos ou cachecol
+  const [clima, setClima] = useState<Clima | null>(() => climaGuardado())
+  useEffect(() => { if (locked) return; const vai = () => { void buscarClima(live.current).then(c => { if (c) setClima(c) }) }; const t = setTimeout(vai, 5000), i = setInterval(vai, 3 * 36e5); return () => { clearTimeout(t); clearInterval(i) } }, [locked, data.settings.clima])  
+  const reacao = data.settings.clima === false ? null : reacaoClima(clima)
+  // tema compartilhado por link (?tema=…): pergunta antes de trocar
+  useEffect(() => {
+    const t = temaDoLink(location.search); if (!t) return
+    history.replaceState(null, '', location.pathname + location.search.replace(/[?&]tema=[^&]*/, '').replace(/^&/, '?') + location.hash)
+    toast('🎨 Alguém te mandou um tema. Quer usar?', { label: 'Usar tema', run: () => setSettings({ theme: 'meu', temaProprio: t, temaAuto: undefined }) })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // conectar pelo QR/link do outro aparelho (#conectar=KT1…)
   useEffect(() => {
     const m = location.hash.match(/conectar=(KT1\.[\w-]+)/)
@@ -262,6 +295,8 @@ function Shell() {
     return () => { document.removeEventListener('focusin', foco); vv?.removeEventListener('resize', rs); clearTimeout(t) }
   }, [])
   useEffect(() => { document.documentElement.classList.toggle('menos-anim', !!data.settings.menosAnimacao) }, [data.settings.menosAnimacao])
+  useEffect(() => { setVozAparelho(data.settings.vozAparelho) }, [data.settings.vozAparelho])
+  useEffect(() => { document.documentElement.classList.toggle('cantos-retos', data.settings.cantos === 'retos') }, [data.settings.cantos])
   const larguraMenu = data.settings.larguraMenu ?? 240
   // histórico das telas: o voltar do Android volta para a tela anterior (não direto para o Início)
   const hist = useRef<string[]>([]), voltando = useRef(false)
@@ -499,7 +534,7 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}{amigo && <span className="kai-amigo" title={`${amigo.nome} veio visitar a Kai`} aria-hidden>{amigo.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
+    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{reacao && <span className="kai-clima" title={reacao.frase} aria-label={reacao.frase}>{reacao.icone}</span>}{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}{amigo && <span className="kai-amigo" title={`${amigo.nome} veio visitar a Kai`} aria-hidden>{amigo.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
     <AnimatePresence>{view !== 'assistente' && kaiAberta && <motion.div key="kai-janela" className="kai-janela" role="dialog" aria-label="Conversa com a Kai"
       initial={{ opacity: 0, scale: .6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .6, y: 40 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}>
       <KaiChat compacto onFechar={() => setKaiAberta(false)} onExpandir={() => { setKaiAberta(false); setView('assistente') }} />
@@ -508,6 +543,7 @@ function Shell() {
     <SelecaoKai />
     <Meeting />
     {itemEmUso(data, 'fundo') ? <FundoAnimado tipo={itemEmUso(data, 'fundo')!.id.slice(6)} /> : data.settings.fundoTema && fundoDoTema(data.settings.theme) ? <FundoAnimado tipo={fundoDoTema(data.settings.theme)!} /> : null}
+    <Respirar />
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
       <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}
@@ -541,7 +577,7 @@ function Shell() {
       </div>
       {NAV.map((n, i) => <Fragment key={n.id}>{i === 2 && <motion.button className="nav-plus" whileTap={{ scale: .88, rotate: 90 }} aria-label="Criar" aria-haspopup="menu" onClick={() => isMob ? setLeque(true) : create()}><Icon n="plus" s={24} /></motion.button>}{i === 4 && <div className="side-sec">Ferramentas</div>}<motion.button whileTap={{ scale: .94 }} key={n.id} className={`nav ${view === n.id ? 'on' : ''} ${n.mob ? '' : 'more'}`} onClick={() => setView(n.id)} aria-label={n.l}>
         {view === n.id && <motion.div layoutId="navpill" className="nav-pill" transition={spring} />}
-        <span className="ico"><Icon n={n.i} s={18} /></span><span className="lbl">{n.l}</span>
+        <span className="ico">{data.settings.iconesAlegres ? <span className="ico-emoji" aria-hidden>{EMOJI_TELA[n.id]}</span> : <Icon n={n.i} s={18} />}</span><span className="lbl">{n.l}</span>
         {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
       </motion.button></Fragment>)}
       {data.projects.length > 0 && <button className="side-sec side-sec-btn" onClick={() => setProjAberto(a => !a)} aria-expanded={projAberto} title={projAberto ? 'Recolher projetos' : 'Mostrar projetos'}>
@@ -596,7 +632,7 @@ function Confetti({ done, icon }: { done: () => void; icon?: string }) {
 /** Fundo animado da loja da Kai: partículas leves atrás de tudo (some com "reduzir movimento"). */
 const PART = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 100, d: 9 + (i * 7) % 11, a: -((i * 13) % 17), s: .6 + ((i * 5) % 7) / 10 }))
 function FundoAnimado({ tipo }: { tipo: string }) {
-  const ch = tipo === 'neve' ? '❄' : tipo === 'estrelas' ? '✦' : tipo === 'folhas' ? '🍃' : '○'
+  const ch = tipo === 'neve' ? '❄' : tipo === 'estrelas' ? '✦' : tipo === 'folhas' ? '🍃' : tipo === 'chuva' ? '❘' : tipo === 'vagalumes' ? '•' : tipo === 'confete' ? '▪' : '○'
   return <div className={`fundo-anim fa-${tipo}`} aria-hidden>{PART.map((p, i) => <span key={i} style={{ left: `${p.x}%`, animationDuration: `${p.d}s`, animationDelay: `${p.a}s`, fontSize: `${p.s}rem` }}>{ch}</span>)}</div>
 }
 

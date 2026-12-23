@@ -305,7 +305,10 @@ export default function Notes() {
     let pasta = pastas.find(p => p.nome === 'Diário')
     if (!pasta) { pasta = { id: uid(), nome: 'Diário' }; setSettings({ pastasNotas: [...pastas, pasta] }) }
     const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
-    create({ title: titulo, icon: '📔', pasta: pasta.id, body: `_${dia}_\n\n**Como estou:** \n\n**O que rolou hoje:**\n- \n\n**Aprendi:**\n- \n\n**Amanhã eu quero:**\n- [ ] ` })
+    // uma pergunta diferente a cada dia
+    const PERG = ['O que te fez sorrir hoje?', 'Qual foi a coisa mais difícil do dia, e como você lidou?', 'Por quem você é grato(a) hoje?', 'O que você faria diferente hoje?', 'Qual pequena vitória merece ser lembrada?', 'O que te deu energia? E o que te cansou?', 'Que conversa ficou na sua cabeça?', 'O que você aprendeu com um erro recente?', 'Do que você precisa mais nesta semana?', 'O que você adiou e poderia resolver em 5 minutos?', 'Que elogio você recebeu (ou deu)?', 'Se o dia tivesse um título, qual seria?', 'O que você quer lembrar daqui a um ano?', 'Onde você gastou mais tempo do que queria?', 'O que te deixou orgulhoso(a)?', 'Qual foi o melhor momento do dia?', 'O que você pode tirar da lista sem culpa?', 'Quem te ajudou hoje?', 'O que te preocupa e está fora do seu controle?', 'Que hábito você quer cuidar amanhã?', 'O que te surpreendeu hoje?']
+    const doAno = Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 864e5), perg = PERG[doAno % PERG.length]
+    create({ title: titulo, icon: '📔', pasta: pasta.id, body: `_${dia}_\n\n**Como estou:** \n\n**${perg}**\n- \n\n**O que rolou hoje:**\n- \n\n**Aprendi:**\n- \n\n**Amanhã eu quero:**\n- [ ] ` })
     toast('📔 Página de hoje criada na pasta Diário')
   }
   const novaPasta = async () => {

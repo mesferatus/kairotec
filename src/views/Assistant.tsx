@@ -11,9 +11,9 @@ import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../componen
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { temaDaRoupa } from '../lib/temasRoupa'
-import { ITENS_LOJA, NOMES_CAT, comprar, estrelinhas, itemEmUso, temItem, type CategoriaLoja } from '../lib/loja'
+import { itensDisponiveis, novidadeDoMes, NOMES_CAT, comprar, estrelinhas, itemEmUso, temItem, type CategoriaLoja } from '../lib/loja'
 import { season } from '../lib/life'
-import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking } from '../lib/speech'
+import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, vozesDoAparelho } from '../lib/speech'
 import { styleProfile } from '../lib/plano'
 import { pushAccuracy } from '../lib/kaiplus'
 import { brainAccuracy, routineHints } from '../lib/kai'
@@ -60,6 +60,8 @@ export default function Assistant() {
         <Card title="🔊 Voz da Kai" sub={voz === 'off' ? 'desligada' : voz === 'elevenlabs' ? 'ElevenLabs' : 'voz do aparelho'}>
           <div className="row wrap" style={{ gap: 6 }}>{([['off', 'Muda'], ['navegador', 'Voz do aparelho (grátis)'], ['elevenlabs', 'ElevenLabs']] as const).map(([k, l]) =>
             <button key={k} className={`chip ${voz === k ? 'on' : ''}`} onClick={() => setSettings({ kaiVoz: k })}>{l}</button>)}</div>
+          {voz === 'navegador' && vozesDoAparelho().length > 1 && <select className="input" style={{ marginTop: 10 }} value={data.settings.vozAparelho ?? ''} onChange={e => setSettings({ vozAparelho: e.target.value || undefined })} aria-label="Voz do aparelho">
+            <option value="">A Kai escolhe</option>{vozesDoAparelho().map(v => <option key={v} value={v}>{v}</option>)}</select>}
           {voz === 'elevenlabs' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             <input className="input" type="password" placeholder="Sua chave da ElevenLabs (xi-api-key)" value={key} onChange={e => setKey(e.target.value)} onBlur={() => { setElevenKey(key); if (key) toast('Chave salva só neste aparelho 🔒') }} autoComplete="off" />
             <select className="input" value={data.settings.kaiVozId ?? ELEVEN_VOICES[0].id} onChange={e => setSettings({ kaiVozId: e.target.value })} aria-label="Voz">{ELEVEN_VOICES.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}</select>
@@ -122,10 +124,10 @@ export default function Assistant() {
             </div> })}
           </div>
         </Card>
-        <Card title="🛍️ Loja da Kai" sub={`${estrelinhas(data)} ⭐ estrelinhas · ganhe conversando com a Kai e concluindo tarefas`}>
+        <Card title="🛍️ Loja da Kai" sub={`${estrelinhas(data)} ⭐ estrelinhas · ganhe conversando com a Kai e concluindo tarefas${novidadeDoMes() ? ` · novidade do mês: ${novidadeDoMes()!.icone} ${novidadeDoMes()!.nome}` : ''}`}>
           {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => <div key={cat} className="loja-cat">
             <div className="loja-ct"><b>{NOMES_CAT[cat]}</b>{itemEmUso(data, cat) && <button className="link" onClick={() => setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: undefined } })}>tirar</button>}</div>
-            <div className="loja-g">{ITENS_LOJA.filter(i => i.cat === cat).map(i => { const tem = temItem(data, i.id), uso = data.settings.lojaUso?.[cat] === i.id, pode = estrelinhas(data) >= i.preco
+            <div className="loja-g">{itensDisponiveis().filter(i => i.cat === cat).map(i => { const tem = temItem(data, i.id), uso = data.settings.lojaUso?.[cat] === i.id, pode = estrelinhas(data) >= i.preco
               return <button key={i.id} className={`loja-i ${uso ? 'on' : ''} ${!tem && !pode ? 'caro' : ''}`} title={i.desc}
                 onClick={() => { if (tem) { setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: uso ? undefined : i.id } }); play('pop'); return }
                   const m = comprar(data, i.id); if (!m) { toast(`Faltam ${i.preco - estrelinhas(data)} ⭐ para ${i.nome}`); return }

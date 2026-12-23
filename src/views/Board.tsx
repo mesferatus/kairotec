@@ -10,7 +10,7 @@ import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
 import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
 import { clicavel } from '../lib/clicavel'
-import { passaFiltro, pesoTopo } from '../lib/tarefasExtra'
+import { passaFiltro, pesoTopo, escondeNoDescanso, foraDoExpediente } from '../lib/tarefasExtra'
 import { perguntar } from '../components/Dialogo'
 import { Tabela, Raias, Gantt, MultiBarra, type Sel } from './BoardExtras'
 
@@ -81,7 +81,9 @@ export default function Board() {
     }
     if (n) toast(n === 1 ? '📎 Arquivo virou tarefa' : `📎 ${n} arquivos viraram tarefas`)
   }
-  const tasks = data.tasks.filter(x => (pf === 'all' || x.projectId === pf) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
+  const [verTrabalho, setVerTrabalho] = useState(false)
+  const descanso = !verTrabalho && foraDoExpediente(data.settings.fimExpediente)
+  const tasks = data.tasks.filter(x => !(descanso && escondeNoDescanso(x, data.settings.fimExpediente)) && (pf === 'all' || x.projectId === pf) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
   const filtros = data.settings.filtrosSalvos ?? []
   const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
   const proj = (id?: string) => data.projects.find(p => p.id === id)
@@ -105,7 +107,7 @@ export default function Board() {
   }
 
   return <Page wide>
-    <div className="head"><div><h1>Entregas</h1><p>Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui</p></div><div className="sp" />
+    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <>🌙 Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : 'Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui'}</p></div><div className="sp" />
       <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
       <select className="input" aria-label="Filtros salvos" value="" style={{ width: 'auto', maxWidth: 160 }} onChange={async e => {
         const v = e.target.value

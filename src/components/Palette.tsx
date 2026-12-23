@@ -33,6 +33,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Falar com a Kai', h: 'Ctrl+Alt+J', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' })) },
       { l: 'Exportar tudo em Markdown', h: 'ação', tipo: 'acao', run: () => import('../lib/exportmd').then(m => import('../lib/sync').then(sy => sy.download(new Blob([m.tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`))) },
       { l: 'Ajuda: como faço…', h: 'ajuda', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ajuda', { detail: '' })) },
+      { l: 'Respirar 1 minuto', h: 'respiração calma ansiedade pausa', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:respirar')) },
       { l: 'Abrir nova aba (Ctrl+T)', h: 'aba nova janela', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:nova-aba')) },
       { l: 'Lixeira e backups', h: 'Ajustes', tipo: 'acao', run: () => go('ajustes') },
       { l: 'Modo apresentação (esconde dados ao compartilhar a tela)', h: 'Ctrl+Shift+H', tipo: 'acao', run: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', ctrlKey: true, shiftKey: true })) },

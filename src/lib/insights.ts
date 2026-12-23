@@ -59,6 +59,17 @@ export function mapaCalor(d: Data, days: number, now = new Date()): number[][] {
   return m
 }
 
+/** Horas de foco (cronômetro) por dia da semana × faixa de horário, em horas com 1 casa. */
+export function mapaFoco(d: Data, days: number, now = new Date()): number[][] {
+  const from = addDays(now, -days).getTime(), m = Array.from({ length: 7 }, () => Array(FAIXAS.length).fill(0) as number[])
+  for (const t of d.tasks) for (const l of t.timeLog ?? []) {
+    let a = Date.parse(l.start); const b = Date.parse(l.end); if (isNaN(a) || isNaN(b) || b < from) continue
+    // reparte o trecho hora a hora
+    while (a < b) { const dt = new Date(a), fim = Math.min(b, new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), dt.getHours() + 1).getTime()); m[dt.getDay()][faixa(dt.getHours())] += (fim - a) / 36e5; a = fim }
+  }
+  return m.map(r => r.map(x => Math.round(x * 10) / 10))
+}
+
 /** Meta do mês: % de entregas no prazo neste mês (das que tinham prazo) e quantas faltam para bater a meta. */
 export function metaDoMes(d: Data, meta: number, now = new Date()) {
   const ini = iso(new Date(now.getFullYear(), now.getMonth(), 1))

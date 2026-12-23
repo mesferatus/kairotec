@@ -72,3 +72,31 @@ export function estimativaParecidas(titulo: string, tasks: Task[]): { horas: num
   const m = hs.length % 2 ? hs[(hs.length - 1) / 2] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2
   return { horas: Math.max(.5, Math.round(m * 2) / 2), n: hs.length }
 }
+
+/** Passos sugeridos para quebrar uma tarefa grande (funciona sem IA, pelo tipo de tarefa). */
+export function passosSugeridos(titulo: string): string[] {
+  const t = titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (/relatorio|report|dashboard|indicador|kpi/.test(t)) return ['Juntar os dados', 'Conferir números estranhos', 'Montar gráficos e tabelas', 'Escrever o resumo', 'Revisar e enviar']
+  if (/apresenta|slide|deck|ppt/.test(t)) return ['Definir a mensagem principal', 'Fazer o roteiro dos slides', 'Montar os slides', 'Ensaiar uma vez', 'Enviar ou apresentar']
+  if (/reuniao|workshop|alinhamento/.test(t)) return ['Definir objetivo e pauta', 'Convidar as pessoas', 'Preparar material', 'Fazer a reunião', 'Mandar a ata com próximos passos']
+  if (/planilha|excel|base|cadastro/.test(t)) return ['Entender o que a planilha precisa responder', 'Puxar e limpar os dados', 'Montar fórmulas', 'Testar com casos reais', 'Compartilhar']
+  if (/estud|curso|prova|aprender|ler/.test(t)) return ['Separar o material', 'Dividir em partes pequenas', 'Estudar a 1ª parte', 'Revisar com exercícios', 'Resumo final']
+  if (/process|procedimento|fluxo|melhoria/.test(t)) return ['Mapear como é hoje', 'Achar os gargalos', 'Propor a mudança', 'Validar com quem usa', 'Documentar e treinar']
+  if (/entrega|enviar|envio|embarque|frete|coleta/.test(t)) return ['Confirmar o que vai e para quem', 'Separar documentos', 'Combinar data e transporte', 'Despachar', 'Acompanhar até chegar']
+  return ['Entender o que precisa ser entregue', 'Fazer um primeiro rascunho', 'Completar a parte principal', 'Revisar', 'Entregar e avisar quem precisa']
+}
+
+/** Quanto já está marcado para um dia: tarefas abertas e horas estimadas. */
+export function cargaDoDia(tasks: Task[], dia: string, ignorar?: string) {
+  const l = tasks.filter(t => t.due === dia && t.status !== 'done' && t.id !== ignorar)
+  return { n: l.length, horas: l.reduce((s, t) => s + (t.estimate ?? 0), 0) / 60 }
+}
+
+/** Modo "fim de expediente": depois do horário (e no fim de semana) as tarefas dos projetos de trabalho somem da tela. */
+export interface FimExpediente { hora: string; projetos: string[]; fds?: boolean }
+export function foraDoExpediente(cfg: FimExpediente | undefined, now = new Date()) {
+  if (!cfg?.projetos.length) return false
+  const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  return hm >= cfg.hora || hm < '06:00' || (cfg.fds !== false && (now.getDay() === 0 || now.getDay() === 6))
+}
+export const escondeNoDescanso = (t: Task, cfg: FimExpediente | undefined, now = new Date()) => !!t.projectId && !!cfg?.projetos.includes(t.projectId) && foraDoExpediente(cfg, now)

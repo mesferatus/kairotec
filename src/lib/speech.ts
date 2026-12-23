@@ -35,12 +35,17 @@ export function stopSpeaking() {
   if (audio) { audio.pause(); audio = null }
 }
 
+/** Voz do aparelho escolhida pela pessoa (nome da voz); vazio = a Kai escolhe uma voz feminina em português. */
+let vozAparelho = ''
+export const setVozAparelho = (n?: string) => { vozAparelho = n ?? '' }
+export const vozesDoAparelho = () => (window.speechSynthesis?.getVoices() ?? []).filter(v => /^pt/i.test(v.lang)).map(v => v.name)
+
 function browserSpeak(text: string, rate = 1.05) {
   const ss = window.speechSynthesis; if (!ss) return false
   const u = new SpeechSynthesisUtterance(text)
   u.lang = 'pt-BR'; u.rate = rate; u.pitch = 1.15
   const vs = ss.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'))
-  u.voice = vs.find(v => /female|feminina|francisca|maria|luciana|vitoria|thalita/i.test(v.name)) ?? vs.find(v => v.lang === 'pt-BR') ?? vs[0] ?? null
+  u.voice = (vozAparelho ? ss.getVoices().find(v => v.name === vozAparelho) : undefined) ?? vs.find(v => /female|feminina|francisca|maria|luciana|vitoria|thalita/i.test(v.name)) ?? vs.find(v => v.lang === 'pt-BR') ?? vs[0] ?? null
   ss.cancel(); ss.speak(u); return true
 }
 
