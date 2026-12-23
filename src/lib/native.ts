@@ -80,3 +80,44 @@ export async function takeSharedFile(): Promise<File | null> {
     return new File([bytes], j.name || 'arquivo', { type: j.mime || 'application/octet-stream' })
   } catch { return null }
 }
+
+/** Tamanho de fonte do celular (gravado pelo app Android): o texto das notas acompanha. */
+export function seguirFonteDoCelular() {
+  if (!isNative()) return () => {}
+  const ler = async () => {
+    try {
+      const { Preferences } = await import('@capacitor/preferences')
+      const k = parseFloat((await Preferences.get({ key: 'escalaFonte' })).value ?? '')
+      if (k > .5 && k < 3) document.documentElement.style.setProperty('--escala-sistema', String(k))
+    } catch { /* APK antigo */ }
+  }
+  void ler()
+  const h = App.addListener('resume', () => { setTimeout(ler, 300) })
+  return () => { h.then(x => x.remove()) }
+}
+
+/** Sessões de foco feitas pelo widget do Android com o app fechado. Lidas uma vez e apagadas. */
+export async function takeFocoWidget(): Promise<{ start: string; end: string }[]> {
+  if (!isNative()) return []
+  try {
+    const { Preferences } = await import('@capacitor/preferences')
+    const { value } = await Preferences.get({ key: 'focoWidgetFeito' })
+    if (!value || value === '[]') return []
+    await Preferences.remove({ key: 'focoWidgetFeito' })
+    const l = JSON.parse(value) as { start: string; end: string }[]
+    return Array.isArray(l) ? l.filter(s => s?.start && s?.end) : []
+  } catch { return [] }
+}
+
+/** Várias fotos compartilhadas de uma vez (Android). Lidas uma vez e apagadas: viram data URLs. */
+export async function takeSharedFotos(): Promise<string[]> {
+  if (!isNative()) return []
+  try {
+    const { Preferences } = await import('@capacitor/preferences')
+    const { value } = await Preferences.get({ key: 'sharedFiles' })
+    if (!value) return []
+    await Preferences.remove({ key: 'sharedFiles' })
+    const l = JSON.parse(value) as { mime: string; b64: string }[]
+    return l.map(f => `data:${f.mime};base64,${f.b64}`)
+  } catch { return [] }
+}

@@ -60,6 +60,9 @@ public class KaiWidget extends AppWidgetProvider {
     Intent open = new Intent(ctx, MainActivity.class);
     PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     v.setOnClickPendingIntent(R.id.kw_root, pi);
+    // 🎤 fale e vira tarefa: abre o app direto no ditado
+    Intent mic = new Intent(ctx, MainActivity.class).setAction("com.kairotec.app.ATALHO").setData(android.net.Uri.parse("kairotec://ditar"));
+    v.setOnClickPendingIntent(R.id.kw_mic, PendingIntent.getActivity(ctx, 5, mic, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     return v;
   }
 

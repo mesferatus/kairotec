@@ -4,4 +4,6 @@
   <string name="atalho_tarefa">Nova tarefa</string>
   <string name="atalho_agenda">Agenda de hoje</string>
   <string name="tile_kai">Nova tarefa (Kai)</string>
+  <string name="widget_mes">Calendário do mês</string>
+  <string name="widget_foco">Cronômetro de foco</string>
 </resources>

@@ -6,6 +6,19 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23b', data: '23/12/2026', itens: [
+    '✋ Celular: segure uma tarefa no quadro e arraste até outra coluna (vibra ao soltar).',
+    '➕ O “+” de baixo abre um leque: tarefa, evento, nota ou foto.',
+    '📅 Dois toques num dia do calendário criam um evento ali.',
+    '📖 Modo leitura nas notas (⋯ → Modo leitura) e texto que acompanha o tamanho de fonte do celular.',
+    '🌇 Tema automático pelo pôr do sol, e a barra de baixo some quando você rola.',
+    '📱 Widgets novos: Kai animada, calendário do mês, cronômetro de foco e 🎤 para falar uma tarefa.',
+    '🖼️ Várias fotos compartilhadas de uma vez viram uma nota; backup também numa pasta do celular.',
+    '📍 Lembrete por lugar com o app fechado (localização “Permitir o tempo todo”).',
+    '⚡ PC: Ctrl+Alt+T abre uma tarefa rápida por cima de qualquer programa; busca no meio da barra de título.',
+    '🗂️ PC: abas dentro do app (Ctrl+T, Ctrl+W, Ctrl+Tab) e arrastar arquivos do Explorer para o quadro.',
+    '📌 Página em outra janela pode ficar sempre por cima e lembra o tamanho; 🖨️ imprimir a lista ou a semana; teclas de mídia no foco.',
+  ] },
   { id: '2026-12-23a', data: '23/12/2026', itens: [
     '❓ Central de ajuda: Ctrl+K → “Ajuda” ou pergunte à Kai “como faço…”.',
     '🔀 Quando celular e PC mexem na mesma coisa, você escolhe qual versão fica.',

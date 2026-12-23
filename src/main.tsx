@@ -1,4 +1,5 @@
 import { NotaSolo } from './components/NotaSolo'
+import { Rapida } from './components/Rapida'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/sora'
@@ -21,13 +22,13 @@ import { iniciarSegredos } from './lib/segredo'
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as unknown as { kInstall?: Event }).kInstall = e; window.dispatchEvent(new Event('kairotec:installable')) })
 capturarErros()
 
-const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), pagina = qs.get('pagina'), solo = qs.get('solo'), widget = window.kairotecDesktop ? qs.get('widget') : null
+const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projeto = qs.get('projeto'), pagina = qs.get('pagina'), solo = qs.get('solo'), widget = window.kairotecDesktop ? qs.get('widget') : null, rapida = window.kairotecDesktop && qs.get('rapida')
 
 // Decifra as chaves guardadas antes de abrir (no máximo 1,5 s de espera; se falhar, abre mesmo assim)
 const pronto = Promise.race([iniciarSegredos().catch(() => { /* segue sem cifra */ }), new Promise(r => setTimeout(r, 1500))])
 pronto.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : pagina ? <NoteViewer id={pagina} /> : solo ? <NotaSolo id={solo} /> : <App />}<DialogoHost /></ErrorBoundary>
+    <ErrorBoundary>{rapida ? <Rapida /> : widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : pagina ? <NoteViewer id={pagina} /> : solo ? <NotaSolo id={solo} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 ))
 

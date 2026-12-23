@@ -23,6 +23,13 @@ interface Window {
     onUpdateError?: (cb: (msg: string) => void) => void
     restart: () => void
     onQuick: (cb: () => void) => void
+    /** janelinha rápida de tarefa (Ctrl+Alt+T) */
+    rapidaCriar?: (texto: string) => void
+    rapidaFechar?: () => void
+    onCriarTexto?: (cb: (texto: string) => void) => void
+    sempreNoTopo?: (on: boolean) => Promise<boolean>
+    teclasMidia?: (on: boolean) => void
+    onMidia?: (cb: (k: 'play' | 'stop') => void) => void
     /** print da tela (Ctrl+Alt+S): imagem JPEG em data URL */
     onPrint?: (cb: (url: string) => void) => void
     onGo?: (cb: (v: string) => void) => void

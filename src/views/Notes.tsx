@@ -10,7 +10,7 @@ import { cellValue } from '../lib/dbschema'
 import { PageMap } from '../components/PageMap'
 import { Database, PropValue, newDb } from '../components/Database'
 import { download } from '../lib/sync'
-import { takeNote } from '../lib/nav'
+import { takeNote, avisarNotaAberta } from '../lib/nav'
 import { summarize, extractActions, toChecklist, suggestTags } from '../lib/kaidoc'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { bnToMd, inlineMd, mdInline, type BnBlock } from '../lib/bn'
@@ -103,9 +103,10 @@ export default function Notes() {
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const ed = useRef<any>(null)
   const [kaiMenu, setKaiMenu] = useState(false)
+  const [leitura, setLeitura] = useState(false) // modo leitura: sem botões, letra maior, sem editar
   const [rev, setRev] = useState(0)
   const [kaiOut, setKaiOut] = useState<{ acts: Action[]; on: Record<number, boolean> } | null>(null)
-  useEffect(() => { setKaiOut(null); setKaiMenu(false) }, [sel])
+  useEffect(() => { setKaiOut(null); setKaiMenu(false); setLeitura(false); avisarNotaAberta(sel) }, [sel])
   const note = data.notes.find(n => n.id === sel)
   const notaLado = lado ? data.notes.find(n => n.id === lado && !n.trashed) : undefined
   // a mesma página editada em outra janela: recarrega o editor daqui com o texto novo
@@ -397,12 +398,13 @@ export default function Notes() {
       </motion.div>}</AnimatePresence>
 
       {!note && picker !== 'tpl' && <Empty icon="note" text="Nenhuma página aberta" action="Nova página" onAction={() => create()} />}
-      <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
+      <AnimatePresence mode="wait">{note && !note.trashed && picker !== 'tpl' && <motion.div key={note.id} className={`${note.wide || note.db ? 'wide' : ''} nfonte-${note.fonte ?? 'padrao'} ${note.pequeno ? 'npequeno' : ''} ${leitura ? 'nleitura' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
             {crumbs.map(c => <span key={c.id}><button onClick={() => open(c.id)}>{c.icon} {c.title}</button> / </span>)}
             <span className="muted">{note.icon} {note.title}</span>
             <span style={{ flex: 1 }} />
+            {leitura && <Btn variant="ghost sm sair-leitura" onClick={() => setLeitura(false)}>✏️ Editar</Btn>}
             <Btn variant="ghost icon" title={note.pinned ? 'Remover dos favoritos' : 'Favoritar'} onClick={() => save({ pinned: !note.pinned })} style={{ color: note.pinned ? 'var(--accent)' : undefined }}>{note.pinned ? '★' : '☆'}</Btn>
             <span className="muted mono desk-only" style={{ fontSize: 11 }}>{note.body.split(/\s+/).filter(Boolean).length} palavras · editada {new Date(note.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
             {!note.db && <div style={{ position: 'relative' }}><motion.button className="kai-pg-btn" whileTap={{ scale: .92 }} onClick={() => setKaiMenu(m => !m)} title="Ferramentas da Kai"><KaiFace size={22} mood="happy" level={data.settings.kaiXp ?? 0} /> Kai</motion.button>
@@ -430,6 +432,7 @@ export default function Notes() {
                   <div className="pm-estilo">{([['padrao', 'Aa', 'Padrão'], ['serifa', 'Aa', 'Serifa'], ['mono', 'Aa', 'Mono']] as const).map(([k, a, l]) =>
                     <button key={k} className={`pm-f pm-f-${k} ${(note.fonte ?? 'padrao') === k ? 'on' : ''}`} onClick={() => save({ fonte: k })}><b>{a}</b><small>{l}</small></button>)}</div>
                   <button onClick={() => save({ pequeno: !note.pequeno })}>{note.pequeno ? '✓ ' : ''}🔡 Texto pequeno</button>
+                  <button onClick={() => { setLeitura(true); setPicker(null) }}>📖 Modo leitura</button>
                   <button onClick={() => { navigator.clipboard?.writeText(`[[${note.title || 'Sem título'}]]`); setPicker(null); toast('Link copiado: cole em outra página para ligar as duas') }}>🔗 Copiar link da página</button>
                   {note.shareId ? <>
                     <button onClick={() => { const l = linkNota(WEB_URL, note.shareId!); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)); setPicker(null) }}>🔗 Copiar link público</button>
@@ -492,7 +495,7 @@ export default function Notes() {
         {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, aberta só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
         {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}>🔐</div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
         note.db ? <Database db={note} open={open} /> :
-          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }) } }} onLink={link}
+          <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked || leitura ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked || leitura} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }) } }} onLink={link}
             page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => open(p.id) } }}
             renderDb={id => { const db = data.notes.find(n => n.id === id && n.db && !n.trashed); return db ? <div>
               <button className="bdb-t" onClick={() => open(db.id)}>{db.icon} {db.title || 'Banco de dados'} <span className="muted">↗</span></button><Database db={db} open={open} /></div> : null }}

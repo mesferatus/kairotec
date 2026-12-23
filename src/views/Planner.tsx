@@ -33,6 +33,7 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
 
   const mobile = useIsMobile()
   const [sel, setSel] = useState(t)
+  const toqueDia = useRef({ ds: '', t: 0 }) // dois toques no mesmo dia = novo evento
   if (mobile) {
     const evs = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
     const tks = data.tasks.filter(x => x.due === sel)
@@ -44,7 +45,7 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
         <motion.div key={`${cur.y}-${cur.m}`} className="mcal-g" initial={{ opacity: 0, x: dir * 20 }} animate={{ opacity: 1, x: 0 }}>
           {grid.map(day => {
             const ds = iso(day), n = eventsOn(data.events, ds).length, k = data.tasks.filter(x => x.due === ds && x.status !== 'done').length
-            return <motion.button whileTap={{ scale: .9 }} key={ds} className={`mday ${day.getMonth() !== cur.m ? 'out' : ''} ${ds === t ? 'today' : ''} ${ds === sel ? 'sel' : ''}`} onClick={() => setSel(ds)}>
+            return <motion.button whileTap={{ scale: .9 }} key={ds} className={`mday ${day.getMonth() !== cur.m ? 'out' : ''} ${ds === t ? 'today' : ''} ${ds === sel ? 'sel' : ''}`} onClick={() => { const a = toqueDia.current; toqueDia.current = { ds, t: Date.now() }; if (a.ds === ds && Date.now() - a.t < 380) { toqueDia.current = { ds: "", t: 0 }; quick({ kind: 'event', date: ds }); return } setSel(ds) }} aria-description="Toque duas vezes para criar um evento neste dia">
               <span title={feriado(ds)}>{day.getDate()}</span>{feriado(ds) && <em className="feriado-dot" aria-label={feriado(ds)} />}<i>{n > 0 && <b style={{ background: 'var(--c4)' }} />}{k > 0 && <b style={{ background: ds < t ? 'var(--bad)' : 'var(--accent)' }} />}</i>
             </motion.button>
           })}

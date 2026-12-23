@@ -2772,3 +2772,56 @@ html.solo .notes:has(.nota-lado) { grid-template-columns: 1fr 1fr }
 .nov-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 6px }
 .nov-c { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--hover); font-size: 13.5px; line-height: 1.4 }
 .nov-e { font-size: 24px; line-height: 1; flex: none; width: 30px; text-align: center }
+
+/* segurar e arrastar no quadro (celular) */
+.arr-fantasma { position: fixed; z-index: 200; pointer-events: none; transform: translate(-50%, -120%) rotate(-2deg); max-width: 70vw; padding: 10px 14px; border-radius: 14px;
+  background: var(--card); border: 1.5px solid var(--accent); box-shadow: 0 14px 32px rgba(0, 0, 0, .35); font-weight: 600; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.arr-fantasma small { color: var(--accent); font-weight: 700; font-size: 11.5px; }
+.col-abas .chip.alvo { border: 1.5px dashed var(--accent); transform: scale(1.06); }
+
+/* leque do "+" no celular */
+.leque-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, .35); backdrop-filter: blur(2px); }
+.leque { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, 74px); gap: 10px; }
+.leque-b { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(0, 0, 0, .3); }
+.leque-b span { font-size: 24px; }
+
+/* texto das notas acompanha o tamanho de fonte do celular */
+.bn-wrap .bn-editor { font-size: calc(15.5px * var(--escala-sistema, 1)); }
+.npequeno .bn-editor { font-size: calc(14px * var(--escala-sistema, 1)) !important; }
+/* modo leitura: só o texto, maior e com respiro */
+.nleitura .crumbs > div, .nleitura .crumbs > .btn:not(.sair-leitura):not(.mob-only), .nleitura .kai-pg-btn, .nleitura .ntools, .nleitura .bn-barra, .nleitura .ncover-btns, .nleitura .nprops { display: none !important; }
+.nleitura .bn-wrap .bn-editor { font-size: calc(18.5px * var(--escala-sistema, 1)) !important; line-height: 1.8; padding-inline: 12px; max-width: 70ch; margin: 0 auto; }
+.nleitura .ntitle { font-size: 36px; text-align: left; max-width: 70ch; margin-inline: auto; }
+
+/* celular: barra de baixo some ao rolar para baixo e volta ao subir */
+@media (max-width: 899px) {
+  .side { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+  html.nav-oculta .side { transform: translateY(calc(100% + 24px)); }
+}
+
+/* PC: busca no meio da barra de título */
+.tb-busca { -webkit-app-region: no-drag; position: absolute; left: 50%; transform: translateX(-50%); width: min(460px, 42vw); height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.tb-busca:hover { color: var(--text); border-color: var(--accent); }
+.tb-busca kbd { margin-left: auto; font-size: 10.5px; opacity: .8; }
+
+/* janelinha de tarefa rápida (Ctrl+Alt+T) */
+html.rapida-html, html.rapida-html body { background: transparent !important; overflow: hidden; }
+.rapida { margin: 10px; padding: 14px 16px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 16px 40px rgba(0, 0, 0, .45); }
+.rapida-l { display: flex; align-items: center; gap: 10px; }
+.rapida-k { color: var(--accent); font-size: 20px; }
+.rapida input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 18px; }
+.rapida-d { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.solo-topo { position: fixed; right: 14px; bottom: 14px; z-index: 50; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); cursor: pointer; opacity: .55; font-size: 16px; }
+.solo-topo:hover, .solo-topo.on { opacity: 1; } .solo-topo.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* PC: abas dentro do app */
+.abas { display: flex; align-items: flex-end; gap: 2px; height: 34px; padding: 4px 10px 0; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; scrollbar-width: none; }
+html.com-abas .main > div { height: calc(100% - 34px) !important; }
+.aba { display: flex; align-items: center; gap: 6px; max-width: 200px; height: 30px; padding: 0 6px 0 12px; border-radius: 9px 9px 0 0; color: var(--muted); font-size: 12.5px; cursor: pointer; border: 1px solid transparent; border-bottom: 0; }
+.aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aba.on { background: var(--bg); color: var(--text); border-color: var(--line); font-weight: 600; }
+.aba button { border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6px; width: 20px; height: 20px; font-size: 14px; opacity: .6; }
+.aba button:hover { opacity: 1; background: var(--card); }
+.aba-nova { border: 0; background: none; color: var(--muted); cursor: pointer; height: 28px; width: 28px; border-radius: 8px; }
+.aba-nova:hover { background: var(--card); color: var(--text); }
