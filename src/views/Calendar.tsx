@@ -18,9 +18,16 @@ export default function Calendar() {
   const [mode, setMode] = useState<Mode>(read)
   const set = (m: Mode) => { setMode(m); try { localStorage.setItem('kairotec:cal', m) } catch { /* ignore */ } }
   const { data } = useStore()
+  const imagemSemana = async () => {
+    const h = new Date(); h.setHours(12, 0, 0, 0); const ini = new Date(h); ini.setDate(h.getDate() - ((h.getDay() - (data.settings.weekStart ?? 1) + 7) % 7))
+    const { semanaComoImagem } = await import('../lib/semanaImagem'); const b = await semanaComoImagem(data, ini), f = new File([b], 'minha-semana.png', { type: 'image/png' })
+    try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Minha semana' }); return } } catch { return }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'minha-semana.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  }
   const imprimirSemana = () => { const h = new Date(); h.setHours(12, 0, 0, 0); const ini = new Date(h); ini.setDate(h.getDate() - ((h.getDay() - (data.settings.weekStart ?? 1) + 7) % 7)); void import('../lib/printreport').then(m => m.printSemana(data, ini, eventsOn)) }
   const sw = <><Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
-    <button className="btn icon desk-only" title="Imprimir a semana numa folha" aria-label="Imprimir a semana" onClick={imprimirSemana}>🖨️</button></>
+    <button className="btn icon desk-only" title="Imprimir a semana numa folha" aria-label="Imprimir a semana" onClick={imprimirSemana}>🖨️</button>
+    <button className="btn icon" title="Mandar a agenda da semana como imagem" aria-label="Agenda da semana como imagem" onClick={imagemSemana}>🖼️</button></>
   const [inicio, setInicio] = useState<{ y: number; m: number }>()
   const mobile = useIsMobile()
   // pinça com dois dedos: abrir = aproxima (ano → mês → semana), fechar = afasta

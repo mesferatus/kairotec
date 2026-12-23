@@ -6,6 +6,14 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-23e', data: '23/12/2026', itens: [
+    '☁️ Com a sincronização ligada, uma cópia por dia vai para o GitHub (cifrada com sua senha), com 14 dias de versões para voltar.',
+    '🩺 O app confere e conserta sozinho itens quebrados; em Ajustes → Dados tem “Verificar dados” e “Liberar espaço”.',
+    '📦 Exportar um projeto sozinho num arquivo e importar de volta (para mandar a alguém).',
+    '👀 Modo convidado: mostra o app com dados de exemplo, sem os seus.',
+    '🖼️ Agenda da semana como imagem para mandar no WhatsApp ou Teams.',
+    '⚡ Trocas de tela mais suaves no celular e o tempo de abertura aparece em “O que está guardado onde”.',
+  ] },
   { id: '2026-12-23d', data: '23/12/2026', itens: [
     '💛 Diário da Kai: todo mês ela escreve sobre seus dias numa página da pasta Diário (dá para desligar em Ajustes).',
     '☂️ A Kai reage ao clima: guarda-chuva quando vai chover, óculos no calor, cachecol no frio.',

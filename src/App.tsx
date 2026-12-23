@@ -4,7 +4,7 @@ import { MenuTarefa } from './components/MenuTarefa'
 import { ACOES_ATALHO, atalhoDe, combo, mostrar, precisaForaDoTexto, type AcaoAtalho } from './lib/atalhos'
 import { metaDoMes } from './lib/insights'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { StoreProvider, useStore, useAcoes } from './lib/store'
+import { StoreProvider, useStore, useAcoes, CONVIDADO } from './lib/store'
 import { Toasts, SyncRodape, SyncDica, SeloOffline } from './components/Barra'
 import { EditorsProvider, useEditors } from './components/editors'
 import { Icon, Modal, spring, useIsMobile } from './components/ui'
@@ -32,6 +32,7 @@ import { requestNote } from './lib/nav'
 import { LequeCriar } from './components/LequeCriar'
 import { Abas } from './components/Abas'
 import Respirar from './components/Respirar'
+import { Confetti, FundoAnimado, fundoDoTema } from './components/Efeitos'
 import { listen } from './lib/voice'
 import { parseQuick } from './lib/parse'
 import { mandarArquivoKai } from './lib/kaiConversa'
@@ -205,6 +206,8 @@ function Shell() {
   const [clima, setClima] = useState<Clima | null>(() => climaGuardado())
   useEffect(() => { if (locked) return; const vai = () => { void buscarClima(live.current).then(c => { if (c) setClima(c) }) }; const t = setTimeout(vai, 5000), i = setInterval(vai, 3 * 36e5); return () => { clearTimeout(t); clearInterval(i) } }, [locked, data.settings.clima])  
   const reacao = data.settings.clima === false ? null : reacaoClima(clima)
+  // saúde dos dados: uma vez por abertura, conserta sozinho itens quebrados (duplicados, apontando para coisa apagada…)
+  useEffect(() => { if (locked) return; const t = setTimeout(async () => { const { verificarSaude } = await import('./lib/saude'); const r = verificarSaude(live.current); if (r.problemas.length) { replaceAll(r.data); console.info('Kairotec: dados consertados', r.problemas) } }, 15000); return () => clearTimeout(t) }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
   // tema compartilhado por link (?tema=…): pergunta antes de trocar
   useEffect(() => {
     const t = temaDoLink(location.search); if (!t) return
@@ -544,6 +547,7 @@ function Shell() {
     <Meeting />
     {itemEmUso(data, 'fundo') ? <FundoAnimado tipo={itemEmUso(data, 'fundo')!.id.slice(6)} /> : data.settings.fundoTema && fundoDoTema(data.settings.theme) ? <FundoAnimado tipo={fundoDoTema(data.settings.theme)!} /> : null}
     <Respirar />
+    {CONVIDADO && <div className="convidado-faixa" role="status">👀 Modo convidado: estes são dados de exemplo, os seus estão escondidos e nada aqui é salvo · <a href={location.pathname}>Sair</a></div>}
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
       <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}
@@ -587,7 +591,7 @@ function Shell() {
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
-    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}>{!isMob && <Abas view={view} setView={setView} nomes={NOMES_TELA} />}<AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
+    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}>{!isMob && <Abas view={view} setView={setView} nomes={NOMES_TELA} />}<AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={isMob ? { type: 'tween', ease: [0.22, 1, 0.36, 1], duration: .26 } : { type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined, willChange: isMob ? 'transform, opacity' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
@@ -605,7 +609,7 @@ function Shell() {
 const SLIDE = {
   in: (d: number) => ({ opacity: 0, x: d * 28 }),
   on: { opacity: 1, x: 0 },
-  out: (d: number) => ({ opacity: 0, x: d * -20, transition: { duration: .12 } }),
+  out: (d: number) => ({ opacity: 0, x: d * -20, transition: { duration: .14, ease: 'easeIn' as const } }),
 }
 const MORE = [
   { id: 'bemestar', l: 'Bem-estar', d: 'Humor e hábitos 🔥', icon: 'heart', bg: 'linear-gradient(135deg, #ffb3c7, #f06a8a)' },
@@ -617,34 +621,6 @@ const MORE = [
   { id: 'ajustes', l: 'Ajustes', d: 'Tema, conexões, dados', icon: 'gear', bg: 'linear-gradient(135deg, #b9b2ad, #7d726c)' },
 ] as const
 
-const CONF = Array.from({ length: 46 }, (_, i) => ({ x: Math.random() * 100, d: Math.random() * .5, r: Math.random() * 540 - 270, s: 6 + Math.random() * 7, c: ['var(--accent)', 'var(--ok)', 'var(--warn)', 'var(--info)', 'var(--c2)', 'var(--kai-cheek)'][i % 6], round: i % 3 === 0 }))
-function Confetti({ done, icon }: { done: () => void; icon?: string }) {
-  useEffect(() => { const t = setTimeout(done, 2600); return () => clearTimeout(t) }, [done])
-  // cada conquista comemora do seu jeito: chuva do ícone dela + confete
-  return <motion.div className="confetti" aria-hidden initial={{ opacity: 1 }} exit={{ opacity: 0 }}>
-    {icon && CONF.slice(0, 18).map((c, i) => <motion.b key={'e' + i} style={{ position: 'absolute', left: `${(c.x + 7) % 100}%`, fontSize: 18 + c.s * 1.6 }}
-      initial={{ y: -40, rotate: 0, scale: .6 }} animate={{ y: '105vh', rotate: c.r / 3, scale: [.6, 1.2, 1] }} transition={{ duration: 2.4 + c.d, delay: c.d + .1, ease: 'easeIn' }}>{icon}</motion.b>)}
-    {CONF.map((c, i) => <motion.i key={i} style={{ left: `${c.x}%`, width: c.s, height: c.round ? c.s : c.s * .45, background: c.c, borderRadius: c.round ? '50%' : 2 }}
-      initial={{ y: -30, rotate: 0, opacity: 1 }} animate={{ y: '105vh', rotate: c.r, x: [0, 20, -14, 8], opacity: [1, 1, .8, 0] }} transition={{ duration: 2.2 + c.d, delay: c.d, ease: 'easeIn' }} />)}
-  </motion.div>
-}
-
-/** Fundo animado da loja da Kai: partículas leves atrás de tudo (some com "reduzir movimento"). */
-const PART = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 100, d: 9 + (i * 7) % 11, a: -((i * 13) % 17), s: .6 + ((i * 5) % 7) / 10 }))
-function FundoAnimado({ tipo }: { tipo: string }) {
-  const ch = tipo === 'neve' ? '❄' : tipo === 'estrelas' ? '✦' : tipo === 'folhas' ? '🍃' : tipo === 'chuva' ? '❘' : tipo === 'vagalumes' ? '•' : tipo === 'confete' ? '▪' : '○'
-  return <div className={`fundo-anim fa-${tipo}`} aria-hidden>{PART.map((p, i) => <span key={i} style={{ left: `${p.x}%`, animationDuration: `${p.d}s`, animationDelay: `${p.a}s`, fontSize: `${p.s}rem` }}>{ch}</span>)}</div>
-}
-
 export default function App() {
   return <MotionConfig reducedMotion="user"><StoreProvider><EditorsProvider><Shell /></EditorsProvider></StoreProvider></MotionConfig>
-}
-
-/** Fundo animado que combina com o tema (opção em Ajustes). */
-function fundoDoTema(t: string): string | undefined {
-  if (/espaco|galaxia|meianoite|noite|magia|aurora|show|neon/.test(t)) return 'estrelas'
-  if (/praia|oceano|ceu|nuvem/.test(t)) return 'bolhas'
-  if (/jardim|floresta|primavera|matcha|oliva|menta|limao|abobora/.test(t)) return 'folhas'
-  if (/algodao|creme|papel|contraste/.test(t)) return undefined
-  return new Date().getMonth() === 11 ? 'neve' : undefined
 }

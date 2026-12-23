@@ -7,6 +7,7 @@ import { listBackups, makeBackup, type Backup } from '../lib/backup'
 import { clearData } from '../lib/persist'
 import { TEMA_PADRAO, mix, contraste, temaParaLink } from '../lib/tema'
 import { WEB_URL } from '../lib/sharelist'
+import { tempoDeAbertura } from '../lib/abertura'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, useAcoes, useSyncState } from '../lib/store'
 import { Page, Btn, Icon, Seg, useIsMobile } from '../components/ui'
@@ -81,6 +82,20 @@ function Atualizar() {
   return <Btn variant="sm" onClick={ir} disabled={ocupado}>{ocupado ? 'Procurando…' : '⟳ Atualizar o app'}</Btn>
 }
 
+/** Versões diárias guardadas no GitHub (Gist secreto, cifradas com a senha da sincronização). */
+function BackupsNuvem({ abrir }: { abrir: (d: Data, quando: string) => void }) {
+  const { toast } = useStore()
+  const [l, setL] = useState<string[] | null>(null)
+  if (!syncConnected()) return null
+  return <div className="row" style={{ gap: 8, margin: '6px 0', fontSize: 13, flexWrap: 'wrap' }}>
+    <span>☁️ Cópia diária no GitHub{senhaSync() ? ' (cifrada)' : ''}, 14 dias</span>
+    {l === null ? <Btn variant="sm ghost" onClick={async () => { try { const { listarBackupsNuvem } = await import('../lib/backupNuvem'); setL(await listarBackupsNuvem()) } catch (e) { toast((e as Error).message) } }}>Ver versões</Btn>
+      : l.length ? <select className="input" style={{ width: 'auto' }} aria-label="Versão na nuvem" defaultValue="" onChange={async e => { const f = e.target.value; if (!f) return; try { const { lerBackupNuvem } = await import('../lib/backupNuvem'); abrir(await lerBackupNuvem(f), f.slice(7, 17).split('-').reverse().join('/')) } catch { toast('Não consegui abrir essa versão (senha diferente?)') } }}>
+        <option value="">Escolha um dia…</option>{l.map(f => <option key={f} value={f}>{f.slice(7, 17).split('-').reverse().join('/')}</option>)}</select>
+      : <span className="muted">a primeira cópia sobe no próximo backup</span>}
+  </div>
+}
+
 function Backups() {
   const { data, replaceAll, toast } = useStore()
   const [list, setList] = useState<Backup[] | null>(null)
@@ -108,6 +123,7 @@ function Backups() {
       {window.kairotecDesktop?.backupEscolher && <Btn variant="sm ghost" title="Ex.: uma pasta do OneDrive, para o backup ir para a nuvem da empresa" onClick={async () => { const p = await window.kairotecDesktop!.backupEscolher!(); if (p) { setPasta(p); toast('💾 Os backups vão para ' + p) } }}>Trocar pasta…</Btn>}
       <Btn variant="sm" onClick={async () => { await makeBackup(data, true); refresh(); play('chime'); toast('Backup feito agora 💾') }}>Fazer agora</Btn>
     </div>
+    <BackupsNuvem abrir={(d, q) => setPrev({ data: d, quando: q })} />
     {list && !list.length && <div className="muted" style={{ fontSize: 13 }}>O primeiro backup é feito sozinho em alguns segundos.</div>}
     {list?.map(b => <div key={b.at} className="list-row">
       <span style={{ flex: 1 }}>{new Date(b.at).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}<small className="muted"> · {b.data.tasks.length} tarefas · {b.data.notes.length} notas · {kb(b.size)}</small></span>
@@ -307,6 +323,12 @@ export default function Settings() {
           <OndeEsta />
           <a className="btn sm ghost" style={{ marginTop: 8 }} href="https://mesferatus.github.io/kairotec/privacidade.html" target="_blank" rel="noreferrer">🛡️ Política de privacidade</a>
           <Lixeira />
+          <div className="row wrap" style={{ marginBottom: 8 }}>
+            <label className="btn sm ghost" title="Abre um arquivo de projeto exportado por alguém (📦 no projeto)">📦 Importar projeto<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const { importarPacote } = await import('../lib/pacoteProjeto'); const r = importarPacote(data, await f.text()); replaceAll(r.data); toast(`📦 Projeto ${r.nome} importado com ${r.n} tarefas`) } catch (er) { toast((er as Error).message.includes('Kairotec') ? (er as Error).message : 'Não consegui ler esse arquivo') } }} /></label>
+            <Btn variant="sm ghost" title="Abre o app com dados de exemplo, para mostrar a alguém sem expor os seus" onClick={() => { const u = `${location.pathname}?convidado=1`; if (window.kairotecDesktop) location.href = u; else window.open(u, '_blank') }}>👀 Modo convidado</Btn>
+            <Btn variant="sm ghost" title="Procura itens quebrados (duplicados, apontando para coisa apagada…) e conserta" onClick={async () => { const { verificarSaude } = await import('../lib/saude'); const r = verificarSaude(data); if (!r.problemas.length) { toast('🩺 Tudo certo com seus dados'); return } replaceAll(r.data); toast(`🩺 Consertei: ${r.problemas.join('; ')}`) }}>🩺 Verificar dados</Btn>
+            <Btn variant="sm ghost" title="Apaga de vez a lixeira com mais de 30 dias e versões antigas das páginas (fica só as 10 últimas)" onClick={async () => { const { liberarEspaco } = await import('../lib/saude'); const r = liberarEspaco(data); if (!r.kb && !r.removidos) { toast('Nada antigo para apagar 🧹'); return } if (!await confirmar(`Apagar de vez ${r.removidos} item(ns) da lixeira com mais de 30 dias e versões antigas das páginas? Libera ~${r.kb} KB.`, { ok: 'Liberar espaço', perigo: true })) return; replaceAll(r.data); toast(`🧹 ${r.kb} KB liberados`) }}>🧹 Liberar espaço</Btn>
+          </div>
           <div className="row wrap">
           <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
           <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥 Importar planilha</Btn>
@@ -483,6 +505,7 @@ function OndeEsta() {
     ['📗', 'Excel / OneDrive', data.settings.autoExcel || data.settings.msExcel ? 'planilha atualizada sozinha' : 'desligado'],
     ['📎', 'Anexos', anexos ? `${anexos} arquivos, guardados só neste aparelho` : 'nenhum'],
     ['🔒', 'Senhas e tokens', 'cifrados neste aparelho'],
+    ...(() => { const a = tempoDeAbertura(); return a ? [['⚡', 'Abertura', `abre em ~${(a.mediana / 1000).toFixed(1).replace('.', ',')} s${a.anterior ? ` (versão anterior: ~${(a.anterior / 1000).toFixed(1).replace('.', ',')} s)` : ''}`] as [string, string, string]] : [] })(),
   ]
   return <details className="onde-esta"><summary>🗺️ O que está guardado onde</summary>
     {linhas.map(([i, t, d]) => <div key={t} className="row" style={{ gap: 10, fontSize: 13, padding: '4px 0' }}><span>{i}</span><b style={{ width: 130 }}>{t}</b><span className="muted" style={{ flex: 1 }}>{d}</span></div>)}
