@@ -2713,3 +2713,11 @@ html.menos-anim .fundo-anim { display: none; }
   background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%), var(--hover) }
 .jogo-alvo { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; font-size: 34px; line-height: 1; cursor: pointer; padding: 6px }
 .focus-kai { display: inline-flex; margin-right: -6px; z-index: 1 }
+
+/* daltonismo: azul/laranja no lugar de verde/vermelho, sempre legível no tema */
+html.daltonico { --ok: color-mix(in srgb, #0072b2 62%, var(--text)) !important; --bad: color-mix(in srgb, #d55e00 68%, var(--text)) !important; --warn: color-mix(in srgb, #e69f00 60%, var(--text)) !important }
+.proj-ico, .prj-ico { font-size: 14px; line-height: 1; width: 16px; text-align: center }
+.prj-ico { font-size: 18px; width: 22px }
+.proj-ico-in { width: 46px !important; flex: none; text-align: center; padding: 0 4px }
+.fonte-tela { margin-top: 10px; font-size: 13px } .fonte-tela summary { cursor: pointer; padding: 4px 0 } .fonte-tela label { margin: 4px 0 }
+.onde-esta { margin-top: 10px } .onde-esta summary { cursor: pointer; font-weight: 600; padding: 4px 0 }

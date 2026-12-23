@@ -7,6 +7,7 @@ import { useStore } from '../lib/store'
 import type { CalEvent } from '../lib/types'
 import { Page, Btn, Icon, Modal, useIsMobile } from '../components/ui'
 import { horariosLivres, planoFoco } from '../lib/livre'
+import { abrirMenu } from '../lib/menuContexto'
 import { useEditors } from '../components/editors'
 import { WD, MONTHS, addDays, iso, startOfWeek, toMin, pad, today, plusHour, fmt, parse } from '../lib/date'
 
@@ -32,7 +33,7 @@ const FUSOS: [string, string][] = [['', 'Sem 2º fuso'], ['Europe/Berlin', '🇩
 const difFuso = (tz: string) => { const n = new Date(); const l = new Date(n.toLocaleString('en-US', { timeZone: tz })); return Math.round((l.getTime() - new Date(n.toLocaleString('en-US')).getTime()) / 36e5) }
 
 export default function Agenda({ switcher }: { switcher?: ReactNode }) {
-  const { data, upsertEvent, upsertTask, toast, setSettings } = useStore(); const { editEvent, editTask, quick } = useEditors()
+  const { data, upsertEvent, upsertTask, removeEvent, toast, setSettings } = useStore(); const { editEvent, editTask, quick } = useEditors()
   const [anchor, setAnchor] = useState(new Date())
   const [now, setNow] = useState(new Date())
   const scroller = useRef<HTMLDivElement>(null)
@@ -53,7 +54,15 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
   }
   const onDrop = (ds: string, e: React.DragEvent<HTMLDivElement>) => {
     const id = e.dataTransfer.getData('text')
-    if (id.startsWith('t:')) { upsertTask({ id: id.slice(2), due: ds }); toast('Prazo movido 📅'); return }
+    if (id.startsWith('t:')) {
+      const tk = data.tasks.find(x => x.id === id.slice(2)); if (!tk) return
+      // soltou num horário da semana: vira um bloco de tempo para a tarefa (o prazo só muda se não tinha)
+      const y = e.clientY - e.currentTarget.getBoundingClientRect().top, ini = Math.max(0, Math.round((y / PX) * 2) * 30), dur = Math.min(240, Math.max(30, Math.round((tk.estimate ?? 1) * 2) * 30))
+      const f = (m: number) => `${pad(Math.floor(Math.min(m, 1439) / 60))}:${pad(Math.min(m, 1439) % 60)}`
+      upsertEvent({ title: `◆ ${tk.title}`, date: ds, start: f(ini), end: f(ini + dur), projectId: tk.projectId })
+      if (!tk.due) upsertTask({ id: tk.id, due: ds })
+      toast(`⏰ Bloco ${f(ini)}–${f(ini + dur)} reservado para “${tk.title}”`); return
+    }
     const ev = data.events.find(x => x.id === id); if (!ev) return
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top - Number(e.dataTransfer.getData('off') || 0)
     const start = Math.max(0, Math.round((y / PX) * 4) * 15), dur = toMin(ev.end) - toMin(ev.start)
@@ -111,7 +120,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
       <div className="week">
         <div className="hcol" />
         {days.map(d => <div key={iso(d)} className={`hcol ${iso(d) === t ? 'today' : ''}`}>{WD[d.getDay()]}<b>{d.getDate()}</b>
-          <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap' }}>{data.tasks.filter(x => x.due === iso(d) && x.status !== 'done').slice(0, 3).map(x => <span key={x.id} className="chip" title={x.title} style={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>◆ {x.title}</span>)}</div>
+          <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap' }}>{data.tasks.filter(x => x.due === iso(d) && x.status !== 'done').slice(0, 3).map(x => <span key={x.id} className="chip" draggable onDragStart={ev => ev.dataTransfer.setData('text', 't:' + x.id)} title={`${x.title} · arraste para um horário`} style={{ cursor: 'grab', maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>◆ {x.title}</span>)}</div>
         </div>)}
         <div>{HOURS.map(h => <div key={h} className="tlabel">{h ? `${pad(h)}:00` : ''}{fuso && h ? <small className="tlabel2">{pad((h + dif + 24) % 24)}:00</small> : null}</div>)}</div>
         {days.map(d => {
@@ -123,7 +132,13 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
               const c = proj(e.projectId)?.color ?? 'var(--accent)'
               const top = (toMin(e.start) / 60) * PX, h = Math.max(22, ((toMin(e.end) - toMin(e.start)) / 60) * PX - 2)
               return <motion.div key={e.id} className="ev" draggable={false} initial={{ opacity: 0, scale: .95 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ scale: 1.02, zIndex: 5 }}
-                style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}>
+                style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}
+                onContextMenu={x => abrirMenu(x, e.title, [
+                  { label: '✏️ Editar', run: () => editEvent(e) },
+                  { label: '⧉ Duplicar no dia seguinte', run: () => { const { id: _id, extId: _x, source: _s, ...resto } = e; void _id; void _x; void _s; upsertEvent({ ...resto, date: iso(addDays(parse(ds), 1)) }); toast('Evento duplicado') } },
+                  ...(linkReuniao(e) ? [{ label: '🎥 Entrar na reunião', run: () => window.open(linkReuniao(e), '_blank') }] : []),
+                  { label: '🗑 Apagar', perigo: true, run: () => removeEvent(e.id) },
+                ])}>
                 <div draggable onDragStart={x => { x.dataTransfer.setData('text', e.id); x.dataTransfer.setData('off', String(x.clientY - (x.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top)) }} style={{ height: '100%' }}>
                   <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}>🎥 Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
                 </div>

@@ -33,6 +33,7 @@ import { APK_URL, apkUpdateAvailable, onBackButton, takeShared, takeSharedFile, 
 import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
 import { amigoDoDia } from './lib/amigos'
 import { Minijogo } from './components/Minijogo'
+import { MenuContexto } from './components/MenuContexto'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
 import { speak } from './lib/speech'
@@ -299,6 +300,7 @@ function Shell() {
   const [keys, setKeys] = useState(false)
   useEffect(() => { setSoundOn(data.settings.sounds !== false) }, [data.settings.sounds])
   useEffect(() => { setTemaSom(data.settings.theme) }, [data.settings.theme])
+  useEffect(() => { document.documentElement.classList.toggle('daltonico', !!data.settings.daltonico) }, [data.settings.daltonico])
   const amigo = useMemo(() => amigoDoDia(new Date(), data.settings.aniversario), [data.settings.aniversario])
   // dias de uso (para as conquistas) + aviso quando destrava roupinha nova
   useEffect(() => {
@@ -449,7 +451,7 @@ function Shell() {
     <ImportSheet />
     <SelecaoKai />
     <Meeting />
-    {itemEmUso(data, 'fundo') && <FundoAnimado tipo={itemEmUso(data, 'fundo')!.id.slice(6)} />}
+    {itemEmUso(data, 'fundo') ? <FundoAnimado tipo={itemEmUso(data, 'fundo')!.id.slice(6)} /> : data.settings.fundoTema && fundoDoTema(data.settings.theme) ? <FundoAnimado tipo={fundoDoTema(data.settings.theme)!} /> : null}
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
       <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}
@@ -488,12 +490,12 @@ function Shell() {
       </motion.button></Fragment>)}
       {data.projects.length > 0 && <button className="side-sec side-sec-btn" onClick={() => setProjAberto(a => !a)} aria-expanded={projAberto} title={projAberto ? 'Recolher projetos' : 'Mostrar projetos'}>
         <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.filter(p => !p.arquivado).length}</span></button>}
-      {projAberto && <div className="side-projs">{data.projects.filter(p => !p.arquivado).map(p => <div key={p.id} className="nav proj"><span className="dot" style={{ background: p.color }} /><span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
+      {projAberto && <div className="side-projs">{data.projects.filter(p => !p.arquivado).map(p => <div key={p.id} className="nav proj">{p.icone ? <span className="proj-ico">{p.icone}</span> : <span className="dot" style={{ background: p.color }} />}<span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
       <button className="nav side-recolher" onClick={() => setCompact(c => !c)} title={compact ? 'Abrir o menu (Ctrl B)' : 'Recolher o menu (Ctrl B)'} aria-label={compact ? 'Abrir o menu' : 'Recolher menu'}>
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
-    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
+    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}><AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
@@ -501,6 +503,7 @@ function Shell() {
     <SeloOffline />
     <MenuTarefa />
     <Minijogo />
+    <MenuContexto />
   </div></MotionConfig>
 }
 
@@ -540,4 +543,13 @@ function FundoAnimado({ tipo }: { tipo: string }) {
 
 export default function App() {
   return <MotionConfig reducedMotion="user"><StoreProvider><EditorsProvider><Shell /></EditorsProvider></StoreProvider></MotionConfig>
+}
+
+/** Fundo animado que combina com o tema (opção em Ajustes). */
+function fundoDoTema(t: string): string | undefined {
+  if (/espaco|galaxia|meianoite|noite|magia|aurora|show|neon/.test(t)) return 'estrelas'
+  if (/praia|oceano|ceu|nuvem/.test(t)) return 'bolhas'
+  if (/jardim|floresta|primavera|matcha|oliva|menta|limao|abobora/.test(t)) return 'folhas'
+  if (/algodao|creme|papel|contraste/.test(t)) return undefined
+  return new Date().getMonth() === 11 ? 'neve' : undefined
 }

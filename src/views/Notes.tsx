@@ -16,6 +16,7 @@ import { bnToMd, inlineMd, mdInline, type BnBlock } from '../lib/bn'
 import type { KaiTool } from '../components/NotionEditor'
 import { KaiFace } from '../components/Kai'
 import { confirmar, perguntar } from '../components/Dialogo'
+import { abrirMenu } from '../lib/menuContexto'
 import { clicavel } from '../lib/clicavel'
 import { diffLinhas, ladoALado } from '../lib/diff'
 import { compartilharNota, linkNota, pararNota } from '../lib/sharenota'
@@ -261,7 +262,14 @@ export default function Notes() {
       const ch = n.db ? [] : kids(n.id)
       return <div key={n.id}>
         <div data-nid={n.id} className={`titem ${n.id === sel ? 'on' : ''} ${drag?.id === n.id ? 'dragging' : ''} ${drag?.over === n.id ? 'drop-' + drag.pos : ''}`} style={{ paddingLeft: 6 + depth * 14 }}
-          onClick={() => { if (dragged.current) { dragged.current = false; return } open(n.id) }} onPointerDown={e => pressStart(e, n.id)}>
+          onClick={() => { if (dragged.current) { dragged.current = false; return } open(n.id) }} onPointerDown={e => pressStart(e, n.id)}
+          onContextMenu={e => abrirMenu(e, n.title || 'Sem título', [
+            { label: '📄 Abrir', run: () => open(n.id) },
+            ...(!n.db ? [{ label: '➕ Nova subpágina', run: () => { create({ parentId: n.id }) } }] : []),
+            { label: n.pinned ? '☆ Tirar dos favoritos' : '★ Favoritar', run: () => upsertNote({ id: n.id, pinned: !n.pinned }) },
+            { label: '⧉ Duplicar', run: () => duplicate(n) },
+            { label: '🗑 Mover para a lixeira', perigo: true, run: () => { removeNote(n.id); if (sel === n.id) setSel(undefined) } },
+          ])}>
           <button className="tcaret" style={{ visibility: ch.length ? 'visible' : 'hidden' }} onClick={e => { e.stopPropagation(); upsertNote({ id: n.id, expanded: !n.expanded }) }}>
             <motion.span animate={{ rotate: n.expanded ? 90 : 0 }} style={{ display: 'inline-block' }}>▸</motion.span></button>
           <span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span>
