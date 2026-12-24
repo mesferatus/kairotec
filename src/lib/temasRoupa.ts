@@ -41,3 +41,25 @@ const POR_ID = Object.fromEntries(TEMAS_ROUPA.map(t => [t.id, t]))
 export const roupaDoTema = (tema: string): string | undefined => POR_ID[tema]?.roupa
 /** O tema que vem junto com esta roupinha. */
 export const temaDaRoupa = (roupa: string) => TEMAS_ROUPA.find(t => t.roupa === roupa)
+
+/** settings.kaiOutfit: a Kai usa o visual do próprio tema. É um valor (e não "vazio") para a sincronização não trazer a roupa antiga de volta. */
+export const DO_TEMA = 'tema'
+/** Temas em que a Kai já tem um enfeite na cabeça: a roupinha da estação não entra sozinha neles. */
+export const HAS_OWN_TOP = new Set(['cafe', 'nuvem', 'morango', 'abobora', 'bruxinha', 'jardim', 'vinho', 'noite', 'oliva', 'creme', 'gotico', 'lavanda', 'menta', 'oceano', 'sakura',
+  'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha'])
+/**
+ * O que a Kai veste: vale a última escolha. A roupa que você pôs vence a do tema; sem roupa escolhida, vale a do tema,
+ * e a da estação (`auto`) só entra se o tema não tiver nada.
+ */
+export function roupaDaKai(tema: string, escolhida: string | undefined, auto = false): string | undefined {
+  if (escolhida === 'nenhuma') return undefined
+  if (escolhida && escolhida !== DO_TEMA && !auto) return escolhida
+  return roupaDoTema(tema) ?? (auto && escolhida && !HAS_OWN_TOP.has(tema) ? escolhida : undefined)
+}
+type Visual = { theme: string; kaiOutfit?: string; kaiRoupaRevista?: boolean }
+/** Trocar de tema tira a roupa que estava por cima (antes a de gato, por exemplo, ficava em todos os temas). */
+export const aoTrocarTema = <T extends Partial<Visual>>(antes: Pick<Visual, 'kaiOutfit'>, muda: T): T =>
+  muda.theme && !('kaiOutfit' in muda) && antes.kaiOutfit ? { ...muda, kaiOutfit: DO_TEMA } : muda
+/** Uma vez só: tira a roupa que ficou presa de um tema antigo. */
+export const soltarRoupaPresa = <T extends Visual>(s: T): T => s.kaiRoupaRevista ? s
+  : { ...s, kaiRoupaRevista: true, ...(s.kaiOutfit && (s.kaiOutfit !== 'nenhuma' || roupaDoTema(s.theme)) ? { kaiOutfit: DO_TEMA } : {}) }

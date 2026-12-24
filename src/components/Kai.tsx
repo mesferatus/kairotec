@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { play } from '../lib/sound'
 import { km, Ritmo, type RitmoKai } from './kaiCalma'
 import { ExtraTemaNovo } from './KaiTemas'
-import { roupaDoTema } from '../lib/temasRoupa'
+import { HAS_OWN_TOP, roupaDaKai, roupaDoTema } from '../lib/temasRoupa'
 import { cobreAntena, itensVisiveis, roupaVenceTema, kaiLevel } from '../lib/niveis'
 import { Fantasia } from './KaiRoupas'
 import { NivelAtras, NivelFrente } from './KaiNiveis'
@@ -116,8 +116,6 @@ function Extra({ form, back }: { form: string; back?: boolean }) {
     default: return <ExtraTemaNovo form={form} />
   }
 }
-const HAS_OWN_TOP = new Set(['cafe', 'nuvem', 'morango', 'abobora', 'bruxinha', 'jardim', 'vinho', 'noite', 'oliva', 'creme', 'gotico', 'lavanda', 'menta', 'oceano', 'sakura',
-  'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha'])
 
 const SEM_ITENS = new Set<string>()
 const NO_CELULAR = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 899px)').matches
@@ -126,8 +124,8 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
   const [itensOff, itensOn] = useItens(), itens = pura || level === undefined ? SEM_ITENS : itensVisiveis(kaiLevel(level).n, itensOff, itensOn)
   const themeForm = useKaiForm(), form = forced ?? themeForm, outfit = useOutfit()
   const ritmo: RitmoKai = size < 40 ? 'parada' : NO_CELULAR ? 'calma' : 'viva'
-  const roupa = roupaDoTema(form) ?? (!pura && outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') ? outfit : undefined)
-  const enfeite = !!roupaDoTema(form) || !roupaVenceTema(form, roupa)
+  const roupa = pura ? roupaDoTema(form) : roupaDaKai(form, outfit, document.documentElement.dataset.kaiOutfitAuto === '1')
+  const enfeite = roupa === roupaDoTema(form) || !roupaVenceTema(form, roupa)
   const [blink, setBlink] = useState(false)
   useEffect(() => {
     if (ritmo === 'parada' || mood !== 'idle' && mood !== 'think') return
