@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Icon } from './ui'
 import type { Note } from '../lib/types'
+import { Ic } from './Ic'
+import { comIcones } from '../lib/comIcones'
 
 /* Comentários da página (com trecho citado e respostas em conversa). Saiu de views/Notes.tsx. */
 /** Leva até o trecho citado no texto da página e faz ele piscar. */
@@ -36,13 +38,13 @@ export function Comments({ note, save, quem }: { note: Note; save: (p: Partial<N
   return <div className="comments">
     <div className="side-sec" style={{ padding: '0 0 8px' }}>Comentários {list.length ? `· ${list.filter(c => !c.done).length} abertos` : ''}</div>
     <AnimatePresence initial={false}>{list.map(c => <motion.div key={c.id} layout className={`cmt ${c.done ? 'done' : ''}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
-      <span className="cmt-a">💬</span><div style={{ flex: 1, minWidth: 0 }}>
+      <span className="cmt-a"><Ic n="message-circle" /></span><div style={{ flex: 1, minWidth: 0 }}>
         {c.quote && <button className="cmt-q" onClick={() => goToQuote(c.quote!)} title="Ir até o trecho">“{c.quote}”</button>}
         <div>{c.quem && <b className="cmt-quem">{c.quem} </b>}{c.text}</div><small className="muted">{quando(c.at)} · <button className="cmt-resp-b" onClick={() => setResp(r => r?.id === c.id ? null : { id: c.id, t: '' })}>Responder{c.respostas?.length ? ` (${c.respostas.length})` : ''}</button></small>
         {!!c.respostas?.length && <div className="cmt-resps">{c.respostas.map(r => <div key={r.id} className="cmt-r"><div>{r.quem && <b className="cmt-quem">{r.quem} </b>}{r.text}</div>
           <small className="muted">{quando(r.at)} <button className="cmt-resp-b" aria-label="Apagar resposta" onClick={() => save({ comments: list.map(x => x.id === c.id ? { ...x, respostas: x.respostas?.filter(y => y.id !== r.id) } : x) })}>apagar</button></small></div>)}</div>}
         {resp?.id === c.id && <input autoFocus className="input cmt-resp-i" placeholder="Sua resposta… (Enter)" value={resp.t} onChange={e => setResp({ id: c.id, t: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') responder(); if (e.key === 'Escape') setResp(null) }} />}</div>
-      <button title={c.done ? 'Reabrir' : 'Resolver'} onClick={() => save({ comments: list.map(x => x.id === c.id ? { ...x, done: !x.done } : x) })}>{c.done ? '↺' : '✓'}</button>
+      <button title={c.done ? 'Reabrir' : 'Resolver'} onClick={() => save({ comments: list.map(x => x.id === c.id ? { ...x, done: !x.done } : x) })}>{comIcones(c.done ? '↺' : '✓')}</button>
       <button title="Excluir" onClick={() => save({ comments: list.filter(x => x.id !== c.id) })}>✕</button>
     </motion.div>)}</AnimatePresence>
     {quote && <div className="cmt-quote-new"><span>Comentando o trecho: “{quote.slice(0, 90)}{quote.length > 90 ? '…' : ''}”</span><button className="btn ghost icon sm" onClick={() => setQuote('')} aria-label="Sem trecho"><Icon n="x" s={12} /></button></div>}

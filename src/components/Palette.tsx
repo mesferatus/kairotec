@@ -11,6 +11,8 @@ import { monthlyReport, monthKey } from '../lib/monthly'
 import { requestNote } from '../lib/nav'
 import { THEMES } from '../lib/temas'
 import { fold, lerFiltros, soTarefas, tarefaPassa, temFiltro, type Filtros } from '../lib/busca'
+import { Ic } from './Ic'
+import { rotuloPagina } from '../lib/comIcones'
 
 type Tipo = NonNullable<Filtros['tipo']> | 'tela' | 'tema'
 interface Item { l: string; h: string; tipo: Tipo; k: string; body?: string; tags?: string[]; proj?: string; task?: import('../lib/types').Task; run: () => void }
@@ -82,9 +84,9 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
     <motion.div className="modal pal" role="dialog" aria-label="Buscar ou executar" initial={{ opacity: 0, scale: .96, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
       <input autoFocus aria-label="Buscar ou executar" placeholder="Buscar ou executar… (ex.: @projeto prazo:semana)" value={q} onChange={e => { setQ(e.target.value); setI(0) }}
         onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(x + 1, opts.length - 1)) } if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(x - 1, 0)) } if (e.key === 'Enter') pick(i); if (e.key === 'Escape') close() }} />
-      {!q && recentes.length > 0 && <div className="row wrap pal-rec" style={{ gap: 6, padding: '8px 14px 0' }}><small className="muted">Recentes:</small>{recentes.map(r => <button key={r} type="button" className="chip" onClick={() => { setQ(r); setI(0) }}>🕘 {r}</button>)}<button type="button" className="chip" onClick={() => setSettings({ buscasRecentes: [] })} aria-label="Limpar buscas recentes">✕</button></div>}
+      {!q && recentes.length > 0 && <div className="row wrap pal-rec" style={{ gap: 6, padding: '8px 14px 0' }}><small className="muted">Recentes:</small>{recentes.map(r => <button key={r} type="button" className="chip" onClick={() => { setQ(r); setI(0) }}><Ic n="history" /> {r}</button>)}<button type="button" className="chip" onClick={() => setSettings({ buscasRecentes: [] })} aria-label="Limpar buscas recentes">✕</button></div>}
       {!q && <div className="row wrap pal-dicas" style={{ gap: 6, padding: '6px 14px 0' }}>{DICAS.map(d => <button key={d} type="button" className="chip" onClick={() => dica(d)}>{d}</button>)}</div>}
-      <div style={{ padding: '6px 0 8px', maxHeight: '55vh', overflow: 'auto' }}>{opts.map((o, k) => <div key={k} className={`opt ${k === i ? 'on' : ''}`} onMouseEnter={() => setI(k)} onClick={() => pick(k)}>{o.l}<small>{o.h}</small></div>)}
+      <div style={{ padding: '6px 0 8px', maxHeight: '55vh', overflow: 'auto' }}>{opts.map((o, k) => <div key={k} className={`opt ${k === i ? 'on' : ''}`} onMouseEnter={() => setI(k)} onClick={() => pick(k)}><span>{rotuloPagina(o.l)}</span><small>{o.h}</small></div>)}
         {!opts.length && <div className="opt muted">Nada encontrado</div>}</div>
     </motion.div></motion.div>}</AnimatePresence>
 }

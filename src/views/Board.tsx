@@ -14,6 +14,8 @@ import { clicavel } from '../lib/clicavel'
 import { passaFiltro, pesoTopo, escondeNoDescanso, foraDoExpediente, naEntrada, semanaAtual, AREAS_VIDA } from '../lib/tarefasExtra'
 import { perguntar } from '../components/Dialogo'
 import { Tabela, Raias, Gantt, MultiBarra, type Sel } from './BoardExtras'
+import { Ic } from '../components/Ic'
+import { comIcones } from '../lib/comIcones'
 
 const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
 const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
@@ -117,28 +119,28 @@ export default function Board() {
   }
 
   return <Page wide>
-    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <>🌙 Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : 'Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui'}</p></div><div className="sp" />
+    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : 'Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui'}</p></div><div className="sp" />
       <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
       <select className="input" aria-label="Filtros salvos" value="" style={{ width: 'auto', maxWidth: 160 }} onChange={async e => {
         const v = e.target.value
         if (v === '+') { const nome = await perguntar('Nome deste filtro (ex.: Doca 2 atrasadas)', { ok: 'Salvar' }); if (nome?.trim()) { setSettings({ filtrosSalvos: [...filtros.filter(f => f.nome !== nome.trim()), { nome: nome.trim(), q, proj: pf }] }); toast('🔖 Filtro salvo') } }
         else if (v.startsWith('x:')) { setSettings({ filtrosSalvos: filtros.filter(f => f.nome !== v.slice(2)) }); toast('Filtro apagado') }
         else { const f = filtros.find(f => f.nome === v); if (f) { setQ(f.q); setPf(f.proj) } } }}>
-        <option value="">🔖 Filtros</option>
+        <option value="">Filtros</option>
         {filtros.map(f => <option key={f.nome} value={f.nome}>{f.nome}</option>)}
         {(q || pf !== 'all') && <option value="+">＋ Salvar o filtro atual…</option>}
-        {filtros.map(f => <option key={'x' + f.nome} value={'x:' + f.nome}>🗑 Apagar “{f.nome}”</option>)}
+        {filtros.map(f => <option key={'x' + f.nome} value={'x:' + f.nome}>Apagar “{f.nome}”</option>)}
       </select>
       {(() => { const gr = etiquetasPorGrupo(data.tasks); return Object.keys(gr).length > 0 && <select className="input" aria-label="Filtrar por etiqueta" value={etq} onChange={e => setEtq(e.target.value)} style={{ width: 150 }}>
         <option value="">Todas as etiquetas</option>{Object.entries(gr).map(([k, l]) => <optgroup key={k} label={k}>{l.map(g => <option key={g} value={g}>{textoEtiqueta(g)}</option>)}</optgroup>)}</select> })()}
-      <button className="btn icon ghost" title="Registrar ocorrência (atraso, avaria…) com tarefa de ação" aria-label="Registrar ocorrência" onClick={() => window.dispatchEvent(new Event('kairotec:ocorrencia'))}>⚠️</button>
-      <button className="btn icon ghost" title="Pessoas e follow-up (quem está com o quê, o que você espera de quem)" aria-label="Pessoas" onClick={() => window.dispatchEvent(new Event('kairotec:pessoas'))}>👥</button>
-      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">📥 Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">⭐ As 3 da semana</option>}
-        <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>🌱 {a}</option>)}</optgroup>
+      <button className="btn icon ghost" title="Registrar ocorrência (atraso, avaria…) com tarefa de ação" aria-label="Registrar ocorrência" onClick={() => window.dispatchEvent(new Event('kairotec:ocorrencia'))}><Ic n="triangle-alert" /></button>
+      <button className="btn icon ghost" title="Pessoas e follow-up (quem está com o quê, o que você espera de quem)" aria-label="Pessoas" onClick={() => window.dispatchEvent(new Event('kairotec:pessoas'))}><Ic n="users" /></button>
+      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
+        <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
         <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>
-      <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥</button>
-      {!mobile && <button className="btn icon" title="Imprimir esta lista numa folha" aria-label="Imprimir lista de tarefas" onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}>🖨️</button>}
-      {view === 'quadro' && !mobile && <button className={`btn sm ${data.settings.raias ? 'on' : 'ghost'}`} title="Dividir o quadro em raias por projeto" aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}>☰ Raias</button>}
+      <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /></button>
+      {!mobile && <button className="btn icon" title="Imprimir esta lista numa folha" aria-label="Imprimir lista de tarefas" onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}><Ic n="printer" /></button>}
+      {view === 'quadro' && !mobile && <button className={`btn sm ${data.settings.raias ? 'on' : 'ghost'}`} title="Dividir o quadro em raias por projeto" aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}><Ic n="list" /> Raias</button>}
       <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Tabela' }, { v: 'matriz', l: 'Matriz' }, { v: 'linha', l: 'Linha' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 
@@ -158,21 +160,21 @@ export default function Board() {
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? items.map(i => i.id) : undefined); return } editTask(x) }} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />
             <div className="body">
-            <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo">📌 </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje">⭐ </span>}{x.title}</div>
+            <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo"><Ic n="pin" /> </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje"><Ic n="star" /> </span>}{x.title}</div>
             <div className="meta">
               {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} />{proj(x.projectId)!.name}</span>}
               <Due due={x.due} done={s === 'done'} hora={x.prazoHora} />
-              {x.resp && <span className="chip" title="Responsável">👤 {x.resp}</span>}
-              {x.area && <span className="chip" title="Área">🏷 {x.area}</span>}
+              {x.resp && <span className="chip" title="Responsável"><Ic n="user" /> {x.resp}</span>}
+              {x.area && <span className="chip" title="Área"><Ic n="tag" /> {x.area}</span>}
               {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>{textoEtiqueta(g)}</span>)}
               {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
               {x.repeat && <span title="Repete">↻</span>}
               {(() => { const f = filhosMap.get(x.id) ?? []; return f.length ? <span className="chip" title="Subtarefas">↳ {f.filter(y => y.status === 'done').length}/{f.length}</span> : null })()}
               {x.paiId && <span className="chip" title={`Subtarefa de ${data.tasks.find(y => y.id === x.paiId)?.title ?? ''}`}>↳</span>}
-              {x.checklist?.length ? <span className="chip">☑ {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
+              {x.checklist?.length ? <span className="chip"><Ic n="square-check" /> {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
               <span title={`Prioridade ${x.priority}`} style={{ color: PR[x.priority], fontWeight: 800 }}>{'▮'.repeat(x.priority === 'alta' ? 3 : x.priority === 'media' ? 2 : 1)}</span>
               {x.estimate ? <span className="mono" style={{ marginLeft: 'auto' }}>{x.estimate}h</span> : null}
-              {s !== 'done' && <button className="play" title="Iniciar foco (pomodoro 25 min)" onClick={e => { e.stopPropagation(); startTimer(x.id); toast('Foco iniciado 🍅') }}>▶</button>}
+              {s !== 'done' && <button className="play" title="Iniciar foco (pomodoro 25 min)" onClick={e => { e.stopPropagation(); startTimer(x.id); toast('Foco iniciado 🍅') }}><Ic n="play" /></button>}
             </div>
             {x.checklist?.length ? <div className="ck-barra" role="progressbar" aria-label="Checklist" aria-valuemin={0} aria-valuemax={x.checklist.length} aria-valuenow={x.checklist.filter(c => c.done).length}><i style={{ width: `${Math.round(x.checklist.filter(c => c.done).length / x.checklist.length * 100)}%` }} /></div> : null}
           </div></div></motion.div>)}</AnimatePresence></div>
@@ -203,8 +205,8 @@ function Matriz({ tasks }: { tasks: Task[] }) {
     ['depois', '🧺 Depois (ou nunca)', 'nem urgente nem importante', x => !urg(x) && !imp(x)],
   ]
   return <div className="matriz">{Q.map(([k, nome, sub, f]) => { const xs = abertas.filter(f).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
-    return <div key={k} className={`mq mq-${k}`}><div className="mq-h"><b>{nome}</b><small className="muted">{sub} · {xs.length}</small></div>
-      <div className="scroll">{xs.length === 0 && <small className="muted">Nada aqui ✨</small>}{xs.map(x => <div key={x.id} className="mq-i" {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}>
+    return <div key={k} className={`mq mq-${k}`}><div className="mq-h"><b>{comIcones(nome)}</b><small className="muted">{sub} · {xs.length}</small></div>
+      <div className="scroll">{xs.length === 0 && <small className="muted">Nada aqui</small>}{xs.map(x => <div key={x.id} className="mq-i" {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}>
         <DoneToggle done={false} color={data.projects.find(p => p.id === x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: 'done' }); toast('Concluída ✓') }} />
         <span className="mq-t">{x.title}</span>{x.due && <Due due={x.due} done={false} />}</div>)}</div></div> })}</div>
 }

@@ -3062,13 +3062,13 @@ html.rapida-html, html.rapida-html body { background: transparent !important; ov
 /* PC: abas dentro do app */
 .abas { display: flex; align-items: flex-end; gap: 2px; height: 34px; padding: 4px 10px 0; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; scrollbar-width: none; }
 html.com-abas .main > div { height: calc(100% - 34px) !important; }
-.aba { display: flex; align-items: center; gap: 6px; max-width: 200px; height: 30px; padding: 0 6px 0 12px; border-radius: 9px 9px 0 0; color: var(--muted); font-size: 12.5px; cursor: pointer; border: 1px solid transparent; border-bottom: 0; }
-.aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aba.on { background: var(--bg); color: var(--text); border-color: var(--line); font-weight: 600; }
-.aba button { border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6px; width: 20px; height: 20px; font-size: 14px; opacity: .6; }
-.aba button:hover { opacity: 1; background: var(--card); }
-.aba-nova { border: 0; background: none; color: var(--muted); cursor: pointer; height: 28px; width: 28px; border-radius: 8px; }
-.aba-nova:hover { background: var(--card); color: var(--text); }
+.abas .aba { display: flex; align-items: center; gap: 6px; max-width: 200px; height: 30px; padding: 0 6px 0 12px; border-radius: 9px 9px 0 0; color: var(--muted); font-size: 12.5px; cursor: pointer; border: 1px solid transparent; border-bottom: 0; }
+.abas .aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abas .aba.on { background: var(--bg); color: var(--text); border-color: var(--line); font-weight: 600; }
+.abas .aba button { border: 0; background: none; color: inherit; cursor: pointer; border-radius: 6px; width: 20px; height: 20px; font-size: 14px; opacity: .6; }
+.abas .aba button:hover { opacity: 1; background: var(--card); }
+.abas .aba-nova { border: 0; background: none; color: var(--muted); cursor: pointer; height: 28px; width: 28px; border-radius: 8px; }
+.abas .aba-nova:hover { background: var(--card); color: var(--text); }
 .tl-hab .tl-d { border-style: dashed; } .tl-hab .tl-c { cursor: pointer; }
 .prj-fases { display: grid; gap: 6px; margin-bottom: 6px; }
 .prj-fase { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr auto auto; align-items: center; gap: 10px; font-size: 13px; }
@@ -3253,3 +3253,9 @@ html.dislexia .mono { font-family: 'JetBrains Mono', monospace !important; }
 .ai-antigas { align-self: center; }
 /* título da página: quebra a linha em vez de cortar */
 textarea.ntitle { display: block; resize: none; field-sizing: content; overflow: hidden; line-height: 1.15; padding: 0; }
+
+/* ícones de linha no meio do texto (components/Ic.tsx) */
+.ic-l { display: inline-block; vertical-align: -.2em; flex: none; }
+.modal-h > span:first-child { min-width: 0; }
+.modal-h .ic-l, .aj-tit .ic-l, .card-h .ic-l, .sec-i .ic-l, .cx-ic .ic-l, .list-row .ic-l, .nov-e .ic-l, .leque-b .ic-l { color: var(--accent); }
+.btn .ic-l, .toast .ic-l, .on .ic-l, .mt-del .ic-l, .danger .ic-l { color: inherit; }

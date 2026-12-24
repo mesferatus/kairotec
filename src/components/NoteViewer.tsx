@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { lerNota, type PaginaPublica } from '../lib/sharenota'
 import { KaiFace } from './Kai'
 import { Markdown } from './Markdown'
+import { rotuloPagina } from '../lib/comIcones'
 
 /** Página de quem recebeu o link de uma página do caderno: só leitura, atualiza sozinha. */
 export function NoteViewer({ id }: { id: string }) {
@@ -15,10 +16,10 @@ export function NoteViewer({ id }: { id: string }) {
   return <div className="lv">
     <div className="lv-card lv-pagina">
       <div className="row" style={{ gap: 10 }}><KaiFace size={44} mood={p ? 'happy' : 'think'} /><div>
-        <h1>{p ? `${p.icone ?? '📄'} ${p.titulo}` : p === null ? 'Página não encontrada' : 'Carregando…'}</h1>
+        <h1>{rotuloPagina(p ? `${p.icone ?? '📄'} ${p.titulo}` : p === null ? 'Página não encontrada' : 'Carregando…')}</h1>
         <small className="muted">{p ? `${p.por ? `de ${p.por} · ` : ''}atualizada ${new Date(p.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · só leitura` : p === null ? 'O link pode ter sido desativado.' : ''}</small></div></div>
       {p && <Markdown text={p.texto} className="lv-md" />}
-      <small className="muted">Feito com o <a href={location.pathname}>Kairotec</a> 🌙</small>
+      <small className="muted">Feito com o <a href={location.pathname}>Kairotec</a></small>
     </div>
   </div>
 }

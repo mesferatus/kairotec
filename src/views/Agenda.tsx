@@ -11,6 +11,8 @@ import { horariosLivres, planoFoco } from '../lib/livre'
 import { abrirMenu } from '../lib/menuContexto'
 import { useEditors } from '../components/editors'
 import { WD, MONTHS, addDays, iso, startOfWeek, toMin, pad, today, plusHour, fmt, parse } from '../lib/date'
+import { Ic } from '../components/Ic'
+import { comIcones } from '../lib/comIcones'
 
 /** Distribui eventos sobrepostos lado a lado (como no Outlook). */
 function lanes(evs: CalEvent[]) {
@@ -121,7 +123,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     onClick: () => { if (Date.now() - moved.current > 400) open() },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   })
-  const alternar3 = <button className={`chip ${tres ? 'on' : ''}`} onClick={() => trocaTres(!tres)} aria-pressed={tres} title="Hoje e os próximos 2 dias, com horários">{tres ? '☰ Lista da semana' : '▥ 3 dias'}</button>
+  const alternar3 = <button className={`chip ${tres ? 'on' : ''}`} onClick={() => trocaTres(!tres)} aria-pressed={tres} title="Hoje e os próximos 2 dias, com horários">{comIcones(tres ? '☰ Lista da semana' : '▥ 3 dias')}</button>
   if (mobile && !tres) return <Page>
     {drag && <div className="wd-ghost" style={{ left: drag.x, top: drag.y }}>{drag.title}</div>}
     <div className="head"><div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1></div>
@@ -142,10 +144,10 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
       <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar · arraste para mover</p></div><div className="sp" />
       {switcher}{mobile && alternar3}
       {!mobile && <select className="input" aria-label="Segundo fuso horário" style={{ width: 'auto' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
-      {!mobile && <div className="ev-busca"><input className="input" placeholder="🔍 Buscar evento" aria-label="Buscar evento por nome" value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBusca('') }} style={{ width: 130 }} />
+      {!mobile && <div className="ev-busca"><input className="input" placeholder="Buscar evento" aria-label="Buscar evento por nome" value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBusca('') }} style={{ width: 130 }} />
         {busca.trim().length >= 2 && <div className="pmenu ev-busca-l" role="listbox">{achados.length ? achados.map(({ e, ds }) => <button key={e.id + ds} role="option" onClick={() => { setAnchor(parse(ds)); setBusca(''); editEvent(e) }}><b>{e.title}</b><span className="muted">{WD[parse(ds).getDay()]} {fmt(ds)} · {e.start}</span></button>) : <span className="muted" style={{ padding: 8 }}>Nenhum evento com esse nome</span>}</div>}</div>}
-      {!mobile && <Btn onClick={() => setLivres(true)}>🔎 Horário livre</Btn>}
-      {!mobile && <Btn variant="icon" onClick={trocaMini} aria-pressed={miniMes} aria-label="Mini mês" title={miniMes ? 'Esconder o mini mês' : 'Mostrar o mini mês ao lado'}>🗓️</Btn>}
+      {!mobile && <Btn onClick={() => setLivres(true)}><Ic n="search" /> Horário livre</Btn>}
+      {!mobile && <Btn variant="icon" onClick={trocaMini} aria-pressed={miniMes} aria-label="Mini mês" title={miniMes ? 'Esconder o mini mês' : 'Mostrar o mini mês ao lado'}><Ic n="calendar-days" /></Btn>}
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -passo))} aria-label={modo3 ? 'Dias anteriores' : 'Semana anterior'}><Icon n="left" /></Btn>
       <Btn onClick={() => setAnchor(new Date())}>Hoje</Btn>
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, passo))} aria-label={modo3 ? 'Próximos dias' : 'Próxima semana'}><Icon n="right" /></Btn>
@@ -181,7 +183,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
                   { label: '🗑 Apagar', perigo: true, run: () => removeEvent(e.id) },
                 ])}>
                 <div draggable onDragStart={x => { x.dataTransfer.setData('text', e.id); x.dataTransfer.setData('off', String(x.clientY - (x.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top)) }} style={{ height: '100%' }}>
-                  <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}>🎥 Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
+                  <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}><Ic n="video" /> Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
                 </div>
                 <div className="ev-resize" title="Arraste para mudar a duração" onClick={x => x.stopPropagation()} onPointerDown={x => {
                   x.stopPropagation(); x.preventDefault()
@@ -214,7 +216,7 @@ function Livres({ fechar }: { fechar: () => void }) {
     {!vagas.length && <p className="muted">Nenhum horário livre entre 8h e 18h nos próximos 7 dias.</p>}
     {Object.entries(porDia).map(([d, vs]) => <div key={d}><b style={{ fontSize: 13 }}>{WD[parse(d).getDay()]} {fmt(d)}</b>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>{vs.map(v => <button key={v.start} className="chip" onClick={() => { fechar(); editEvent({ date: v.date, start: v.start, end: v.end }) }}>{v.start}–{v.end}</button>)}</div></div>)}
-    <div className="livres-foco"><b>🎯 Reservar tempo de foco</b>
+    <div className="livres-foco"><b><Ic n="target" /> Reservar tempo de foco</b>
       {plano.length ? <><p className="muted" style={{ fontSize: 13, margin: '4px 0 6px' }}>Encaixo um bloco antes do prazo de cada tarefa (pelo tempo estimado):</p>
         {plano.map(p => <div key={p.task.id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ flex: 1 }}>{p.task.title}</span><span className="mono muted">{WD[parse(p.vaga.date).getDay()]} {fmt(p.vaga.date)} {p.vaga.start}–{p.vaga.end}</span></div>)}
         <Btn variant="primary" style={{ marginTop: 8 }} onClick={() => { plano.forEach(p => upsertEvent({ title: `🎯 Foco: ${p.task.title}`, date: p.vaga.date, start: p.vaga.start, end: p.vaga.end, projectId: p.task.projectId })); toast(`🎯 ${plano.length} blocos de foco na agenda`); fechar() }}>Reservar {plano.length} blocos</Btn></>

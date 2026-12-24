@@ -9,6 +9,8 @@ import { STATUS_LABEL, PRIORITY_LABEL, type Status, type Task } from '../lib/typ
 import { addDays, daysBetween, fmt, iso, startOfWeek, today, WD } from '../lib/date'
 import { hoursOf } from '../lib/recur'
 import { Empty } from '../components/ui'
+import { Ic } from '../components/Ic'
+import { comIcones } from '../lib/comIcones'
 
 const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
 const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
@@ -59,16 +61,16 @@ export function Tabela({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
       <span style={{ width: 22 }} />
       <button className="tab-o" style={{ flex: 1 }} onClick={() => setOrd({ id: 'titulo', desc: ord.id === 'titulo' && !ord.desc })}>Tarefa</button>
       {cols.map(c => <button key={c.id} className="tab-o" style={{ width: c.w }} onClick={() => setOrd({ id: c.id, desc: ord.id === c.id && !ord.desc })}>{c.nome}{ord.id === c.id ? (ord.desc ? ' ↓' : ' ↑') : ''}</button>)}
-      <span className="tab-cols"><button className="btn ghost sm icon" aria-label="Escolher colunas" title="Escolher colunas" onClick={() => setMenu(m => !m)}>⚙</button>
+      <span className="tab-cols"><button className="btn ghost sm icon" aria-label="Escolher colunas" title="Escolher colunas" onClick={() => setMenu(m => !m)}><Ic n="settings" /></button>
         {menu && <div className="pmenu tab-menu" onMouseLeave={() => setMenu(false)}>{todas.map(c => <label key={c.id} className="row" style={{ gap: 8, padding: '4px 8px' }}><input type="checkbox" checked={escolhidas.includes(c.id)} onChange={() => trocar(c.id)} />{c.nome}</label>)}</div>}</span>
     </div>
     {!lista.length && <Empty icon="board" text="Nenhuma tarefa com esse filtro" />}
     <div className="row" style={{ gap: 6, padding: '6px 4px' }}>
       <span className="muted" style={{ fontSize: 12 }}>Ordenar:</span>
       {[['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['projeto', 'Projeto'], ['criada', 'Criação']].map(([id, n]) => <button key={id} className={`chip ${ord.id === id ? 'on' : ''}`} onClick={() => setOrd({ id, desc: ord.id === id && !ord.desc })}>{n}{ord.id === id ? (ord.desc ? ' ↓' : ' ↑') : ''}</button>)}
-      <button className={`chip ${porDia ? 'on' : ''}`} aria-pressed={porDia} style={{ marginLeft: 'auto' }} onClick={() => setPorDia(!porDia)}>📅 Agrupar por dia</button>
+      <button className={`chip ${porDia ? 'on' : ''}`} aria-pressed={porDia} style={{ marginLeft: 'auto' }} onClick={() => setPorDia(!porDia)}><Ic n="calendar" /> Agrupar por dia</button>
     </div>
-    {grupos.map(g => <div key={g.nome || 'todas'}>{g.nome && <div className="lista-grupo">{g.nome} <span className="muted">{g.ts.length}</span></div>}
+    {grupos.map(g => <div key={g.nome || 'todas'}>{g.nome && <div className="lista-grupo">{comIcones(g.nome)} <span className="muted">{g.ts.length}</span></div>}
     {g.ts.map(x => <motion.div layout key={x.id} className={`list-row ${sel.tem(x.id) ? 'sel' : ''}`} style={{ cursor: 'pointer' }} {...clicavel(e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? ids : undefined); return } editTask(x) })} {...menuTarefa(x.id)}>
       <input type="checkbox" checked={x.status === 'done'} aria-label={`Concluir ${x.title}`} onClick={e => e.stopPropagation()} onChange={e => upsertTask({ id: x.id, status: e.target.checked ? 'done' : 'todo' })} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} />
       <span style={{ flex: 1, minWidth: 0, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.paiId && <span className="muted">↳ </span>}{x.title}</span>
@@ -137,13 +139,13 @@ export function MultiBarra({ sel }: { sel: Sel }) {
   const todas = (p: Partial<Task>, msg: string) => { sel.ids.forEach(id => upsertTask({ id, ...p })); toast(`${msg} · ${sel.ids.length} tarefas`); sel.limpar() }
   return <motion.div className="multi-barra" role="toolbar" aria-label="Ações para as tarefas selecionadas" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
     <b>{sel.ids.length} selecionadas</b>
-    <button className="btn sm" onClick={() => todas({ status: 'done' }, 'Concluídas ✓')}>✓ Concluir</button>
+    <button className="btn sm" onClick={() => todas({ status: 'done' }, 'Concluídas ✓')}><Ic n="check" /> Concluir</button>
     <select className="input sm" aria-label="Mover para a coluna" value="" onChange={e => e.target.value && todas({ status: e.target.value as Status }, `→ ${STATUS_LABEL[e.target.value as Status]}`)}><option value="">Mover…</option>{COLS.map(c => <option key={c} value={c}>{STATUS_LABEL[c]}</option>)}</select>
     <button className="btn sm" onClick={() => todas({ due: today() }, 'Para hoje')}>Hoje</button>
     <button className="btn sm" onClick={() => todas({ due: iso(addDays(new Date(), 1)) }, 'Para amanhã')}>Amanhã</button>
     <select className="input sm" aria-label="Mudar o projeto" value="" onChange={e => { const v = e.target.value; if (v) todas({ projectId: v === '-' ? undefined : v }, 'Projeto trocado') }}><option value="">Projeto…</option><option value="-">Sem projeto</option>{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
     <select className="input sm" aria-label="Mudar a prioridade" value="" onChange={e => e.target.value && todas({ priority: e.target.value as Task['priority'] }, 'Prioridade trocada')}><option value="">Prioridade…</option>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-    <button className="btn sm" style={{ color: 'var(--bad)' }} onClick={() => { sel.ids.forEach(id => removeTask(id)); toast(`${sel.ids.length} tarefas na lixeira · Ctrl+Z desfaz`); sel.limpar() }}>🗑 Apagar</button>
+    <button className="btn sm" style={{ color: 'var(--bad)' }} onClick={() => { sel.ids.forEach(id => removeTask(id)); toast(`${sel.ids.length} tarefas na lixeira · Ctrl+Z desfaz`); sel.limpar() }}><Ic n="trash-2" /> Apagar</button>
     <button className="btn ghost sm icon" aria-label="Limpar seleção" onClick={sel.limpar}>✕</button>
   </motion.div>
 }

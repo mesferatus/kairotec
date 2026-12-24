@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal } from './ui'
 import { AJUDA, buscarAjuda } from '../lib/ajuda'
+import { todosIcones } from '../lib/comIcones'
 
 /** Central de ajuda (evento 'kairotec:ajuda', ou pelo Ctrl+K e Ajustes). */
 export function Ajuda() {
@@ -13,7 +14,7 @@ export function Ajuda() {
     <div className="ajuda-l">{grupos.map(g => <section key={g}><div className="side-sec">{g}</div>
       {lista.filter(a => a.g === g).map(a => <div key={a.t} className={`ajuda-i ${ab === a.t ? 'on' : ''}`}>
         <button onClick={() => setAb(ab === a.t ? null : a.t)} aria-expanded={ab === a.t}>{a.t}</button>
-        {(ab === a.t || (q && lista.length <= 3)) && <p>{a.r}</p>}
+        {(ab === a.t || (q && lista.length <= 3)) && <p>{todosIcones(a.r)}</p>}
       </div>)}</section>)}
       {!lista.length && <p className="muted">Não achei. Tente outra palavra ou pergunte à Kai.</p>}</div>
     <small className="muted">{AJUDA.length} respostas · pergunte também à Kai</small>

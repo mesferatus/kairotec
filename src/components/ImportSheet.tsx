@@ -8,6 +8,8 @@ import { fmt } from '../lib/date'
 import { play } from '../lib/sound'
 import { ehTrello, trelloParaLinhas } from '../lib/trello'
 import { ehTickTick, ehTodoist, tickTickParaLinhas, todoistParaLinhas } from '../lib/todoist'
+import { Ic } from './Ic'
+import { comIcones } from '../lib/comIcones'
 
 /** Importar planilha (Excel, CSV ou colado do Power BI) → tarefas. Abre com o evento 'kairotec:import'. */
 export function ImportSheet() {
@@ -34,7 +36,7 @@ export function ImportSheet() {
 
   return <AnimatePresence>{open && <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
     <motion.div className="modal imp" onMouseDown={e => e.stopPropagation()} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={spring}>
-      <div className="modal-h"><b style={{ fontSize: 17 }}>📥 Importar planilha</b><button className="btn ghost icon" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
+      <div className="modal-h"><b style={{ fontSize: 17 }}><Ic n="inbox" /> Importar planilha</b><button className="btn ghost icon" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
       <div className="modal-b">
         {!rows.length ? <>
           <div className="imp-hello"><KaiFace size={46} mood="happy" /><span className="muted">Traga suas entregas do Excel ou do Power BI: escolha o arquivo ou cole as linhas (com o cabeçalho). Eu descubro as colunas sozinha.</span></div>
@@ -57,15 +59,15 @@ export function ImportSheet() {
             {preview.newProjects.length > 0 && <> · {preview.newProjects.length} {preview.newProjects.length === 1 ? 'projeto novo' : 'projetos novos'} ({preview.newProjects.join(', ')})</>}
             {preview.dupes > 0 && <> · {preview.dupes} já existiam (puladas)</>}
             {preview.skipped > 0 && <> · {preview.skipped} sem título (puladas)</>}
-            {preview.problemas.length > 0 && <details className="imp-err" open={preview.problemas.length <= 5}><summary>⚠️ {preview.problemas.length} {preview.problemas.length === 1 ? 'aviso' : 'avisos'} — veja quais linhas</summary>
+            {preview.problemas.length > 0 && <details className="imp-err" open={preview.problemas.length <= 5}><summary><Ic n="triangle-alert" /> {preview.problemas.length} {preview.problemas.length === 1 ? 'aviso' : 'avisos'} — veja quais linhas</summary>
               <ul>{preview.problemas.slice(0, 50).map((p, i) => <li key={i}><b>Linha {p.linha}:</b> {p.motivo}</li>)}{preview.problemas.length > 50 && <li>…e mais {preview.problemas.length - 50}</li>}</ul></details>}
-            <ul>{preview.tasks.slice(0, 4).map((t, i) => <li key={i}>{t.title}{t.due ? ` · ${fmt(t.due)}` : ''}{t.priority === 'alta' ? ' 🔥' : ''}</li>)}{preview.tasks.length > 4 && <li className="muted">…e mais {preview.tasks.length - 4}</li>}</ul>
+            <ul>{preview.tasks.slice(0, 4).map((t, i) => <li key={i}>{t.title}{t.due ? ` · ${fmt(t.due)}` : ''}{comIcones(t.priority === 'alta' ? ' 🔥' : '')}</li>)}{preview.tasks.length > 4 && <li className="muted">…e mais {preview.tasks.length - 4}</li>}</ul>
           </div>}
         </>}
       </div>
       {rows.length > 0 && <div className="modal-f">
         <Btn variant="ghost" onClick={() => setRows([])} style={{ marginRight: 'auto' }}>Voltar</Btn>
-        <Btn variant="primary" disabled={!preview?.tasks.length} onClick={() => { replaceAll(applyImport(data, preview!)); play('chime'); toast(`${preview!.tasks.length} tarefas importadas ✨ · Ctrl+Z desfaz`); close() }}><Icon n="check" /> Importar</Btn>
+        <Btn variant="primary" disabled={!preview?.tasks.length} onClick={() => { replaceAll(applyImport(data, preview!)); play('chime'); toast(`${preview!.tasks.length} tarefas importadas · Ctrl+Z desfaz`); close() }}><Icon n="check" /> Importar</Btn>
       </div>}
     </motion.div>
   </motion.div>}</AnimatePresence>

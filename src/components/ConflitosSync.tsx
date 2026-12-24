@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Modal } from './ui'
 import { useStore } from '../lib/store'
 import { usarVersao, type Conflito } from '../lib/cloudsync'
+import { comIcones } from '../lib/comIcones'
 
 const TIPO: Record<Conflito['col'], string> = { tasks: 'Tarefa', events: 'Evento', projects: 'Projeto', notes: 'Página', gastos: 'Gasto', metas: 'Meta' }
 const resumo = (x: unknown) => {
@@ -33,7 +34,7 @@ export function ConflitosSync() {
       <b>{TIPO[c.col]}: {c.nome}</b>
       <div className="conf-v">
         {(['deste', 'doOutro'] as const).map(q => <button key={q} className={`conf-b ${c.ficou === q ? 'on' : ''}`} onClick={() => escolher(c, q)}>
-          <small>{q === 'deste' ? '📱 Deste aparelho' : '☁️ Do outro aparelho'}{c.ficou === q ? ' · ficou esta' : ''}</small>
+          <small>{comIcones(q === 'deste' ? '📱 Deste aparelho' : '☁️ Do outro aparelho')}{c.ficou === q ? ' · ficou esta' : ''}</small>
           <span>{resumo(c[q])}</span></button>)}
       </div></div>)}</div>
   </Modal>
