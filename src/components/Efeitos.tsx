@@ -24,9 +24,10 @@ export function FundoAnimado({ tipo }: { tipo: string }) {
 /** Fundo animado que combina com o tema (opção em Ajustes). */
 // eslint-disable-next-line react-refresh/only-export-components
 export function fundoDoTema(t: string): string | undefined {
-  if (/espaco|galaxia|meianoite|noite|magia|aurora|show|neon/.test(t)) return 'estrelas'
-  if (/praia|oceano|ceu|nuvem/.test(t)) return 'bolhas'
-  if (/jardim|floresta|primavera|matcha|oliva|menta|limao|abobora/.test(t)) return 'folhas'
+  if (/espaco|galaxia|meianoite|noite|magia|aurora|show|neon|formatura|arcade|heroina|misterio|unicornio/.test(t)) return 'estrelas'
+  if (/praia|oceano|ceu|nuvem|sereia|lagoa|pirata/.test(t)) return 'bolhas'
+  if (/jardim|floresta|primavera|matcha|oliva|menta|limao|abobora|fada|jurassico|bambu|colmeia/.test(t)) return 'folhas'
+  if (t === 'chuva') return 'chuva'
   if (/algodao|creme|papel|contraste/.test(t)) return undefined
   return new Date().getMonth() === 11 ? 'neve' : undefined
 }
