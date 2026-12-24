@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const dados = { version: 1, updatedAt: '2026-01-01T00:00:00Z', projects: [{ id: 'p1', name: 'BI Logística', color: '#e6a87c' }], events: [],
   tasks: Array.from({ length: 15 }, (_, i) => ({ id: 't' + i, title: `Tarefa número ${i} com título longo`, status: ['backlog', 'todo', 'doing', 'review', 'done'][i % 5], priority: 'media', tags: [], createdAt: '2026-01-01', due: hoje, projectId: 'p1' })),
-  notes: [{ id: 'n1', title: 'Diário da Kai · Dezembro 2026', icon: '💛', locked: true, folder: 'Geral', tags: [], updatedAt: '2026-01-01T00:00:00Z', body: '_Eu escrevo aqui um pouquinho sobre cada dia seu. Esta página se atualiza sozinha._\n\n### terça-feira, 15\nRiscamos “Validar base de fornecedores” da lista, e foi um dia bem comprido!' }],
+  notes: [{ id: 'n1', title: 'Relatório da Kai', icon: '💛', locked: true, folder: 'Geral', tags: [], updatedAt: '2026-01-01T00:00:00Z', body: '_Eu escrevo aqui um pouquinho sobre cada dia seu. Esta página se atualiza sozinha._\n\n### terça-feira, 15\nRiscamos “Validar base de fornecedores” da lista, e foi um dia bem comprido!' }],
   settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999', noiteDia: hoje, briefDia: hoje, diarioKai: false } }
 const conversa = Array.from({ length: 16 }, (_, i) => i % 2 ? { role: 'assistant', content: 'Hoje você tem:\n- Reunião\n- Relatório' }
   : { role: 'user', content: 'O que significa', anexo: { nome: '2026_Termos_Autorizacao_Fulano_e_Beltrana_ASSINAR_VERSAO_FINAL.pdf', texto: '' } })
@@ -46,7 +46,7 @@ test('arrastar para o lado em Entregas passa as colunas e não troca de aba', as
 
 test('nada vaza nem sobra espaço no fim das telas', async ({ page }) => {
   await abrir(page, 'inicio')
-  for (const v of ['inicio', 'calendario', 'entregas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'ajustes']) {
+  for (const v of ['inicio', 'calendario', 'entregas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'diario', 'ajustes']) {
     await ir(page, v)
     expect(await vazando(page), `tela ${v}`).toEqual([])
     const sobra = await page.evaluate(() => { window.scrollTo({ top: 1e6, behavior: 'instant' }); if (scrollY < 5) return 0
@@ -55,9 +55,9 @@ test('nada vaza nem sobra espaço no fim das telas', async ({ page }) => {
   }
 })
 
-test('página do Diário da Kai cabe na tela', async ({ page }) => {
+test('página trancada do caderno cabe na tela', async ({ page }) => {
   await abrir(page, 'notas')
-  if (!await page.locator('.lock-bar').isVisible()) await page.locator('.titem', { hasText: 'Diário da Kai' }).first().click()
+  if (!await page.locator('.lock-bar').isVisible()) await page.locator('.titem', { hasText: 'Relatório da Kai' }).first().click()
   await expect(page.locator('.bn-editor')).toContainText('Validar base')
   expect(await vazando(page)).toEqual([])
   await expect(page.locator('.bn-editor')).not.toContainText('_Eu')

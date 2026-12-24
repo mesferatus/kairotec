@@ -19,6 +19,7 @@ import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
 import { carimbar } from './carimbo'
+import { comDia } from './diario'
 import { logErro } from './diag'
 
 /** identifica esta janela/aba entre as outras abertas do app */
@@ -96,6 +97,8 @@ type Ctx = {
   sync: SyncState
   setSync: (s: Partial<SyncState>) => void
   replaceAll: (d: Data) => void
+  /** muda um dia do Diário (AAAA-MM-DD) */
+  guardarNoDiario: (dia: string, p: Parameters<typeof comDia>[2]) => void
   undo: () => boolean
   redo: () => boolean
   startFresh: (keepNewProjects?: boolean) => void
@@ -293,6 +296,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const api = useMemo<Acoes>(() => ({
     setSync, toast,
     replaceAll: (d) => { record(); ref.current = d; setData(d) },
+    guardarNoDiario: (dia, p) => mut(d => comDia(d, dia, p)),
     undo: () => jump(past, future),
     redo: () => jump(future, past),
     apagarExemplos: () => {

@@ -183,6 +183,8 @@ export default function Dashboard() {
           </motion.button>
         })}</div>
         <div className="pl-h"><b>{sel === t ? 'Hoje' : `${WD[parse(sel).getDay()]}, ${fmt(sel)}`}</b><span className="muted">{plural(selEvents.length, 'compromisso', 'compromissos')} · {plural(selTasks.length, 'entrega', 'entregas')}</span>
+          <motion.button className="rc-open di-open" whileTap={{ scale: .9 }} whileHover={{ y: -2 }} onClick={() => ir('diario')} title="Diário: todos os seus dias num lugar só" aria-label="Diário">
+            <Ic n="notebook-pen" /><span className="rc-l">Diário</span></motion.button>
           <motion.button className="rc-open" whileTap={{ scale: .9 }} whileHover={{ y: -2 }} onClick={() => setRc(true)} title="Recibo do dia: a impressorinha imprime seu resumo" aria-label="Recibo do dia">
             <span className="mini-pr"><i className="mp-paper" /><i className="mp-body" /><i className="mp-led" /></span><span className="rc-l">Recibo</span></motion.button></div>
         <div className="scroll pl-body">

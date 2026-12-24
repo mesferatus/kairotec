@@ -9,6 +9,7 @@
  *  5. Responde e, quando for mudar algo, propõe ações que você aprova.
  *  Se nenhuma regra servir, ela pergunta o que você quis dizer — e aprende para a próxima vez.
  */
+import { diarioComoNotas } from './diario'
 import { lugarNoTexto, LONGE } from './lugar'
 import { buscarAjuda } from './ajuda'
 import type { Data, Task } from './types'
@@ -261,7 +262,7 @@ export const INTENTS: Intent[] = [
   { id: 'buscar', label: 'Procurar nas notas', exemplo: 'procura notas sobre estoque', regras: [/\b(procura|procure|busca|busque|acha|ache|encontra|onde (esta|fica|anotei))\b/],
     run: ({ d, text }) => {
       const q = words(text).filter(w => !/^(procura|procure|busca|busque|acha|ache|encontra|notas?|sobre|onde|esta|anotei)$/.test(w))
-      const hits = d.notes.filter(n => !n.trashed && !n.privada && q.some(w => norm(n.title + ' ' + n.body).includes(w))).slice(0, 6)
+      const hits = [...d.notes, ...diarioComoNotas(d)].filter(n => !n.trashed && !n.privada && q.some(w => norm(n.title + ' ' + n.body).includes(w))).slice(0, 6)
       return { acoes: [], texto: hits.length ? `Achei nas notas:\n${list(hits.map(n => `${n.icon ?? '📄'} ${n.title}`), '')}` : `Não achei nada sobre “${q.join(' ')}” nas notas.` }
     } },
   { id: 'lembrete', label: 'Criar um lembrete', exemplo: 'me lembra de ligar pro fornecedor às 15h', peso: 3, regras: [/\b(me lembr\w*|lembre-me|me avis\w*|lembrete|me notific\w*)\b/],

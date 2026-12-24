@@ -4,20 +4,10 @@ import { useStore } from '../lib/store'
 import { KaiFace } from './Kai'
 import { iso, addDays } from '../lib/date'
 import { speak } from '../lib/speech'
-import type { Data } from '../lib/types'
+import { comDia } from '../lib/diario'
 import { Ic } from './Ic'
 
 const FACES = ['😣', '😕', '😐', '🙂', '🤩'] as const
-
-/** Página "Diário" do dia: humor, o que foi feito e o plano de amanhã. */
-function diaryBody(d: Data, day: string, mood?: number, texto?: string, plano: string[] = []) {
-  const feitas = d.tasks.filter(t => t.doneAt?.startsWith(day))
-  const evs = d.events.filter(e => e.date === day)
-  return [`**Humor:** ${mood ? FACES[mood - 1] : '—'}${texto ? `  \n> ${texto}` : ''}`, '',
-    '## ✅ Feito hoje', ...(feitas.length ? feitas.map(t => `- ${t.title}`) : ['- (nada marcado como feito)']), '',
-    ...(evs.length ? ['## 📅 Compromissos', ...evs.map(e => `- ${e.start} ${e.title}`), ''] : []),
-    '## 🌅 Plano para amanhã', ...(plano.length ? plano.map(t => `- [ ] ${t}`) : ['- [ ] '])].join('\n')
-}
 
 /** Rotina da noite: a Kai pergunta como foi o dia, guarda o humor e planeja o amanhã. Aparece uma vez por noite (depois das 18h). */
 export function Evening() {
@@ -38,11 +28,8 @@ export function Evening() {
   const salvar = () => {
     const plano = cands.filter(t => pick[t.id])
     const diario = [...(data.diario ?? []).filter(e => e.date !== hoje), ...(mood ? [{ date: hoje, mood: mood as 1 | 2 | 3 | 4 | 5, text: txt || undefined }] : [])]
-    const title = `Diário — ${hoje.slice(8)}/${hoje.slice(5, 7)}/${hoje.slice(0, 4)}`
-    const old = data.notes.find(n => n.id === 'diario-' + hoje)
-    const nota = { id: 'diario-' + hoje, title, icon: '📔', folder: 'Diário', tags: ['diario'], body: diaryBody(data, hoje, mood, txt, plano.map(t => t.title)), updatedAt: new Date().toISOString(), parentId: old?.parentId }
     const tasks = data.tasks.map(t => pick[t.id] && (!t.start || t.start > amanha) ? { ...t, start: amanha } : t)
-    replaceAll({ ...data, tasks, diario, notes: [...data.notes.filter(n => n.id !== nota.id), nota], settings: { ...data.settings, noiteDia: hoje } })
+    replaceAll({ ...comDia(data, hoje, { plano: plano.map(t => t.title) }), tasks, diario, settings: { ...data.settings, noiteDia: hoje } })
     setOpen(false); toast(`🌙 Boa noite! Diário salvo e ${plano.length} ${plano.length === 1 ? 'tarefa planejada' : 'tarefas planejadas'} para amanhã`)
   }
   return <AnimatePresence>{open && <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={e => e.target === e.currentTarget && fechar()}>

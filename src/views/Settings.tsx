@@ -233,7 +233,7 @@ export default function Settings() {
         </div>
           <details className="aj-mais"><summary><Ic n="heart" /> A Kai no seu dia</summary>
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> <Ic n="umbrella" /> Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> <Ic n="heart" /> Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> <Ic n="heart" /> Diário da Kai (ela escreve um pouquinho sobre cada dia seu na tela do Diário)</label>
           </details>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Aparência" sub={`tema ${semEmoji(cur.name).trim()}`}>
@@ -595,7 +595,7 @@ function OndeEsta() {
 /** Restaurar só uma parte de um backup: escolhe o que volta (notas, tarefas, agenda…) e o resto fica como está. */
 function RestaurarParte({ backup, fechar }: { backup?: Data; fechar: () => void }) {
   const { data, replaceAll, toast } = useStore()
-  const PARTES = [['notes', '📝 Notas e páginas'], ['tasks', '✅ Tarefas'], ['events', '📅 Agenda'], ['projects', '📁 Projetos'], ['habitos', '🌱 Hábitos'], ['listas', '📋 Listas'], ['metas', '🎯 Metas']] as const
+  const PARTES = [['notes', '📝 Notas e páginas'], ['diarioDias', '📔 Diário'], ['tasks', '✅ Tarefas'], ['events', '📅 Agenda'], ['projects', '📁 Projetos'], ['habitos', '🌱 Hábitos'], ['listas', '📋 Listas'], ['metas', '🎯 Metas']] as const
   const [sel, setSel] = useState<string[]>(['notes'])
   const [modo, setModo] = useState<'juntar' | 'trocar'>('juntar')
   if (!backup) return null

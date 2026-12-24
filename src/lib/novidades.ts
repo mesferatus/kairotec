@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24j', data: '24/12/2026', itens: [
+    '📔 O Diário ganhou uma tela só dele: toque em “Diário” no Início, ao lado do Recibo. Tem o calendário do mês, o que a Kai escreveu, seu humor e suas anotações.',
+    '🗂️ Acabaram as várias páginas de diário no caderno. O texto das antigas já está na tela nova, e as páginas foram para a lixeira de Notas.',
+  ] },
   { id: '2026-12-24i', data: '24/12/2026', itens: [
     '🧹 App mais simples, sem perder nada: Rotinas agora é uma aba da Kai, e Widgets fica em Ajustes.',
     '🏡 Início mais curto: projetos e risco num cartão só, páginas e última tarefa em “Continuar de onde parei”. Os gráficos voltam em “Organizar cartões”.',

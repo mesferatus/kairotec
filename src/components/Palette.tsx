@@ -8,7 +8,8 @@ import { useStore } from '../lib/store'
 import { useEditors } from './editors'
 import { spring } from './ui'
 import { monthlyReport, monthKey } from '../lib/monthly'
-import { requestNote } from '../lib/nav'
+import { pedirDia, requestNote } from '../lib/nav'
+import { diarioComoNotas } from '../lib/diario'
 import { THEMES } from '../lib/temas'
 import { fold, lerFiltros, soTarefas, tarefaPassa, temFiltro, type Filtros } from '../lib/busca'
 import { Ic } from './Ic'
@@ -52,6 +53,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       ...data.tasks.map(t => ({ l: t.title, h: ['tarefa', proj(t.projectId), t.due?.slice(5).split('-').reverse().join('/')].filter(Boolean).join(' · '), tipo: 'tarefa' as const, task: t, tags: t.tags, proj: proj(t.projectId), body: t.anexos?.some(a => a.texto) ? fold(t.anexos.map(a => a.texto ?? '').join(' ')) : undefined, run: () => editTask(t) })),
       ...data.events.map(e => ({ l: e.title, h: `evento ${e.date.slice(5).split('-').reverse().join('/')}`, tipo: 'evento' as const, proj: proj(e.projectId), run: () => editEvent(e) })),
       ...data.notes.filter(n => !n.trashed && !n.privada).map(n => ({ l: `${n.icon ?? '📄'} ${n.title}`, h: 'página', tipo: 'pagina' as const, tags: n.tags, body: fold(n.body.slice(0, 4000)), run: () => { requestNote(n.id); go('notas') } })),
+      ...diarioComoNotas(data).map(n => ({ l: `📔 ${n.title}`, h: 'diário', tipo: 'pagina' as const, tags: [], body: fold(n.body.slice(0, 4000)), run: () => { pedirDia(n.id.slice(4)); go('diario') } })),
     ]
     return base.map(o => ({ ...o, k: fold(o.l) }))
   }, [data, editTask, editEvent, quick, go, setSettings, upsertNote, nav])

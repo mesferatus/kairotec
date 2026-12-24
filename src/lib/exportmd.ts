@@ -1,5 +1,6 @@
 /** Tudo em um arquivo Markdown legível (para não ficar preso ao app): projetos, tarefas, agenda e o caderno. */
 import type { Data } from './types'
+import { diarioComoNotas } from './diario'
 import { STATUS_LABEL } from './types'
 
 export function tudoEmMarkdown(d: Data, agora = new Date()): string {
@@ -18,5 +19,8 @@ export function tudoEmMarkdown(d: Data, agora = new Date()): string {
   for (const e of [...d.events].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))) linhas.push(`- ${e.date} ${e.start}–${e.end} · ${e.title}${e.location ? ` · ${e.location}` : ''}`)
   linhas.push('', '## Caderno', '')
   for (const n of d.notes.filter(n => !n.trashed && !n.db)) linhas.push(`### ${n.icon ?? '📄'} ${n.title || 'Sem título'}`, '', n.body.replace(/!\[[^\]]*\]\(data:[^)]+\)/g, '[imagem]'), '')
+  const dias = diarioComoNotas(d)
+  if (dias.length) linhas.push('', '## Diário', '')
+  for (const n of dias) linhas.push(`### ${n.title}`, '', n.body, '')
   return linhas.join('\n')
 }

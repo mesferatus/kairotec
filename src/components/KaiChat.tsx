@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { styleReply, personaReply, sentimento } from '../lib/texto'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { chunksOf, keywordSearch } from '../lib/rag'
+import { diarioComoNotas } from '../lib/diario'
 import { aquecerCerebro, askLlm, oQueUsou, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
@@ -150,7 +151,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     // cérebro grande (modelo de linguagem): quando as regras não entendem, a confiança é baixa ou é conversa/pergunta aberta
     // sem cérebro grande: se ela não entendeu, procura a resposta nas suas notas
     if (llmMode() === 'off' && r.naoEntendi) {
-      const hs = keywordSearch(chunksOf(data.notes), pedido, 3).filter(h => h.score > 1.2)
+      const hs = keywordSearch(chunksOf([...data.notes, ...diarioComoNotas(data)]), pedido, 3).filter(h => h.score > 1.2)
       if (hs.length) return answer({ acoes: [], intent: 'notas', texto: `Achei isso nas suas notas 📚\n\n${hs.map(h => `• 📄 ${h.title}: ${h.text.slice(0, 220)}${h.text.length > 220 ? '…' : ''}`).join('\n')}` }, pedido)
     }
     // com o cérebro ligado ela responde como um GPT: qualquer pergunta aberta, conversa ou pedido que as regras não têm certeza vai para o modelo

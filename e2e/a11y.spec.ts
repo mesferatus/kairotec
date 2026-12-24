@@ -23,7 +23,7 @@ const graves = async (page: Page) => {
 test('telas principais sem problemas graves de acessibilidade', async ({ page }) => {
   await abrir(page)
   const achados: string[] = []
-  for (const v of ['inicio', 'calendario', 'entregas', 'notas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'ajustes']) {
+  for (const v of ['inicio', 'calendario', 'entregas', 'notas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'diario', 'ajustes']) {
     await ir(page, v)
     achados.push(...(await graves(page)).map(x => `${v} · ${x}`))
   }
