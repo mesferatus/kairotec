@@ -6,6 +6,9 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24b', data: '24/12/2026', itens: [
+    '🎀 Dá para tirar e colocar cada acessório da Kai (lacinho, cachecol, óculos, coroa…): na tela da Kai, toque no acessório na lista de níveis.',
+  ] },
   { id: '2026-12-24a', data: '24/12/2026', itens: [
     '🎭 20 fantasias novas para a Kai: pirata, sereia, fada, ninja, dinossauro, sapinho, unicórnio, panda e mais. Todas liberadas no guarda-roupa.',
     '🎨 20 temas novos, um para cada fantasia (Ajustes → Tema → Fantasias da Kai).',

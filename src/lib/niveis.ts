@@ -1,26 +1,34 @@
 /** Níveis da Kai: ela evolui com o uso, e cada nível dá um acessório (desenhado em components/KaiNiveis.tsx). */
 export const KAI_LEVELS = [
-  { xp: 0, name: 'Kai bebê', item: 'nada', icone: '🐣' },
-  { xp: 15, name: 'Kai curiosa', item: 'lacinho', icone: '🎀' },
-  { xp: 45, name: 'Kai ajudante', item: 'cachecol', icone: '🧣' },
-  { xp: 100, name: 'Kai sabichona', item: 'óculos', icone: '👓' },
-  { xp: 200, name: 'Kai estrela', item: 'coroa de estrelas', icone: '🌟' },
-  { xp: 400, name: 'Kai lendária', item: 'capa de lua', icone: '🌙' },
-  { xp: 650, name: 'Kai cintilante', item: 'broche de estrela', icone: '⭐' },
-  { xp: 950, name: 'Kai sonhadora', item: 'bochechas de estrelinha', icone: '😊' },
-  { xp: 1300, name: 'Kai alada', item: 'asinhas de luz', icone: '🪽' },
-  { xp: 1700, name: 'Kai campeã', item: 'medalha de ouro', icone: '🏅' },
-  { xp: 2200, name: 'Kai encantada', item: 'varinha mágica', icone: '🪄' },
-  { xp: 2800, name: 'Kai lunar', item: 'diadema de lua', icone: '🌛' },
-  { xp: 3500, name: 'Kai cometa', item: 'cometa de estimação', icone: '☄️' },
-  { xp: 4300, name: 'Kai planetária', item: 'anel de planeta', icone: '🪐' },
-  { xp: 5200, name: 'Kai galáctica', item: 'planetinhas em órbita', icone: '🌌' },
-  { xp: 6200, name: 'Kai infinita', item: 'aura dourada', icone: '♾️' },
+  { id: '', xp: 0, name: 'Kai bebê', item: 'nada', icone: '🐣' },
+  { id: 'lacinho', xp: 15, name: 'Kai curiosa', item: 'lacinho', icone: '🎀' },
+  { id: 'cachecol', xp: 45, name: 'Kai ajudante', item: 'cachecol', icone: '🧣' },
+  { id: 'oculos', xp: 100, name: 'Kai sabichona', item: 'óculos', icone: '👓' },
+  { id: 'coroa', xp: 200, name: 'Kai estrela', item: 'coroa de estrelas', icone: '🌟' },
+  { id: 'capa', xp: 400, name: 'Kai lendária', item: 'capa de lua', icone: '🌙' },
+  { id: 'broche', xp: 650, name: 'Kai cintilante', item: 'broche de estrela', icone: '⭐' },
+  { id: 'bochechas', xp: 950, name: 'Kai sonhadora', item: 'bochechas de estrelinha', icone: '😊' },
+  { id: 'asas', xp: 1300, name: 'Kai alada', item: 'asinhas de luz', icone: '🪽' },
+  { id: 'medalha', xp: 1700, name: 'Kai campeã', item: 'medalha de ouro', icone: '🏅' },
+  { id: 'varinha', xp: 2200, name: 'Kai encantada', item: 'varinha mágica', icone: '🪄' },
+  { id: 'diadema', xp: 2800, name: 'Kai lunar', item: 'diadema de lua', icone: '🌛' },
+  { id: 'cometa', xp: 3500, name: 'Kai cometa', item: 'cometa de estimação', icone: '☄️' },
+  { id: 'anel', xp: 4300, name: 'Kai planetária', item: 'anel de planeta', icone: '🪐' },
+  { id: 'planetas', xp: 5200, name: 'Kai galáctica', item: 'planetinhas em órbita', icone: '🌌' },
+  { id: 'aura', xp: 6200, name: 'Kai infinita', item: 'aura dourada', icone: '♾️' },
 ]
 export const kaiLevel = (xp = 0) => {
   let i = 0; while (i + 1 < KAI_LEVELS.length && xp >= KAI_LEVELS[i + 1].xp) i++
   const next = KAI_LEVELS[i + 1]
   return { n: i + 1, ...KAI_LEVELS[i], next, pct: next ? Math.round(((xp - KAI_LEVELS[i].xp) / (next.xp - KAI_LEVELS[i].xp)) * 100) : 100 }
+}
+
+/** Acessório que dá lugar a outro mais novo no mesmo ponto; volta se o mais novo for desligado. */
+export const TROCADO_POR: Record<string, string> = { lacinho: 'coroa', capa: 'asas', broche: 'medalha' }
+/** Acessórios à mostra: os já ganhos, menos os que você desligou (settings.kaiItensOff) e os trocados por um mais novo. */
+export function itensVisiveis(lv: number, desligados: string[] = []) {
+  const ligados = new Set(KAI_LEVELS.slice(1, lv).map(l => l.id).filter(id => !desligados.includes(id)))
+  return new Set([...ligados].filter(id => !ligados.has(TROCADO_POR[id])))
 }
 
 /*

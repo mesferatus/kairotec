@@ -438,6 +438,9 @@ function Shell() {
   // densidade e tamanho do texto (Ajustes → Tema)
   useEffect(() => { document.documentElement.classList.toggle('densa', data.settings.densidade === 'compacta') }, [data.settings.densidade])
   useEffect(() => { window.kairotecDesktop?.zoom?.((data.settings.zoomPc ?? 100) / 100) }, [data.settings.zoomPc])
+  // acessórios de nível que você desligou (tela da Kai)
+  const itensOff = (data.settings.kaiItensOff ?? []).join(' ')
+  useEffect(() => { document.documentElement.dataset.kaiItensOff = itensOff }, [itensOff])
   // roupinha da estação (Natal, Ano-Novo, Halloween…) quando você não escolheu outra
   useEffect(() => { const o = data.settings.kaiOutfit; document.documentElement.dataset.kaiOutfit = !o ? season() ?? '' : o; document.documentElement.dataset.kaiOutfitAuto = !o ? '1' : ''; document.documentElement.dataset.season = season() ?? '' }, [data.settings.kaiOutfit])
   // relatório mensal automático: primeiro acesso do mês → página do mês anterior
