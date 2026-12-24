@@ -41,7 +41,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
   const [prog, setProg] = useState('')
   const [mood, setMood] = useState<Mood>('happy')
   const [checked, setChecked] = useState<Record<string, boolean>>({})
-  const end = useRef<HTMLDivElement>(null)
+  const caixa = useRef<HTMLDivElement>(null)
   // conversa contínua por voz: ouve → responde falando → volta a ouvir, sem tocar em nada
   const [conv, setConv] = useState(false), [ouvindo, setOuvindo] = useState('')
   const entrada = useRef<HTMLInputElement>(null)
@@ -80,7 +80,12 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
   const voz = data.settings.kaiVoz ?? 'off'
   useEffect(() => () => stopSpeaking(), [])
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [msgs, typing])
+  // rola só a caixa das mensagens (rolar a página inteira fazia a tela pular); ao abrir, já começa no fim
+  const abriu = useRef(false)
+  useEffect(() => { const el = caixa.current; if (!el) return; el.scrollTo({ top: el.scrollHeight, behavior: abriu.current ? 'smooth' : 'instant' }); abriu.current = true }, [msgs, typing])
+  // conversa comprida: desenha só o fim dela (o resto aparece no botão)
+  const [quantas, setQuantas] = useState(30)
+  const pulo = Math.max(0, msgs.length - quantas)
 
   // XP: cada ajuda deixa a Kai mais esperta (e com acessórios novos)
   const gain = (n: number, extra: Partial<typeof data.settings> = {}) => {
@@ -298,14 +303,15 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       {onExpandir && <button className="btn ghost icon sm" onClick={onExpandir} aria-label="Abrir a tela da Kai" title="Abrir a tela da Kai">⤢</button>}
       {onConfig && <button className="btn ghost icon sm" onClick={onConfig} aria-label="Configurar a Kai" title="Configurar a Kai">⚙️</button>}
       {onFechar && <button className="btn ghost icon sm" onClick={onFechar} aria-label="Fechar conversa" title="Fechar (Esc)">✕</button>}</div>
-    <div className="ai-msgs scroll">
+    <div className="ai-msgs scroll" ref={caixa}>
       {!msgs.length && <div className="ai-hello">
         <motion.div className="ai-hello-ico" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: .5 }}>💬</motion.div>
         <b>Oi{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}! Eu sou a Kai.</b>
         <span className="muted">Toque num atalho ou escreva do seu jeito.</span>
         <div className="ai-presets">{[...new Set([...frequentes(data.settings.kaiFrases ?? [], compacto ? 2 : 3), ...chipsDaHora()])].slice(0, compacto ? 4 : 8).map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
       </div>}
-      <AnimatePresence initial={false}>{msgs.map((m, mi) => <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
+      {pulo > 0 && <button className="btn ghost sm ai-antigas" onClick={() => setQuantas(q => q + 30)}>Ver mensagens anteriores ({pulo})</button>}
+      <AnimatePresence initial={false}>{msgs.slice(pulo).map((m, k) => { const mi = pulo + k; return <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
         {m.role === 'assistant' && <span className="ai-av"><KaiFace size={28} mood={m.sugestoes ? 'wow' : 'idle'} level={xp} /></span>}
         <div className="ai-col">
           <div className={`ai-bubble ${m.escrevendo ? 'escrevendo' : ''}`}>{m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}{m.anexo && <span className="ai-anexo">📎 {m.anexo.nome}</span>}{m.grafico && <MiniGrafico g={m.grafico} />}</div>
@@ -323,9 +329,8 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
             {m.applied ? <div className="row muted" style={{ fontSize: 12, gap: 8 }}>✓ Feito{antes.current[mi] && <button className="btn ghost sm" onClick={() => desfazer(mi)}>↩ Desfazer</button>}</div> : <Btn variant="sm primary" onClick={() => apply(mi)}><Icon n="check" s={14} /> {m.acoes.length === 1 ? 'Sim, pode fazer' : 'Fazer as selecionadas'}</Btn>}
           </div>}
         </div>
-      </motion.div>)}</AnimatePresence>
+      </motion.div> })}</AnimatePresence>
       {typing && <div className="ai-msg assistant"><span className="ai-av"><KaiFace size={28} mood="think" level={xp} /></span><div className="ai-bubble ai-typing">{prog ? <span style={{ fontSize: 12 }}>{prog}</span> : <><i /><i /><i /></>}</div></div>}
-      <div ref={end} />
     </div>
     {conv && <div className="conv-bar"><span className="conv-dot" />{ouvindo ? <span>{ouvindo === '…' ? 'Ouvindo… fale com a Kai' : ouvindo}</span> : <span className="muted">Kai falando…</span>}<button className="btn sm ghost" onClick={pararConversa}>Parar</button></div>}
     {anexo && <div className="ai-anexo-pronto">📎 {anexo.nome}<button type="button" onClick={() => setAnexo(undefined)} aria-label="Tirar arquivo">✕</button></div>}

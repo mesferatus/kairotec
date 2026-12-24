@@ -557,17 +557,13 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 .neditor > div > .crumbs { max-width: none; padding: 8px 18px; position: sticky; top: 0; z-index: 15; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); }
 .nhead { padding-top: 10px; }
 [data-theme="morango"] .hero .split b, [data-theme="nuvem"] .hero .split b, [data-theme="jardim"] .hero .split b { color: #fff !important; }
-.swipe { position: relative; touch-action: pan-y; }
 @media (max-width: 899px) {
   .board .col .scroll { position: relative; }
-  .swipe::before { content: '✓ concluir'; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ok); font-weight: 700; font-size: 13px; z-index: -1; }
-  .swipe::after { content: 'adiar →'; content: '⏭ adiar'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--warn); font-weight: 700; font-size: 13px; z-index: -1; }
   .tcard { background: var(--card); }
 }
 .checklist { display: grid; gap: 4px; }
 .ck { display: flex; align-items: center; gap: 8px; } .ck input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
 .ck-t { flex: 1; border: 0; background: none; outline: none; color: var(--text); font-size: 14px; padding: 6px 0; border-bottom: 1px solid transparent; } .ck-t:focus { border-bottom-color: var(--line); }
-.swipe { isolation: isolate; }
 .wlist { display: grid; gap: 10px; }
 .wday { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; }
 .wday.today { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--card); }
@@ -3040,12 +3036,6 @@ html.solo .notes:has(.nota-lado) { grid-template-columns: 1fr 1fr }
 .nleitura .bn-wrap .bn-editor { font-size: calc(18.5px * var(--escala-sistema, 1)) !important; line-height: 1.8; padding-inline: 12px; max-width: 70ch; margin: 0 auto; }
 .nleitura .ntitle { font-size: 36px; text-align: left; max-width: 70ch; margin-inline: auto; }
 
-/* celular: barra de baixo some ao rolar para baixo e volta ao subir */
-@media (max-width: 899px) {
-  .side { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-  html.nav-oculta .side { transform: translateY(calc(100% + 24px)); }
-}
-
 /* PC: busca no meio da barra de título */
 .tb-busca { -webkit-app-region: no-drag; position: absolute; left: 50%; transform: translateX(-50%); width: min(460px, 42vw); height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
   border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
@@ -3214,3 +3204,45 @@ html.dislexia .mono { font-family: 'JetBrains Mono', monospace !important; }
 .agenda-head { flex-wrap: wrap; row-gap: 8px; }
 .agenda-head > div:first-child { min-width: 180px; }
 @media (max-width: 1279px) { .mini-mes { display: none; } }
+
+/* ===================== celular: tela firme e leve ===================== */
+@media (max-width: 899px) {
+  html, body { overscroll-behavior: none; }
+  /* fim da página: só o espaço da barra de baixo (antes três folgas se somavam) */
+  .app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .page { padding-bottom: 8px; }
+  .notes.show-list .nlist, .neditor { padding-bottom: 8px; }
+  .settings-list, .ideas, .prj, .wb { padding-bottom: 0; }
+  /* nada mais largo que a tela: a coluna encolhe em vez de empurrar para a direita */
+  .notes { grid-template-columns: minmax(0, 1fr); }
+  .neditor, .neditor > div { min-width: 0; max-width: 100%; }
+  .wb { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .wb .input { min-width: 0; }
+  .ins > *, .ins .card-h > * { min-width: 0; } .ins .card-h, .ins .card-h .row { flex-wrap: wrap; }
+  .lock-bar { margin-inline: 16px !important; padding-inline: 12px !important; }
+  /* quadro: arrastar para o lado passa as colunas, mesmo com o dedo em cima de uma entrega */
+  .board { overscroll-behavior-x: contain; }
+  .board .col .scroll { overscroll-behavior: auto; }
+  /* desfoque ao vivo é o que mais pesa na placa de vídeo do celular: fundo cheio no lugar */
+  .side { backdrop-filter: none; background: var(--card-2); }
+  .neditor > div > .crumbs { backdrop-filter: none; background: var(--bg); }
+  .overlay, .sheet-bg, .rc-over, .leque-bg, .tour2 { backdrop-filter: none !important; }
+  .ai-msg.assistant .ai-bubble { animation: none; }
+  /* conversa: ocupa a tela, só as mensagens rolam e a caixa de escrever fica sempre à vista */
+  .head.kai-head h1, .kai-head .kai-danca-t { display: none; }
+  .head.kai-head { flex-wrap: nowrap; } .head.kai-head > div:first-child, .head.kai-head > .sp { display: none; } .head.kai-head .seg { flex: 1 1 auto; min-width: 0; }
+  .ai { grid-template-columns: minmax(0, 1fr); }
+  .ai > .ai-chat { height: calc(100dvh - 250px - env(safe-area-inset-bottom)); min-height: 300px; }
+  .ai-msgs { min-height: 0; overscroll-behavior: auto; }
+  .ai-msg { max-width: 90%; }
+  /* aviso não cobre a caixa de escrever da conversa */
+  body:has(.ai-chat) .toasts { bottom: auto; top: calc(84px + env(safe-area-inset-top)); }
+  .wb .card-h { flex-wrap: wrap; }
+  .mp-led, .mp-paper { animation: none; }
+}
+/* textos e nomes de arquivo compridos quebram dentro da bolha */
+.ai-msg, .ai-col { min-width: 0; } .ai-msg.user .ai-col { max-width: 100%; }
+.ai-bubble { overflow-wrap: anywhere; min-width: 0; }
+.ai-antigas { align-self: center; }
+/* título da página: quebra a linha em vez de cortar */
+textarea.ntitle { display: block; resize: none; field-sizing: content; overflow: hidden; line-height: 1.15; padding: 0; }

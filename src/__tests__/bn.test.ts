@@ -8,6 +8,10 @@ describe('ponte editor ↔ markdown', () => {
       ':::colunas\nesquerda\n:::coluna\n- direita\n:::', 'texto ==marcado== e {azul:colorido} e [[link]] e *itálico* ~~riscado~~ `código`'].join('\n')
     expect(bnToMd(mdToBn(md))).toBe(md)
   })
+  it('_itálico_ com sublinhado, sem estragar nomes com _', () => {
+    expect(mdInline('_oi, tudo bem?_')).toMatchObject([{ text: 'oi, tudo bem?', styles: { italic: true } }])
+    expect(mdInline('arquivo base_de_dados_final')).toMatchObject([{ text: 'arquivo base_de_dados_final', styles: {} }])
+  })
   it('inline', () => {
     expect(inlineMd(mdInline('a **b** https://x.com'))).toBe('a **b** https://x.com')
     expect(mdToBn('[[Página]]')[0]).toMatchObject({ type: 'pageLink', props: { title: 'Página' } })

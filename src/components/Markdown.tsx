@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, memo, type ReactNode } from 'react'
 import { parseBlocks } from '../lib/markdown'
 
 /**
@@ -6,9 +6,9 @@ import { parseBlocks } from '../lib/markdown'
  * títulos (#, ##, ###), listas (-, *, •, 1.), citações (>), blocos de código (```), tabelas com |,
  * linha (---) e, dentro do texto, **negrito**, *itálico*, ~~riscado~~, `código` e links http(s).
  */
-export function Markdown({ text, className }: { text: string; className?: string }) {
+export const Markdown = memo(function Markdown({ text, className }: { text: string; className?: string }) {
   return <div className={`md ${className ?? ''}`}>{blocks(text)}</div>
-}
+})
 
 function blocks(text: string): ReactNode[] {
   return parseBlocks(text).map((b, k) => {

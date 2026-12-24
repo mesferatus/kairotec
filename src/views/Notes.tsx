@@ -124,7 +124,7 @@ export default function Notes() {
   const create = (opts: Partial<Note> = {}) => {
     const n = upsertNote({ title: '', icon: '📄', folder: 'Geral', body: '', ...opts })
     if (opts.parentId) upsertNote({ id: opts.parentId, expanded: true })
-    open(n.id); if (!opts.title) { let k = 0; const f = () => { const el = document.querySelector('.ntitle') as HTMLInputElement | null; if (el && !el.value) el.focus(); else if (k++ < 20) setTimeout(f, 80) }; setTimeout(f, 120) } return n
+    open(n.id); if (!opts.title) { let k = 0; const f = () => { const el = document.querySelector('.ntitle') as HTMLTextAreaElement | null; if (el && !el.value) el.focus(); else if (k++ < 20) setTimeout(f, 80) }; setTimeout(f, 120) } return n
   }
   const pdfIn = useRef<HTMLInputElement>(null)
   const [mapa, setMapa] = useState(false)
@@ -494,7 +494,7 @@ export default function Notes() {
           {!note.cover && <div className="nhover"><button onClick={() => setPicker('cover')}>🖼 Adicionar capa</button></div>}
           <AnimatePresence>{picker === 'cover' && <motion.div className="pick covers" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
             {COVERS.map(c => <button key={c.id} title={c.name} onClick={() => { save({ cover: c.id }); setPicker(null) }}><span style={{ background: c.bg }} /><small>{c.name}</small></button>)}</motion.div>}</AnimatePresence>
-          <input className="ntitle" value={note.title} placeholder="Sem título" onChange={e => save({ title: e.target.value })}
+          <textarea className="ntitle" rows={1} aria-label="Título da página" value={note.title} placeholder="Sem título" onChange={e => save({ title: e.target.value.replace(/\n+/g, ' ') })}
             onKeyDown={e => { if ((e.key === 'Enter' || e.key === 'ArrowDown') && ed.current) { e.preventDefault(); try { ed.current.setTextCursorPosition(ed.current.document[0], 'start') } catch { /* vazio */ } ed.current.focus() } }} />
           {note.tags.length > 0 && <div className="row wrap" style={{ gap: 6, margin: '4px 0 6px' }}>{note.tags.map(t => <span key={t} className="chip">#{t}</span>)}</div>}
         </div>

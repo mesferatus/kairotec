@@ -13,7 +13,7 @@ export const PAGE_HREF = '#pagina:'
 const COLOR_IN: Record<string, string> = { vermelho: 'red', laranja: 'orange', verde: 'green', azul: 'blue', roxo: 'purple', rosa: 'pink' }
 const COLOR_OUT = Object.fromEntries(Object.entries(COLOR_IN).map(([k, v]) => [v, k]))
 
-const TOKEN = /`([^`]+)`|\*\*([^*]+)\*\*|~~([^~]+)~~|==([^=]+)==|\{(vermelho|laranja|verde|azul|roxo|rosa):([^}]+)\}|\[\[([^\]]+)\]\]|(https?:\/\/[^\s<]+)|(?<![*\w])\*([^*]+)\*/g
+const TOKEN = /`([^`]+)`|\*\*([^*]+)\*\*|~~([^~]+)~~|==([^=]+)==|\{(vermelho|laranja|verde|azul|roxo|rosa):([^}]+)\}|\[\[([^\]]+)\]\]|(https?:\/\/[^\s<]+)|(?<![*\w])\*([^*]+)\*|(?<!\w)_([^_\n]+)_(?!\w)/g
 
 /** Texto com a marcação do Kairotec → conteúdo inline do editor. */
 export function mdInline(s: string): Inline[] {
@@ -29,7 +29,7 @@ export function mdInline(s: string): Inline[] {
     else if (m[5]) t(m[6], { textColor: COLOR_IN[m[5]] })
     else if (m[7]) out.push({ type: 'link', href: PAGE_HREF + encodeURIComponent(m[7]), content: [{ type: 'text', text: m[7], styles: {} }] })
     else if (m[8]) out.push({ type: 'link', href: m[8], content: [{ type: 'text', text: m[8], styles: {} }] })
-    else if (m[9]) t(m[9], { italic: true })
+    else if (m[9] ?? m[10]) t(m[9] ?? m[10], { italic: true })
     last = m.index! + m[0].length
   }
   t(s.slice(last))
