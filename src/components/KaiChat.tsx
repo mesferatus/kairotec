@@ -22,6 +22,8 @@ import { pegarPendente, pegarArquivo, resumoSimples, useConversa, type Msg } fro
 import { lerAnexo, type Anexo } from '../lib/anexo'
 import { requestNote } from '../lib/nav'
 import { duplicadas, frequentes, pautaDoProjeto, resumoLocal, tarefasDaAta } from '../lib/kaiextras'
+import { Ic } from './Ic'
+import { comIcones } from '../lib/comIcones'
 
 /** Toque na Kai dentro da conversa: um gesto surpresa. */
 const BRINCAR: KaiAct[] = ['hop', 'spin', 'jelly', 'heart', 'flip', 'wiggle', 'tada', 'boop', 'bow', 'roll', 'sing', 'peek']
@@ -298,15 +300,15 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
   return <div className={`ai-chat card ${compacto ? 'compacto' : ''} ${arrastando ? 'arrastando' : ''}`}
     onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setArrastando(true) } }} onDragLeave={e => { if (e.currentTarget === e.target) setArrastando(false) }}
     onDrop={e => { e.preventDefault(); setArrastando(false); const f = e.dataTransfer.files?.[0]; if (f) anexar(f) }}>
-    {arrastando && <div className="ai-solte">📎 Solte o arquivo para a Kai ler (Excel, CSV, PDF ou texto)</div>}
+    {arrastando && <div className="ai-solte"><Ic n="paperclip" /> Solte o arquivo para a Kai ler (Excel, CSV, PDF ou texto)</div>}
     <div className="ai-topo"><span className="ai-topo-kai"><KaiBuddy size={50} chegaVoando mood={typing ? 'think' : mood} level={xp} label="Brincar com a Kai" onTap={() => kaiDo(BRINCAR[Math.floor(Math.random() * BRINCAR.length)])} /></span><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>
-      {msgs.length > 0 && <button className="btn ghost icon sm" onClick={novaConversa} aria-label="Nova conversa" title="Nova conversa (a Kai guarda um resumo desta)">🧹</button>}
+      {msgs.length > 0 && <button className="btn ghost icon sm" onClick={novaConversa} aria-label="Nova conversa" title="Nova conversa (a Kai guarda um resumo desta)"><Ic n="brush-cleaning" /></button>}
       {onExpandir && <button className="btn ghost icon sm" onClick={onExpandir} aria-label="Abrir a tela da Kai" title="Abrir a tela da Kai">⤢</button>}
-      {onConfig && <button className="btn ghost icon sm" onClick={onConfig} aria-label="Configurar a Kai" title="Configurar a Kai">⚙️</button>}
+      {onConfig && <button className="btn ghost icon sm" onClick={onConfig} aria-label="Configurar a Kai" title="Configurar a Kai"><Ic n="settings" /></button>}
       {onFechar && <button className="btn ghost icon sm" onClick={onFechar} aria-label="Fechar conversa" title="Fechar (Esc)">✕</button>}</div>
     <div className="ai-msgs scroll" ref={caixa}>
       {!msgs.length && <div className="ai-hello">
-        <motion.div className="ai-hello-ico" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: .5 }}>💬</motion.div>
+        <motion.div className="ai-hello-ico" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: .5 }}><Ic n="message-circle" /></motion.div>
         <b>Oi{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}! Eu sou a Kai.</b>
         <span className="muted">Toque num atalho ou escreva do seu jeito.</span>
         <div className="ai-presets">{[...new Set([...frequentes(data.settings.kaiFrases ?? [], compacto ? 2 : 3), ...chipsDaHora()])].slice(0, compacto ? 4 : 8).map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
@@ -315,33 +317,33 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       <AnimatePresence initial={false}>{msgs.slice(pulo).map((m, k) => { const mi = pulo + k; return <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
         {m.role === 'assistant' && <span className="ai-av"><KaiFace size={28} mood={m.sugestoes ? 'wow' : 'idle'} level={xp} /></span>}
         <div className="ai-col">
-          <div className={`ai-bubble ${m.escrevendo ? 'escrevendo' : ''}`}>{m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}{m.anexo && <span className="ai-anexo">📎 {m.anexo.nome}</span>}{m.grafico && <MiniGrafico g={m.grafico} />}</div>
+          <div className={`ai-bubble ${m.escrevendo ? 'escrevendo' : ''}`}>{m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}{m.anexo && <span className="ai-anexo"><Ic n="paperclip" /> {m.anexo.nome}</span>}{m.grafico && <MiniGrafico g={m.grafico} />}</div>
           {m.role === 'assistant' && !m.escrevendo && m.content.length > 2 && <div className="ai-ferr">
-            <button onClick={() => copiar(m.content)} title="Copiar a resposta">📋 Copiar</button>
-            <button onClick={() => salvarNota(m)} title="Salvar a resposta como nota no caderno">📝 Salvar como nota</button>
-            {m.intent === 'llm' && m.pergunta && <><button onClick={() => ask(`${m.pergunta} (responda bem mais curto)`)} title="Pedir de novo, mais curto">⚡ Mais curto</button>
-              <button onClick={() => ask(`${m.pergunta} (explique com mais detalhes e exemplos)`)} title="Pedir de novo, com mais detalhes">📖 Detalhar</button></>}</div>}
-          {m.usou && !m.escrevendo && <details className="ai-usou"><summary>ℹ️ O que a Kai usou</summary>{m.usou}</details>}
-          {m.role === 'assistant' && m.intent && m.pergunta && !m.voto && <div className="ai-vote"><button onClick={() => vote(mi, true)} title="Acertou">👍</button><button onClick={() => vote(mi, false)} title="Não era isso">👎</button>{m.ml && <small>palpite do modelo 🧠</small>}</div>}
-          {m.cerebro && llmMode() === 'off' && <div className="ai-teach"><motion.button className="chip on" whileTap={{ scale: .95 }} onClick={() => ligarCerebro(mi)}>🧠 Ligar o cérebro e responder isso</motion.button></div>}
+            <button onClick={() => copiar(m.content)} title="Copiar a resposta"><Ic n="clipboard-list" /> Copiar</button>
+            <button onClick={() => salvarNota(m)} title="Salvar a resposta como nota no caderno"><Ic n="notebook-pen" /> Salvar como nota</button>
+            {m.intent === 'llm' && m.pergunta && <><button onClick={() => ask(`${m.pergunta} (responda bem mais curto)`)} title="Pedir de novo, mais curto"><Ic n="zap" /> Mais curto</button>
+              <button onClick={() => ask(`${m.pergunta} (explique com mais detalhes e exemplos)`)} title="Pedir de novo, com mais detalhes"><Ic n="book-open" /> Detalhar</button></>}</div>}
+          {m.usou && !m.escrevendo && <details className="ai-usou"><summary><Ic n="info" /> O que a Kai usou</summary>{m.usou}</details>}
+          {m.role === 'assistant' && m.intent && m.pergunta && !m.voto && <div className="ai-vote"><button onClick={() => vote(mi, true)} title="Acertou"><Ic n="thumbs-up" /></button><button onClick={() => vote(mi, false)} title="Não era isso"><Ic n="thumbs-down" /></button>{m.ml && <small>palpite do modelo</small>}</div>}
+          {m.cerebro && llmMode() === 'off' && <div className="ai-teach"><motion.button className="chip on" whileTap={{ scale: .95 }} onClick={() => ligarCerebro(mi)}><Ic n="brain" /> Ligar o cérebro e responder isso</motion.button></div>}
           {!!m.sugestoes?.length && <div className="ai-teach">{m.sugestoes.map(s => <motion.button key={s.id} className="chip" whileTap={{ scale: .95 }} onClick={() => teach(mi, s.id)}>{s.label}</motion.button>)}</div>}
           {!!m.acoes?.length && <div className={`ai-acts ${m.applied ? 'done' : ''}`}>
-            {m.acoes.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" disabled={m.applied} checked={checked[`${mi}:${i}`] !== false} onChange={e => setChecked(c => ({ ...c, [`${mi}:${i}`]: e.target.checked }))} /><span>{describe(data, a)}</span></label>)}
-            {m.applied ? <div className="row muted" style={{ fontSize: 12, gap: 8 }}>✓ Feito{antes.current[mi] && <button className="btn ghost sm" onClick={() => desfazer(mi)}>↩ Desfazer</button>}</div> : <Btn variant="sm primary" onClick={() => apply(mi)}><Icon n="check" s={14} /> {m.acoes.length === 1 ? 'Sim, pode fazer' : 'Fazer as selecionadas'}</Btn>}
+            {m.acoes.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" disabled={m.applied} checked={checked[`${mi}:${i}`] !== false} onChange={e => setChecked(c => ({ ...c, [`${mi}:${i}`]: e.target.checked }))} /><span>{comIcones(describe(data, a))}</span></label>)}
+            {m.applied ? <div className="row muted" style={{ fontSize: 12, gap: 8 }}><Ic n="check" /> Feito{antes.current[mi] && <button className="btn ghost sm" onClick={() => desfazer(mi)}><Ic n="undo-2" /> Desfazer</button>}</div> : <Btn variant="sm primary" onClick={() => apply(mi)}><Icon n="check" s={14} /> {m.acoes.length === 1 ? 'Sim, pode fazer' : 'Fazer as selecionadas'}</Btn>}
           </div>}
         </div>
       </motion.div> })}</AnimatePresence>
       {typing && <div className="ai-msg assistant"><span className="ai-av"><KaiFace size={28} mood="think" level={xp} /></span><div className="ai-bubble ai-typing">{prog ? <span style={{ fontSize: 12 }}>{prog}</span> : <><i /><i /><i /></>}</div></div>}
     </div>
     {conv && <div className="conv-bar"><span className="conv-dot" />{ouvindo ? <span>{ouvindo === '…' ? 'Ouvindo… fale com a Kai' : ouvindo}</span> : <span className="muted">Kai falando…</span>}<button className="btn sm ghost" onClick={pararConversa}>Parar</button></div>}
-    {anexo && <div className="ai-anexo-pronto">📎 {anexo.nome}<button type="button" onClick={() => setAnexo(undefined)} aria-label="Tirar arquivo">✕</button></div>}
+    {anexo && <div className="ai-anexo-pronto"><Ic n="paperclip" /> {anexo.nome}<button type="button" onClick={() => setAnexo(undefined)} aria-label="Tirar arquivo">✕</button></div>}
     {msgs.length > 0 && !input && !typing && !conv && <div className="ai-sug-hora" aria-label="Sugestões">{chipsDaHora().slice(0, 3).map(l => <button key={l} type="button" className="chip" onClick={() => ask(l)}>{l}</button>)}</div>}
     <form className="ai-input" onSubmit={e => { e.preventDefault(); const a = anexo; setAnexo(undefined); ask(input, a) }}>
       <input ref={arquivo} type="file" hidden accept=".xlsx,.xlsm,.csv,.tsv,.pdf,.txt,.md,.json,image/*" onChange={e => { const f = e.target.files?.[0]; if (f) anexar(f); e.target.value = '' }} />
-      <button type="button" className="btn ghost icon" onClick={() => arquivo.current?.click()} title="Mandar um arquivo (Excel, CSV, PDF, texto) — ou arraste para cá" aria-label="Anexar arquivo">📎</button>
+      <button type="button" className="btn ghost icon" onClick={() => arquivo.current?.click()} title="Mandar um arquivo (Excel, CSV, PDF, texto) — ou arraste para cá" aria-label="Anexar arquivo"><Ic n="paperclip" /></button>
       <input ref={entrada} className="input" placeholder={anexo ? `Pergunte sobre ${anexo.nome}…` : compacto || innerWidth < 600 ? 'Fale com a Kai…' : 'Ex.: cria tarefa revisar OTIF sexta'} value={input} onChange={e => setInput(e.target.value)} />
       <Btn variant="primary" disabled={!input.trim() && !anexo}>Enviar</Btn>
-      <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={async () => { if (conv) return pararConversa(); const { ditadoDoWindows } = await import('../lib/voice'); if (ditadoDoWindows(entrada.current)) { toast('🎤 Pode falar: o Windows escreve a mensagem. Depois aperte Enter.'); return } comecarConversa() }}>{conv ? '⏹' : '🎙️'}</button>
+      <button type="button" className={`btn conv-btn ${conv ? 'on' : ''}`} title={conv ? 'Parar conversa' : 'Conversar por voz (sem tocar em nada)'} onClick={async () => { if (conv) return pararConversa(); const { ditadoDoWindows } = await import('../lib/voice'); if (ditadoDoWindows(entrada.current)) { toast('🎤 Pode falar: o Windows escreve a mensagem. Depois aperte Enter.'); return } comecarConversa() }}>{comIcones(conv ? '⏹' : '🎙️')}</button>
     </form>
   </div>
 }

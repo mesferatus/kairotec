@@ -28,6 +28,8 @@ import { compartilharNota, linkNota, pararNota } from '../lib/sharenota'
 import { canShareLive, WEB_URL } from '../lib/sharelist'
 import { Comments } from '../components/Comentarios'
 import { IshikawaDiagrama, lerIshikawa } from '../components/Ishikawa'
+import { Ic } from '../components/Ic'
+import { comIcones, iconePagina } from '../lib/comIcones'
 
 const NotionEditor = lazy(() => import('../components/NotionEditor').then(m => ({ default: m.NotionEditor })))
 const tagsOf = (body: string) => [...new Set([...body.matchAll(/(?:^|\s)#([\p{L}\w-]+)/gu)].map(m => m[1]))]
@@ -320,7 +322,7 @@ export default function Notes() {
           ])}>
           <button className="tcaret" style={{ visibility: ch.length ? 'visible' : 'hidden' }} onClick={e => { e.stopPropagation(); upsertNote({ id: n.id, expanded: !n.expanded }) }}>
             <motion.span animate={{ rotate: n.expanded ? 90 : 0 }} style={{ display: 'inline-block' }}>▸</motion.span></button>
-          <span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span>
+          <span className="ticon">{iconePagina(n.icon, !!n.db)}</span><span className="tt">{n.title || 'Sem título'}</span>
           {!n.db && <button className="tadd" title="Nova subpágina" onClick={e => { e.stopPropagation(); create({ parentId: n.id }) }}>+</button>}
         </div>
         <AnimatePresence initial={false}>{n.expanded && ch.length > 0 && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden' }}>
@@ -357,23 +359,23 @@ export default function Notes() {
     <aside className="nlist">
       <div className="row" style={{ marginBottom: 12 }}>
         <input className="input" placeholder="Buscar em tudo…" value={q} onChange={e => setQ(e.target.value)} />
-        <Btn variant="icon ghost" onClick={() => setMapa(true)} aria-label="Mapa das páginas" title="Mapa de como as páginas se ligam">🗺️</Btn>
-        <Btn variant="icon ghost" onClick={() => pdfIn.current?.click()} aria-label="Ler PDF" title="📄 Ler PDF ou foto com a Kai">📄</Btn>
+        <Btn variant="icon ghost" onClick={() => setMapa(true)} aria-label="Mapa das páginas" title="Mapa de como as páginas se ligam"><Ic n="map" /></Btn>
+        <Btn variant="icon ghost" onClick={() => pdfIn.current?.click()} aria-label="Ler PDF" title="Ler PDF ou foto com a Kai"><Ic n="file-text" /></Btn>
         <Btn variant="icon primary desk-only" onClick={() => create()} aria-label="Nova página"><Icon n="plus" /></Btn>
         <Btn variant="icon ghost desk-only" onClick={togglePainel} aria-label="Recolher o painel de páginas" title="Recolher o painel (Ctrl+\\)">«</Btn>
         <input ref={pdfIn} type="file" accept="application/pdf,.pdf,image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readPdf(f) }} />
       </div>
-      {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
-        {favs.length > 0 && <><Sec k="fav" t="Favoritos" />{aberta('fav') && favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? '📄'}</span><span className="tt">{n.title}</span></div>)}</>}
-        {recent.length > 0 && <><Sec k="rec" t="Recentes" />{aberta('rec') && recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{n.icon ?? (n.db ? '🗂️' : '📄')}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
-        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}>⇅</button><button className="tadd" title="Importar arquivos .md, .txt, Word (.docx) ou PDF" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}>📥</button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,.docx,.pdf,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Nova pasta" aria-label="Nova pasta" onClick={() => void novaPasta()}>📁</button><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}>⇤</button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
+      {q ? <div>{hits.length ? hits.map(n => <div key={n.id} className="titem" {...clicavel(() => { open(n.id); setQ('') })}><span className="ticon">{iconePagina(n.icon)}</span><span className="tt">{n.title}</span></div>) : <div className="muted" style={{ padding: 10 }}>Nada encontrado</div>}</div> : <>
+        {favs.length > 0 && <><Sec k="fav" t="Favoritos" />{aberta('fav') && favs.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{iconePagina(n.icon)}</span><span className="tt">{n.title}</span></div>)}</>}
+        {recent.length > 0 && <><Sec k="rec" t="Recentes" />{aberta('rec') && recent.map(n => <div key={n.id} className={`titem ${n.id === sel ? 'on' : ''}`} {...clicavel(() => open(n.id))}><span className="tcaret" /><span className="ticon">{iconePagina(n.icon, !!n.db)}</span><span className="tt">{n.title || 'Sem título'}</span><small className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>{ago(n.updatedAt)}</small></div>)}</>}
+        <Sec k="pag" t="Páginas" extra={<span className="nsec-x"><button className="tadd" title={`Ordem: ${ordemPag === 'manual' ? 'manual' : ordemPag === 'az' ? 'A–Z' : 'recentes'} (trocar)`} aria-label="Trocar a ordem das páginas" onClick={trocarOrdem}><Ic n="arrow-down-up" /></button><button className="tadd" title="Importar arquivos .md, .txt, Word (.docx) ou PDF" aria-label="Importar arquivos Markdown" onClick={() => mdIn.current?.click()}><Ic n="inbox" /></button><input ref={mdIn} type="file" accept=".md,.markdown,.txt,.docx,.pdf,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden onChange={e => { void importarMd(e.target.files); e.target.value = '' }} /><button className="tadd" title="Nova pasta" aria-label="Nova pasta" onClick={() => void novaPasta()}><Ic n="folder" /></button><button className="tadd" title="Recolher todas as subpáginas" aria-label="Recolher todas as subpáginas" onClick={recolherTudo}><Ic n="list-collapse" /></button><button className="tadd" title="Nova página" aria-label="Nova página" onClick={() => create()}>+</button></span>} />
         {aberta('pag') && <>
           {pastas.map(p => { const n = data.notes.filter(x => !x.trashed && !x.parentId && x.pasta === p.id).length, ab = aberta('pasta:' + p.id)
             return <div key={p.id}>
               <div data-pasta={p.id} className={`titem tpasta ${drag?.pasta === p.id ? 'drop-dentro' : ''}`} {...clicavel(() => toggleSec('pasta:' + p.id))}>
                 <span className="tcaret"><motion.span animate={{ rotate: ab ? 90 : 0 }} style={{ display: 'inline-block' }}>▸</motion.span></span>
-                <span className="ticon">{ab ? '📂' : '📁'}</span><span className="tt">{p.nome}</span><small className="tpasta-n">{n}</small>
-                <button className="tadd" title="Renomear pasta" aria-label={`Renomear a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void renomearPasta(p.id) }}>✎</button>
+                <span className="ticon">{comIcones(ab ? '📂' : '📁')}</span><span className="tt">{p.nome}</span><small className="tpasta-n">{n}</small>
+                <button className="tadd" title="Renomear pasta" aria-label={`Renomear a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void renomearPasta(p.id) }}><Ic n="pencil" /></button>
                 <button className="tadd" title="Apagar pasta (as páginas ficam)" aria-label={`Apagar a pasta ${p.nome}`} onClick={e => { e.stopPropagation(); void apagarPasta(p.id) }}>✕</button>
                 <button className="tadd" title="Índice automático da pasta" aria-label={`Índice da pasta ${p.nome}`} onClick={e => { e.stopPropagation(); criarIndice(p.id) }}>≡</button>
                 <button className="tadd" title="Nova página nesta pasta" aria-label={`Nova página na pasta ${p.nome}`} onClick={e => { e.stopPropagation(); if (!ab) toggleSec('pasta:' + p.id); create({ pasta: p.id }) }}>+</button>
@@ -383,13 +385,13 @@ export default function Notes() {
           {pastas.length > 0 && drag && <div data-pasta="_raiz" className={`titem tpasta-raiz ${drag.pasta === '_raiz' ? 'drop-dentro' : ''}`}><span className="tcaret" /><span className="ticon">⌂</span><span className="tt">Solte aqui para tirar da pasta</span></div>}
           <Tree depth={0} />
         </>}
-        <button className="titem ghost" onClick={paginaDeHoje}><span className="tcaret" /><span className="ticon">📔</span><span className="tt">Página de hoje (diário)</span></button>
-        <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon">✨</span><span className="tt">Começar de um modelo</span></button>
-        <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon">▦</span><span className="tt">Novo banco de dados</span></button>
-        <button className="titem ghost" onClick={() => setTrashOpen(o => !o)}><span className="tcaret" /><span className="ticon">🗑</span><span className="tt">Lixeira {trash.length ? `(${trash.length})` : ''}</span></button>
+        <button className="titem ghost" onClick={paginaDeHoje}><span className="tcaret" /><span className="ticon"><Ic n="notebook" /></span><span className="tt">Página de hoje (diário)</span></button>
+        <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon"><Ic n="sparkles" /></span><span className="tt">Começar de um modelo</span></button>
+        <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon"><Ic n="table" /></span><span className="tt">Novo banco de dados</span></button>
+        <button className="titem ghost" onClick={() => setTrashOpen(o => !o)}><span className="tcaret" /><span className="ticon"><Ic n="trash-2" /></span><span className="tt">Lixeira {trash.length ? `(${trash.length})` : ''}</span></button>
         <AnimatePresence>{trashOpen && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden' }}>
           {!trash.length && <div className="muted" style={{ padding: '4px 34px', fontSize: 13 }}>Vazia</div>}
-          {trash.map(n => <div key={n.id} className="titem" style={{ paddingLeft: 30 }}><span className="ticon">{n.icon ?? '📄'}</span><span className="tt muted">{n.title || 'Sem título'}</span>
+          {trash.map(n => <div key={n.id} className="titem" style={{ paddingLeft: 30 }}><span className="ticon">{iconePagina(n.icon)}</span><span className="tt muted">{n.title || 'Sem título'}</span>
             <button className="tadd" style={{ opacity: 1 }} title="Restaurar" onClick={() => { restoreNote(n.id); toast('Restaurada') }}>↺</button>
             <button className="tadd" style={{ opacity: 1 }} title="Excluir para sempre" onClick={() => purgeNote(n.id)}>✕</button></div>)}
         </motion.div>}</AnimatePresence>
@@ -397,7 +399,7 @@ export default function Notes() {
     </aside>
 
     <div className="neditor">
-      {note && <div className="print-capa" aria-hidden="true"><span className="pc-i">{note.icon}</span><h1>{note.title || 'Sem título'}</h1>
+      {note && <div className="print-capa" aria-hidden="true"><span className="pc-i">{iconePagina(note.icon)}</span><h1>{note.title || 'Sem título'}</h1>
         <p>{data.settings.userName ? `${data.settings.userName} · ` : ''}{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</p><small>Kairotec</small></div>}
       {!painel && <button className="npainel-abrir desk-only" onClick={togglePainel} aria-label="Mostrar o painel de páginas" title="Mostrar o painel de páginas (Ctrl+\\)">»</button>}
       <AnimatePresence>{picker === 'tpl' && <motion.div className="tpl-grid" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -417,81 +419,81 @@ export default function Notes() {
         {busca && <BuscaPagina editor={() => ed.current} raiz={() => document.querySelector<HTMLElement>('.notes .nmain .bn-editor') ?? document.querySelector<HTMLElement>('.notes .bn-editor')} fechar={() => setBusca(false)} podeEditar={!note.locked && !leitura} />}
         <div className="crumbs">
             <Btn variant="icon mob-only" onClick={() => setListOpen(true)} aria-label="Voltar para a lista"><Icon n="left" /></Btn>
-            {crumbs.map(c => <span key={c.id}><button onClick={() => open(c.id)}>{c.icon} {c.title}</button> / </span>)}
-            <span className="muted">{note.icon} {note.title}</span>
+            {crumbs.map(c => <span key={c.id}><button onClick={() => open(c.id)}>{iconePagina(c.icon)} {c.title}</button> / </span>)}
+            <span className="muted">{iconePagina(note.icon, !!note.db)} {note.title}</span>
             <span style={{ flex: 1 }} />
-            {leitura && <Btn variant="ghost sm sair-leitura" onClick={() => setLeitura(false)}>✏️ Editar</Btn>}
-            {ishi && <Btn variant="ghost sm" title="Ver como diagrama espinha de peixe" onClick={() => setVerIshi(true)}>🐟 Diagrama</Btn>}
-            <Btn variant="ghost icon" title={note.pinned ? 'Remover dos favoritos' : 'Favoritar'} onClick={() => save({ pinned: !note.pinned })} style={{ color: note.pinned ? 'var(--accent)' : undefined }}>{note.pinned ? '★' : '☆'}</Btn>
+            {leitura && <Btn variant="ghost sm sair-leitura" onClick={() => setLeitura(false)}><Ic n="pencil" /> Editar</Btn>}
+            {ishi && <Btn variant="ghost sm" title="Ver como diagrama espinha de peixe" onClick={() => setVerIshi(true)}><Ic n="fish" /> Diagrama</Btn>}
+            <Btn variant="ghost icon" title={note.pinned ? 'Remover dos favoritos' : 'Favoritar'} onClick={() => save({ pinned: !note.pinned })} style={{ color: note.pinned ? 'var(--accent)' : undefined }}>{comIcones(note.pinned ? '★' : '☆')}</Btn>
             <span className="muted mono desk-only" style={{ fontSize: 11 }}>{note.body.split(/\s+/).filter(Boolean).length} palavras · {Math.max(1, Math.round(note.body.split(/\s+/).filter(Boolean).length / 200))} min de leitura · editada {new Date(note.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
             {!note.db && <div style={{ position: 'relative' }}><motion.button className="kai-pg-btn" whileTap={{ scale: .92 }} onClick={() => setKaiMenu(m => !m)} title="Ferramentas da Kai"><KaiFace size={22} mood="happy" level={data.settings.kaiXp ?? 0} /> Kai</motion.button>
               <AnimatePresence>{kaiMenu && <motion.div className="pmenu kai-pmenu" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
                 <div className="slash-t">Kai nesta página</div>
-                <button onClick={() => kaiTool('resumir')}>📝 Resumir a página</button>
-                <button onClick={() => kaiTool('extrair')}>✅ Extrair tarefas e compromissos</button>
-                <button onClick={() => kaiTool('checklist')}>☑️ Virar checklist (seleção)</button>
-                <button onClick={() => kaiTool('tags')}>🏷️ Sugerir tags</button>
+                <button onClick={() => kaiTool('resumir')}><Ic n="notebook-pen" /> Resumir a página</button>
+                <button onClick={() => kaiTool('extrair')}><Ic n="circle-check" /> Extrair tarefas e compromissos</button>
+                <button onClick={() => kaiTool('checklist')}><Ic n="square-check" /> Virar checklist (seleção)</button>
+                <button onClick={() => kaiTool('tags')}><Ic n="tag" /> Sugerir tags</button>
               </motion.div>}</AnimatePresence></div>}
-            <Btn variant="ghost icon" title={note.locked ? 'Página travada (só leitura) · clique para destravar' : 'Travar a página contra edição (sem senha)'} aria-pressed={!!note.locked} aria-label={note.locked ? 'Destravar página' : 'Travar página'} onClick={() => { save({ locked: !note.locked }); toast(note.locked ? 'Página destravada ✏️' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔒' : '🔓'}</Btn>
+            <Btn variant="ghost icon" title={note.locked ? 'Página travada (só leitura) · clique para destravar' : 'Travar a página contra edição (sem senha)'} aria-pressed={!!note.locked} aria-label={note.locked ? 'Destravar página' : 'Travar página'} onClick={() => { save({ locked: !note.locked }); toast(note.locked ? 'Página destravada ✏️' : 'Página travada · só leitura') }}>{comIcones(note.locked ? '🔒' : '🔓')}</Btn>
             <div style={{ position: 'relative' }}><Btn variant="ghost icon" title="Mais" onClick={() => setPicker(picker === 'menu' ? null : 'menu')}>⋯</Btn>
               <AnimatePresence>{(picker === 'menu' || picker === 'move' || picker === 'hist' || picker === 'ladoEscolher') && <motion.div className="pmenu" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
                 {picker === 'ladoEscolher' ? <>
                   <div className="slash-t">Qual página abrir ao lado?</div>
                   <div style={{ maxHeight: 320, overflow: 'auto' }}>{data.notes.filter(n => !n.trashed && n.id !== note.id && !n.db).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 40).map(n =>
-                    <button key={n.id} onClick={() => { setLado(n.id); setPicker(null) }}>{n.icon ?? '📄'} {n.title || 'Sem título'}</button>)}</div>
+                    <button key={n.id} onClick={() => { setLado(n.id); setPicker(null) }}>{iconePagina(n.icon)} {n.title || 'Sem título'}</button>)}</div>
                 </> : picker === 'hist' ? <>
                   <div className="slash-t">Histórico de versões</div>
                   {!note.versions?.length && <div className="muted" style={{ padding: '6px 10px', fontSize: 13 }}>Ainda não há versões antigas. Elas são guardadas a cada 10 min de edição.</div>}
                   {note.versions?.map((v, i) => <button key={i} title={v.body.slice(0, 200)} onClick={async () => { if (!await confirmar(`Voltar para a versão de ${new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}? (a atual vira uma versão no histórico)`, { ok: 'Voltar' })) return; upsertNote({ id: note.id, versions: [{ at: note.updatedAt, title: note.title, body: note.body }, ...(note.versions ?? [])].slice(0, 30) }); save({ title: v.title, body: v.body, doc: undefined }); setRev(r => r + 1); setPicker(null); toast('Versão restaurada · Ctrl+Z desfaz') }}>
-                    🕘 {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} <span className="muted" style={{ fontSize: 12 }}>· {v.body.split(/\s+/).filter(Boolean).length} palavras</span></button>)}
+                    <Ic n="history" /> {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} <span className="muted" style={{ fontSize: 12 }}>· {v.body.split(/\s+/).filter(Boolean).length} palavras</span></button>)}
                   {!!note.versions?.length && <><div className="slash-t">Comparar com a atual</div>
-                    {note.versions.slice(0, 8).map((v, i) => <button key={'c' + i} onClick={() => { setComparar(v); setPicker(null) }}>⇆ {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</button>)}</>}
+                    {note.versions.slice(0, 8).map((v, i) => <button key={'c' + i} onClick={() => { setComparar(v); setPicker(null) }}><Ic n="arrow-left-right" /> {new Date(v.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</button>)}</>}
                 </> : picker === 'menu' ? <>
                   <div className="pm-estilo">{([['padrao', 'Aa', 'Padrão'], ['serifa', 'Aa', 'Serifa'], ['mono', 'Aa', 'Mono']] as const).map(([k, a, l]) =>
                     <button key={k} className={`pm-f pm-f-${k} ${(note.fonte ?? 'padrao') === k ? 'on' : ''}`} onClick={() => save({ fonte: k })}><b>{a}</b><small>{l}</small></button>)}</div>
-                  <button onClick={() => save({ pequeno: !note.pequeno })}>{note.pequeno ? '✓ ' : ''}🔡 Texto pequeno</button>
-                  <button onClick={() => { setLeitura(true); setPicker(null) }}>📖 Modo leitura</button>
-                  <button onClick={() => { navigator.clipboard?.writeText(`[[${note.title || 'Sem título'}]]`); setPicker(null); toast('Link copiado: cole em outra página para ligar as duas') }}>🔗 Copiar link da página</button>
+                  <button onClick={() => save({ pequeno: !note.pequeno })}>{comIcones(note.pequeno ? '✓ ' : '')}<Ic n="a-large-small" /> Texto pequeno</button>
+                  <button onClick={() => { setLeitura(true); setPicker(null) }}><Ic n="book-open" /> Modo leitura</button>
+                  <button onClick={() => { navigator.clipboard?.writeText(`[[${note.title || 'Sem título'}]]`); setPicker(null); toast('Link copiado: cole em outra página para ligar as duas') }}><Ic n="link" /> Copiar link da página</button>
                   {note.shareId ? <>
-                    <button onClick={() => { const l = linkNota(WEB_URL, note.shareId!); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)); setPicker(null) }}>🔗 Copiar link público</button>
-                    <button onClick={async () => { setPicker(null); if (!await confirmar('Parar de compartilhar esta página? O link deixa de funcionar.', { ok: 'Parar' })) return; pararNota(note.shareId!); save({ shareId: undefined }); toast('Link desativado') }}>⛔ Parar de compartilhar</button></>
+                    <button onClick={() => { const l = linkNota(WEB_URL, note.shareId!); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)); setPicker(null) }}><Ic n="link" /> Copiar link público</button>
+                    <button onClick={async () => { setPicker(null); if (!await confirmar('Parar de compartilhar esta página? O link deixa de funcionar.', { ok: 'Parar' })) return; pararNota(note.shareId!); save({ shareId: undefined }); toast('Link desativado') }}><Ic n="ban" /> Parar de compartilhar</button></>
                     : <button onClick={async () => { setPicker(null)
                       if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar aparelhos para compartilhar'); return }
                       if (!await confirmar(`Quem tiver o link vai ler o título e o texto de “${note.title || 'Sem título'}” (só leitura, sem login). Subpáginas e anexos não vão. Quando você editar, o link se atualiza.`, { ok: 'Compartilhar' })) return
                       try { const id = await compartilharNota(note, data.settings.userName?.split(' ')[0]); save({ shareId: id }); const l = linkNota(WEB_URL, id); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)) }
-                      catch (e) { toast(`Não deu: ${e instanceof Error ? e.message : e}`) } }}>🌐 Compartilhar por link (só leitura)</button>}
+                      catch (e) { toast(`Não deu: ${e instanceof Error ? e.message : e}`) } }}><Ic n="globe" /> Compartilhar por link (só leitura)</button>}
                   <button onClick={() => { duplicate(note); setPicker(null) }}>⧉ Duplicar</button>
-                  <button onClick={() => { const m = { id: uid(), name: note.title || 'Meu modelo', icon: note.icon ?? '⭐', cover: note.cover, body: note.body, doc: note.doc }; setSettings({ modelosNota: [...(data.settings.modelosNota ?? []).filter(x => x.name !== m.name), m] }); setPicker(null); toast('⭐ Salva como modelo · aparece em Modelos') }}>⭐ Salvar como modelo</button>
-                  <button onClick={() => setPicker('move')}>↪ Mover para…</button>
-                  <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}>↔ {note.wide ? 'Largura normal' : 'Largura total'}</button>
-                  <button onClick={() => setPicker('hist')}>🕘 Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>
-                  <button onClick={() => { save({ privada: !note.privada }); setPicker(null); toast(note.privada ? 'Página visível de novo na busca e para a Kai' : '🙈 Página privada: fora da busca, das recentes e da Kai') }}>{note.privada ? '👁 Deixar de ser privada' : '🙈 Página privada'}</button>
-                  {!isMob && <button onClick={() => { setPicker(null); abrirEmJanela(note.id) }}>🪟 Abrir em outra janela</button>}
-                  {!isMob && <button onClick={() => { setPicker('ladoEscolher') }}>◫ Abrir outra página ao lado</button>}
-                  {!note.db && <button onClick={() => { setPicker(null); void protegerSenha() }}>{note.cofre ? '🔓 Tirar a senha' : '🔐 Proteger com senha'}</button>}
-                  <button onClick={() => { save({ locked: !note.locked }); setPicker(null); toast(note.locked ? 'Página destravada' : 'Página travada 🔒 — só leitura') }}>{note.locked ? '🔓 Destravar página' : '🔒 Travar página'}</button>
-                  <button onClick={() => { setOutline(o => !o); setPicker(null) }}>☰ {outline ? 'Esconder sumário' : 'Mostrar sumário'}</button>
-                  <button onClick={() => { exportMd(note); setPicker(null) }}>⬇ Exportar .md</button>
-                  <button onClick={() => { exportHtml(note); setPicker(null) }}>⬇ Exportar .html</button>
-                  <button onClick={() => { exportHtml(note, true); setPicker(null); toast('📄 Abre no Word (Arquivo → Salvar como .docx se quiser)') }}>⬇ Exportar para Word</button>
-                  <button onClick={() => { setPicker(null); document.documentElement.classList.add('print-note'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-note') }, 80) }}>🖨 Exportar PDF / imprimir</button>
-                  {!note.cover && <button onClick={() => setPicker('cover')}>🖼 Adicionar capa</button>}
-                  <button className="danger" onClick={() => { const parent = note.parentId; removeNote(note.id); setPicker(null); setSel(parent ?? data.notes.find(n => n.id !== note.id && !n.parentId && !n.trashed)?.id) }}>🗑 Mover para a lixeira</button>
+                  <button onClick={() => { const m = { id: uid(), name: note.title || 'Meu modelo', icon: note.icon ?? '⭐', cover: note.cover, body: note.body, doc: note.doc }; setSettings({ modelosNota: [...(data.settings.modelosNota ?? []).filter(x => x.name !== m.name), m] }); setPicker(null); toast('⭐ Salva como modelo · aparece em Modelos') }}><Ic n="star" /> Salvar como modelo</button>
+                  <button onClick={() => setPicker('move')}><Ic n="corner-up-right" /> Mover para…</button>
+                  <button onClick={() => { save({ wide: !note.wide }); setPicker(null) }}><Ic n="move-horizontal" /> {note.wide ? 'Largura normal' : 'Largura total'}</button>
+                  <button onClick={() => setPicker('hist')}><Ic n="history" /> Histórico de versões {note.versions?.length ? `(${note.versions.length})` : ''}</button>
+                  <button onClick={() => { save({ privada: !note.privada }); setPicker(null); toast(note.privada ? 'Página visível de novo na busca e para a Kai' : '🙈 Página privada: fora da busca, das recentes e da Kai') }}>{comIcones(note.privada ? '👁 Deixar de ser privada' : '🙈 Página privada')}</button>
+                  {!isMob && <button onClick={() => { setPicker(null); abrirEmJanela(note.id) }}><Ic n="app-window" /> Abrir em outra janela</button>}
+                  {!isMob && <button onClick={() => { setPicker('ladoEscolher') }}><Ic n="columns-2" /> Abrir outra página ao lado</button>}
+                  {!note.db && <button onClick={() => { setPicker(null); void protegerSenha() }}>{comIcones(note.cofre ? '🔓 Tirar a senha' : '🔐 Proteger com senha')}</button>}
+                  <button onClick={() => { save({ locked: !note.locked }); setPicker(null); toast(note.locked ? 'Página destravada' : 'Página travada · só leitura') }}>{comIcones(note.locked ? '🔓 Destravar página' : '🔒 Travar página')}</button>
+                  <button onClick={() => { setOutline(o => !o); setPicker(null) }}><Ic n="list" /> {outline ? 'Esconder sumário' : 'Mostrar sumário'}</button>
+                  <button onClick={() => { exportMd(note); setPicker(null) }}><Ic n="download" /> Exportar .md</button>
+                  <button onClick={() => { exportHtml(note); setPicker(null) }}><Ic n="download" /> Exportar .html</button>
+                  <button onClick={() => { exportHtml(note, true); setPicker(null); toast('📄 Abre no Word (Arquivo → Salvar como .docx se quiser)') }}><Ic n="download" /> Exportar para Word</button>
+                  <button onClick={() => { setPicker(null); document.documentElement.classList.add('print-note'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-note') }, 80) }}><Ic n="printer" /> Exportar PDF / imprimir</button>
+                  {!note.cover && <button onClick={() => setPicker('cover')}><Ic n="image" /> Adicionar capa</button>}
+                  <button className="danger" onClick={() => { const parent = note.parentId; removeNote(note.id); setPicker(null); setSel(parent ?? data.notes.find(n => n.id !== note.id && !n.parentId && !n.trashed)?.id) }}><Ic n="trash-2" /> Mover para a lixeira</button>
                 </> : <>
                   <div className="slash-t">Mover para</div>
                   <button onClick={() => { save({ parentId: undefined, pasta: undefined }); setPicker(null); toast('Movida para a raiz') }}>⌂ Raiz do caderno</button>
-                  {pastas.filter(p => p.id !== note.pasta || note.parentId).map(p => <button key={p.id} onClick={() => { moverParaPasta(note.id, p.id); setPicker(null) }}>📁 Pasta {p.nome}</button>)}
-                  {data.notes.filter(n => !n.trashed && !n.db && n.id !== note.id && n.id !== note.parentId && !descendants(note.id).includes(n.id) && !isDb(n.parentId)).map(n => <button key={n.id} onClick={() => { save({ parentId: n.id }); upsertNote({ id: n.id, expanded: true }); setPicker(null); toast(`Movida para ${n.title}`) }}>{n.icon ?? '📄'} {n.title || 'Sem título'}</button>)}
+                  {pastas.filter(p => p.id !== note.pasta || note.parentId).map(p => <button key={p.id} onClick={() => { moverParaPasta(note.id, p.id); setPicker(null) }}><Ic n="folder" /> Pasta {p.nome}</button>)}
+                  {data.notes.filter(n => !n.trashed && !n.db && n.id !== note.id && n.id !== note.parentId && !descendants(note.id).includes(n.id) && !isDb(n.parentId)).map(n => <button key={n.id} onClick={() => { save({ parentId: n.id }); upsertNote({ id: n.id, expanded: true }); setPicker(null); toast(`Movida para ${n.title}`) }}>{iconePagina(n.icon)} {n.title || 'Sem título'}</button>)}
                 </>}
               </motion.div>}</AnimatePresence></div>
           </div>
         {note.cover && <div className="cover" style={{ background: coverBg(note.cover) }}>
           <div className="cover-act"><button onClick={() => setPicker(picker === 'cover' ? null : 'cover')}>Trocar capa</button><button onClick={() => save({ cover: undefined })}>Remover</button></div></div>}
         <div className={`nhead ${note.cover ? 'has-cover' : ''}`}>
-          <motion.button className="nicon" whileHover={{ scale: 1.06, rotate: -4 }} whileTap={{ scale: .9 }} onClick={() => setPicker(picker === 'icon' ? null : 'icon')}>{note.icon ?? '📄'}</motion.button>
+          <motion.button className="nicon" whileHover={{ scale: 1.06, rotate: -4 }} whileTap={{ scale: .9 }} onClick={() => setPicker(picker === 'icon' ? null : 'icon')}>{iconePagina(note.icon)}</motion.button>
           <AnimatePresence>{picker === 'icon' && <motion.div className="pick icons" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
             {ICONS.map(ic => <button key={ic} onClick={() => { save({ icon: ic }); setPicker(null) }}>{ic}</button>)}</motion.div>}</AnimatePresence>
-          {!note.cover && <div className="nhover"><button onClick={() => setPicker('cover')}>🖼 Adicionar capa</button></div>}
+          {!note.cover && <div className="nhover"><button onClick={() => setPicker('cover')}><Ic n="image" /> Adicionar capa</button></div>}
           <AnimatePresence>{picker === 'cover' && <motion.div className="pick covers" initial={{ opacity: 0, y: -6, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={spring}>
             {COVERS.map(c => <button key={c.id} title={c.name} onClick={() => { save({ cover: c.id }); setPicker(null) }}><span style={{ background: c.bg }} /><small>{c.name}</small></button>)}</motion.div>}</AnimatePresence>
           <textarea className="ntitle" rows={1} aria-label="Título da página" value={note.title} placeholder="Sem título" onChange={e => save({ title: e.target.value.replace(/\n+/g, ' ') })}
@@ -500,23 +502,23 @@ export default function Notes() {
         </div>
         <AnimatePresence>{kaiOut && <motion.div className="kai-out" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
           <div className="row" style={{ gap: 8, marginBottom: 8 }}><KaiFace size={28} mood="happy" /><b style={{ flex: 1 }}>Achei isto na página</b><button className="btn ghost icon sm" onClick={() => setKaiOut(null)} aria-label="Fechar"><Icon n="x" s={14} /></button></div>
-          {kaiOut.acts.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" checked={!!kaiOut.on[i]} onChange={e => setKaiOut(o => o && ({ ...o, on: { ...o.on, [i]: e.target.checked } }))} /><span>{describe(data, a)}</span></label>)}
-          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}><Btn variant="sm primary" onClick={() => { const ch = kaiOut.acts.filter((_, i) => kaiOut.on[i]); replaceAll(applyActions(data, ch)); toast(`${ch.length} ${ch.length === 1 ? 'item criado' : 'itens criados'} ✨ · Ctrl+Z desfaz`); setKaiOut(null) }}><Icon n="check" s={14} /> Criar selecionados</Btn></div>
+          {kaiOut.acts.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" checked={!!kaiOut.on[i]} onChange={e => setKaiOut(o => o && ({ ...o, on: { ...o.on, [i]: e.target.checked } }))} /><span>{comIcones(describe(data, a))}</span></label>)}
+          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}><Btn variant="sm primary" onClick={() => { const ch = kaiOut.acts.filter((_, i) => kaiOut.on[i]); replaceAll(applyActions(data, ch)); toast(`${ch.length} ${ch.length === 1 ? 'item criado' : 'itens criados'} · Ctrl+Z desfaz`); setKaiOut(null) }}><Icon n="check" s={14} /> Criar selecionados</Btn></div>
         </motion.div>}</AnimatePresence>
         {parentDb && <div className="props">{parentDb.db!.props.map(p => <div key={p.id} className="prop-r"><span className="prop-n">{p.name}</span>
           <PropValue prop={p} value={cellValue(note, p)} onChange={v => save({ props: { ...note.props, [p.id]: v } })} onAddOption={name => upsertNote({ id: parentDb.id, db: { ...parentDb.db!, props: parentDb.db!.props.map(x => x.id === p.id ? { ...x, options: [...(x.options ?? []), { name, color: '#c9a7ff' }] } : x) } })} /></div>)}</div>}
-        {note.locked && <div className="lock-bar">🔒 Página travada — só leitura <button onClick={() => save({ locked: false })}>Destravar</button></div>}
+        {note.locked && <div className="lock-bar"><Ic n="lock" /> Página travada — só leitura <button onClick={() => save({ locked: false })}>Destravar</button></div>}
         {outline && !note.db && (() => { const hs = note.body.split('\n').map(l => /^(#{1,3})\s+(.+)/.exec(l)).filter(Boolean) as RegExpExecArray[]
           return <nav className="outline"><div className="side-sec" style={{ padding: '0 0 6px' }}>Sumário</div>
             {hs.length ? hs.map((h, i) => <button key={i} style={{ paddingLeft: (h[1].length - 1) * 14 + 8 }} onClick={() => { const t = h[2].replace(/[*_`]/g, '').trim(); const el = [...document.querySelectorAll('.bn-editor [data-content-type="heading"]')].find(x => x.textContent?.trim() === t); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}>{h[2].replace(/[*_`]/g, '')}</button>)
               : <span className="muted" style={{ fontSize: 13 }}>Sem títulos ainda — use / Título.</span>}</nav> })()}
-        {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar">🔐 Página com senha, aberta só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
-        {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}>🔐</div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
+        {note.cofre && cofreAberto?.id === note.id && <div className="lock-bar"><Ic n="lock-keyhole" /> Página com senha, aberta só agora <button onClick={() => setCofreAberto(null)}>Trancar</button></div>}
+        {note.cofre && cofreAberto?.id !== note.id ? <div className="cofre-f"><div style={{ fontSize: 46 }}><Ic n="lock-keyhole" /></div><b>Página protegida por senha</b><span className="muted">O conteúdo fica cifrado no aparelho e nos backups.</span><button className="btn primary" onClick={() => void abrirCofre()}>Abrir com a senha</button></div> :
         note.db ? <Database db={note} open={open} /> :
           <Suspense fallback={<div className="skel">{[90, 70, 82, 55, 76].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>}><NotionEditor key={note.id + ':' + rev + (note.locked || leitura ? ':l' : '') + (note.cofre ? ':c' : '')} readOnly={note.locked || leitura} pageDoc={id => { const n = data.notes.find(x => x.id === id); return n ? ((n.doc as BnBlock[] | undefined)?.length ? n.doc as BnBlock[] : mdToBn(n.body) as BnBlock[]) : undefined }} pageList={() => data.notes.filter(n => !n.trashed && n.id !== note.id && !isDb(n.parentId)).map(n => ({ id: n.id, title: n.title, icon: n.icon }))} onReady={e => { ed.current = e }} onKai={kaiTool} doc={note.cofre && cofreAberto ? cofreAberto.doc : note.doc} body={note.cofre && cofreAberto ? cofreAberto.body : note.body} onChange={(doc, body) => { if (note.cofre && cofreAberto) { setCofreAberto({ ...cofreAberto, doc, body }); guardarCofre(note.id, cofreAberto.chave, note.cofre.sal, doc, body) } else { meuTexto.current = { id: note.id, body }; save({ doc, body }); guardarRascunho(note.id, body) } }} onLink={link}
             page={id => { const p = data.notes.find(n => n.id === id && !n.trashed); return p && { title: p.title, icon: p.icon, open: () => open(p.id) } }}
             renderDb={id => { const db = data.notes.find(n => n.id === id && n.db && !n.trashed); return db ? <div>
-              <button className="bdb-t" onClick={() => open(db.id)}>{db.icon} {db.title || 'Banco de dados'} <span className="muted">↗</span></button><Database db={db} open={open} /></div> : null }}
+              <button className="bdb-t" onClick={() => open(db.id)}>{iconePagina(db.icon, true)} {db.title || 'Banco de dados'} <span className="muted"><Ic n="arrow-up-right" /></span></button><Database db={db} open={open} /></div> : null }}
             onCreate={kind => {
             if (kind === 'dbview') { const n = upsertNote({ title: 'Banco de dados', icon: '🗂️', parentId: note.id, folder: 'Geral', body: '', db: newDb() }); return n.id }
             const n = upsertNote({ title: 'Nova página', icon: '📄', parentId: note.id, folder: 'Geral', body: '' })
@@ -524,16 +526,16 @@ export default function Notes() {
           }} /></Suspense>}
 
         {!note.db && <div className="subpages">
-          {kids(note.id).map(k => <motion.button key={k.id} className="subpage" whileHover={{ x: 3 }} onClick={() => open(k.id)}><span>{k.icon ?? '📄'}</span>{k.title}</motion.button>)}
+          {kids(note.id).map(k => <motion.button key={k.id} className="subpage" whileHover={{ x: 3 }} onClick={() => open(k.id)}><span>{iconePagina(k.icon)}</span>{k.title}</motion.button>)}
           <button className="subpage ghost" onClick={() => create({ parentId: note.id })}><span>＋</span>Subpágina</button>
         </div>}
         <Comments note={note} save={save} quem={data.settings.userName?.split(" ")[0]} />
         {backlinks.length > 0 && <div className="backlinks"><div className="side-sec" style={{ padding: '0 0 8px' }}>Mencionada em</div>
-          {backlinks.map(b => <button key={b.id} className="subpage" onClick={() => open(b.id)}><span>{b.icon ?? '📄'}</span>{b.title}</button>)}</div>}
+          {backlinks.map(b => <button key={b.id} className="subpage" onClick={() => open(b.id)}><span>{iconePagina(b.icon)}</span>{b.title}</button>)}</div>}
       </motion.div>}</AnimatePresence>
     </div>
     {notaLado && notaLado.id !== note?.id && <aside className="nota-lado" aria-label="Página ao lado">
-      <div className="crumbs"><b style={{ flex: 1 }}>{notaLado.icon ?? '📄'} {notaLado.title || 'Sem título'}</b>
+      <div className="crumbs"><b style={{ flex: 1 }}>{iconePagina(notaLado.icon)} {notaLado.title || 'Sem título'}</b>
         <button className="btn ghost sm" onClick={() => { open(notaLado.id); setLado(null) }} title="Abrir esta como principal">⇄</button>
         <button className="btn ghost sm icon" aria-label="Fechar página ao lado" onClick={() => setLado(null)}><Icon n="x" s={14} /></button></div>
       {notaLado.cofre || notaLado.db ? <p className="muted" style={{ padding: 16 }}>Abra esta página como principal para ver.</p> :

@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { Btn, Card } from './ui'
 import { msClientId, msConnected, msDisconnect, msExcelUrl, msStartLogin, msSyncCalendar, msUser, msWaitLogin, setMsClientId, type DeviceCode } from '../lib/msgraph'
 import { play } from '../lib/sound'
+import { Ic } from './Ic'
 
 /** Conta Microsoft direto: agenda do Outlook (qualquer aparelho) + planilha do Excel ao vivo no OneDrive. */
 export function MsAccount() {
@@ -32,7 +33,7 @@ export function MsAccount() {
   return <Card title="📅 Outlook em qualquer aparelho (conta Microsoft)" sub={on ? (msUser() ?? 'conectada') : id ? 'pronto para conectar' : 'esperando o ID do app da TI'}>
     {!on ? <>
       <div className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>Conecta direto na sua conta (pessoal ou do trabalho) e funciona no PC, no site e no celular: a agenda do Outlook entra no Calendário e a planilha do Kairotec fica <b>sempre atualizada no seu OneDrive</b> — e o que você mudar no Excel volta para o app. Conectado, você também pode <b>criar compromissos no Outlook direto do app</b> (mão dupla).</div>
-      {!id && <div className="ms-espera">⏳ Falta só o <b>ID do aplicativo</b> que a TI vai te passar. Quando chegar, cole aqui embaixo e toque em Conectar.</div>}
+      {!id && <div className="ms-espera"><Ic n="hourglass" /> Falta só o <b>ID do aplicativo</b> que a TI vai te passar. Quando chegar, cole aqui embaixo e toque em Conectar.</div>}
       <details className="ms-how"><summary>Passo a passo (5 min, grátis, uma vez só)</summary><ol>
         <li>Abra <b>portal.azure.com</b> e entre com a mesma conta.</li>
         <li>Procure <b>“Registros de aplicativo”</b> → <b>Novo registro</b>. Nome: Kairotec. Tipo de conta: <b>“Contas em qualquer diretório organizacional e contas pessoais”</b>. Registrar.</li>
@@ -43,16 +44,16 @@ export function MsAccount() {
         <Btn variant="sm primary" disabled={!/^[0-9a-f-]{36}$/i.test(id.trim()) || busy} onClick={login}>{busy ? 'Aguardando…' : 'Conectar'}</Btn></div>
       <AnimatePresence>{dc && <motion.div className="ms-code" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         <span>1. Abra</span><a href={dc.verification_uri} target="_blank" rel="noreferrer"><b>{dc.verification_uri.replace('https://', '')}</b></a>
-        <span>2. Digite o código (já copiei 📋)</span><code>{dc.user_code}</code>
+        <span>2. Digite o código (já copiei <Ic n="clipboard-list" />)</span><code>{dc.user_code}</code>
         <span className="muted">3. Entre com a sua conta e volte aqui — eu continuo sozinha.</span>
         <Btn variant="sm ghost" onClick={() => { cancel.current = true; setDc(null); setBusy(false) }}>Cancelar</Btn>
       </motion.div>}</AnimatePresence>
     </> : <>
       <label className="list-row"><input type="checkbox" checked={!!s.msOutlook} onChange={e => setSettings({ msOutlook: e.target.checked })} />
-        <div style={{ flex: 1 }}><b>📅 Agenda do Outlook</b><div className="muted" style={{ fontSize: 12 }}>A cada 15 minutos, de 7 dias atrás até 60 à frente. Ao criar um evento, marque “Criar também no Outlook”.</div></div>
+        <div style={{ flex: 1 }}><b><Ic n="calendar" /> Agenda do Outlook</b><div className="muted" style={{ fontSize: 12 }}>A cada 15 minutos, de 7 dias atrás até 60 à frente. Ao criar um evento, marque “Criar também no Outlook”.</div></div>
         <Btn variant="sm" disabled={busy} onClick={syncNow}>{busy ? '…' : 'Agora'}</Btn></label>
       <label className="list-row"><input type="checkbox" checked={!!s.msExcel} onChange={e => setSettings({ msExcel: e.target.checked })} />
-        <div style={{ flex: 1 }}><b>📊 Excel ao vivo no OneDrive</b><div className="muted" style={{ fontSize: 12 }}>OneDrive/Kairotec/Kairotec.xlsx se atualiza sozinho. Mudou status, prazo ou criou linha na aba Tarefas? Volta para o app em até 5 min.</div></div>
+        <div style={{ flex: 1 }}><b><Ic n="chart-column" /> Excel ao vivo no OneDrive</b><div className="muted" style={{ fontSize: 12 }}>OneDrive/Kairotec/Kairotec.xlsx se atualiza sozinho. Mudou status, prazo ou criou linha na aba Tarefas? Volta para o app em até 5 min.</div></div>
         <Btn variant="sm" onClick={async () => { const u = await msExcelUrl(); if (u) window.open(u, '_blank'); else toast('A planilha aparece em instantes') }}>Abrir</Btn></label>
       <div className="row" style={{ justifyContent: 'flex-end' }}><Btn variant="sm ghost" onClick={() => { msDisconnect(); setOn(false); setSettings({ msOutlook: false, msExcel: false }); toast('Conta Microsoft desconectada') }}>Desconectar</Btn></div>
     </>}

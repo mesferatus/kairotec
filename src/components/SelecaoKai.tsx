@@ -6,6 +6,7 @@ import { llmMode } from '../lib/llm'
 import { parseQuick } from '../lib/parse'
 import { play } from '../lib/sound'
 import { kaiDo } from './Kai'
+import { Ic } from './Ic'
 
 /**
  * Selecione um texto em qualquer tela (notas, tarefas, conversa…) e aparece um balãozinho da Kai:
@@ -45,7 +46,7 @@ export function SelecaoKai() {
   return <AnimatePresence>{sel && <motion.div className="sel-kai" role="toolbar" aria-label="Kai com o texto selecionado" style={{ left: sel.x, top: sel.y }}
     initial={{ opacity: 0, y: -6, scale: .9, x: '-50%' }} animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }} exit={{ opacity: 0, scale: .9, x: '-50%' }} transition={{ type: 'spring', stiffness: 420, damping: 28 }}
     onPointerDown={e => e.preventDefault()}>
-    <span className="sel-kai-oi">✨ Kai</span>
+    <span className="sel-kai-oi"><Ic n="sparkles" /> Kai</span>
     <button onClick={() => { pedirKai(`Resume:\n\n${sel.t}`); feito() }}>Resumir</button>
     <button onClick={() => virarTarefa(sel.t)}>{sel.t.includes('\n') ? 'Virar tarefas' : 'Virar tarefa'}</button>
     <button onClick={() => { if (!cerebro) { toast('✍️ Para melhorar textos, ligue o cérebro em Kai → Configurar'); return } pedirKai(`Melhore este texto (mais claro e profissional), mantendo o sentido:\n\n${sel.t}`); feito() }}>Melhorar</button>

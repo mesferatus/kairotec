@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Btn, Icon, spring } from './ui'
+import { comIcones } from '../lib/comIcones'
 import { KaiFace } from './Kai'
 import { extractActions } from '../lib/kaidoc'
 import { applyActions, describe, donoDaTarefa, type Action } from '../lib/ai'
@@ -50,17 +51,17 @@ export function Meeting() {
         <button className="btn ghost icon" onClick={async () => { if (done || await confirmar('Fechar sem salvar a reunião?', { ok: 'Fechar', perigo: true })) { stop.current?.(); setOpen(false) } }} aria-label="Fechar"><Icon n="x" /></button></div>
       {!done ? <><div className="modal-b">
         <input className="ntitle meet-t" placeholder="Assunto da reunião" value={title} onChange={e => setTitle(e.target.value)} autoFocus />
-        <input className="input" placeholder="👥 Participantes (ex.: Ana, time de transporte)" value={who} onChange={e => setWho(e.target.value)} />
+        <input className="input" placeholder="Participantes (ex.: Ana, time de transporte)" value={who} onChange={e => setWho(e.target.value)} />
         <div className="meet-grid">
           <textarea className="input" rows={7} placeholder={'Pauta (um item por linha)\nStatus do inbound\nLead time fornecedores'} value={pauta} onChange={e => setPauta(e.target.value)} />
           <div className="meet-notes"><textarea className="input" rows={7} placeholder={'Anotações… escreva naturalmente:\n"Preciso mandar o relatório sexta"\n"João vai revisar o OTIF amanhã"\n"Reunião de follow-up dia 18 às 10h"'} value={notes} onChange={e => setNotes(e.target.value)} />
             <motion.button className={`mic sm ${rec ? 'on' : ''}`} whileTap={{ scale: .9 }} onClick={mic} aria-label="Ditar"><Icon n="mic" s={18} /></motion.button></div>
         </div>
       </div>
-      <div className="modal-f"><span className="muted" style={{ fontSize: 12.5, marginRight: 'auto' }}>Ao encerrar, eu salvo em Notas e separo as tarefas ✨</span><Btn variant="primary" onClick={finish}><Icon n="check" /> Encerrar reunião</Btn></div></>
+      <div className="modal-f"><span className="muted" style={{ fontSize: 12.5, marginRight: 'auto' }}>Ao encerrar, eu salvo em Notas e separo as tarefas</span><Btn variant="primary" onClick={finish}><Icon n="check" /> Encerrar reunião</Btn></div></>
       : <><div className="modal-b">
         <div className="row" style={{ gap: 10 }}><KaiFace size={40} mood="happy" /><span>Reunião salva em <b>Notas → Reuniões</b>. Achei isto nas anotações:</span></div>
-        {done.acts.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" checked={!!done.on[i]} onChange={e => setDone(d => d && ({ ...d, on: { ...d.on, [i]: e.target.checked } }))} /><span>{describe(data, a)}</span></label>)}
+        {done.acts.map((a, i) => <label key={i} className="ai-act"><input type="checkbox" checked={!!done.on[i]} onChange={e => setDone(d => d && ({ ...d, on: { ...d.on, [i]: e.target.checked } }))} /><span>{comIcones(describe(data, a))}</span></label>)}
       </div>
       <div className="modal-f"><Btn variant="ghost" onClick={() => setOpen(false)} style={{ marginRight: 'auto' }}>Só a nota</Btn>
         <Btn variant="primary" onClick={() => { const ch = done.acts.filter((_, i) => done.on[i]); replaceAll(applyActions(data, ch)); play('pop'); toast(`${ch.length} ${ch.length === 1 ? 'item criado' : 'itens criados'} da reunião ✨`); setOpen(false) }}><Icon n="check" /> Criar selecionados</Btn></div></>}

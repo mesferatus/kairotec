@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Ic } from './Ic'
 
 /** Escrever com caneta (ou dedo/mouse) e virar texto pelo leitor de letras (OCR, roda no aparelho). */
 export default function EscritaMao({ onTexto, fechar }: { onTexto: (t: string) => void; fechar: () => void }) {
@@ -26,7 +27,7 @@ export default function EscritaMao({ onTexto, fechar }: { onTexto: (t: string) =
     setLendo(false)
   }
   return createPortal(<div className="cita-esc-bg" onClick={fechar}><div className="cita-esc mao" role="dialog" aria-label="Escrever à mão" onClick={e => e.stopPropagation()}>
-    <div className="slash-t">✍️ Escreva aqui (caneta, dedo ou mouse)</div>
+    <div className="slash-t"><Ic n="pen-line" /> Escreva aqui (caneta, dedo ou mouse)</div>
     <canvas ref={cv} className="mao-cv" style={{ touchAction: 'none' }} />
     {erro && <small style={{ color: 'var(--warn)' }}>{erro}</small>}
     <div className="row" style={{ gap: 6 }}><button className="btn ghost sm" onClick={limpar}>Limpar</button><span className="sp" style={{ flex: 1 }} /><button className="btn ghost sm" onClick={fechar}>Cancelar</button><button className="btn primary sm" disabled={lendo} onClick={() => void ler()}>{lendo ? 'Lendo…' : 'Virar texto'}</button></div>

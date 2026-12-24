@@ -5,6 +5,7 @@ import { KaiFace } from './Kai'
 import { iso, addDays } from '../lib/date'
 import { speak } from '../lib/speech'
 import type { Data } from '../lib/types'
+import { Ic } from './Ic'
 
 const FACES = ['😣', '😕', '😐', '🙂', '🤩'] as const
 
@@ -46,10 +47,10 @@ export function Evening() {
   }
   return <AnimatePresence>{open && <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={e => e.target === e.currentTarget && fechar()}>
     <motion.div className="modal evening" initial={{ y: 30, scale: .96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, opacity: 0 }}>
-      <div className="row" style={{ gap: 12 }}><KaiFace size={52} mood="happy" /><div><b style={{ fontSize: 18 }}>Como foi seu dia? 🌙</b><div className="muted" style={{ fontSize: 13 }}>Leva 20 segundos.</div></div></div>
+      <div className="row" style={{ gap: 12 }}><KaiFace size={52} mood="happy" /><div><b style={{ fontSize: 18 }}>Como foi seu dia?</b><div className="muted" style={{ fontSize: 13 }}>Leva 20 segundos.</div></div></div>
       <div className="ev-faces">{FACES.map((f, i) => <motion.button key={f} whileTap={{ scale: .85 }} className={mood === i + 1 ? 'on' : ''} onClick={() => setMood(i + 1)}>{f}</motion.button>)}</div>
       <textarea className="input" rows={2} placeholder="Uma frase sobre hoje (opcional)" value={txt} onChange={e => setTxt(e.target.value)} />
-      <div><b style={{ fontSize: 14 }}>🌅 Amanhã eu foco em:</b>
+      <div><b style={{ fontSize: 14 }}><Ic n="sunrise" /> Amanhã eu foco em:</b>
         {cands.length ? cands.map(t => <label key={t.id} className="ev-task"><input type="checkbox" checked={!!pick[t.id]} onChange={e => setPick(p => ({ ...p, [t.id]: e.target.checked }))} /> <span>{t.title}</span>{t.due && <small className="muted">{t.due.slice(8)}/{t.due.slice(5, 7)}</small>}</label>)
           : <div className="muted" style={{ fontSize: 13 }}>Nada pendente — amanhã é livre ✿</div>}</div>
       <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}><button className="btn ghost" onClick={fechar}>Hoje não</button><button className="btn primary" onClick={salvar}>Salvar e planejar</button></div>

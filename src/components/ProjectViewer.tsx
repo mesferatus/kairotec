@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { lerProjeto, type ProjetoPublico } from '../lib/shareprojeto'
 import { KaiFace } from './Kai'
+import { comIcones } from '../lib/comIcones'
 
 const dt = (x?: string) => x ? x.slice(5).split('-').reverse().join('/') : '—'
 
@@ -23,11 +24,11 @@ export function ProjectViewer({ id }: { id: string }) {
         <div className="bar" style={{ margin: '14px 0 4px' }} aria-label={`${p.pct}% concluído`}><i style={{ width: `${p.pct}%`, background: p.cor }} /></div>
         <small className="muted">{p.pct}% concluído · {p.entregas.filter(e => e.feita).length} de {p.entregas.length} entregas</small>
         {!!p.marcos.length && <><h2 style={{ fontSize: 16, margin: '16px 0 6px' }}>Marcos</h2>
-          <ul>{p.marcos.map((m, i) => <li key={i} className={m.feito ? 'done' : ''}><span>{m.feito ? '✅' : '◇'} {m.titulo}</span> <small className="muted">{dt(m.data)}</small></li>)}</ul></>}
+          <ul>{p.marcos.map((m, i) => <li key={i} className={m.feito ? 'done' : ''}><span>{comIcones(m.feito ? '✅' : '◇')} {m.titulo}</span> <small className="muted">{dt(m.data)}</small></li>)}</ul></>}
         <h2 style={{ fontSize: 16, margin: '16px 0 6px' }}>Entregas</h2>
         <ul>{p.entregas.map((e, i) => <li key={i} className={e.feita ? 'done' : ''}><span>{e.titulo}</span> <small className="muted">{e.status} · <span style={{ color: !e.feita && e.prazo && e.prazo < hoje ? 'var(--bad)' : undefined }}>{dt(e.prazo)}</span></small></li>)}</ul>
       </>}
-      <small className="muted">Feito com o <a href={location.pathname}>Kairotec</a> 🌙</small>
+      <small className="muted">Feito com o <a href={location.pathname}>Kairotec</a></small>
     </div>
   </div>
 }

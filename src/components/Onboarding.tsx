@@ -5,6 +5,7 @@ import { useStore } from '../lib/store'
 import { THEMES } from '../lib/temas'
 import { Logo } from './Logo'
 import { Btn, Icon, spring } from './ui'
+import { Ic } from './Ic'
 
 const COLORS = ['#e6a87c', '#b9c7e8', '#9fcf9a', '#f0a6ca', '#f0c27a', '#9fd3c7']
 
@@ -32,8 +33,8 @@ export function Onboarding() {
     <div key="2" className="ob-step">
       <h2>Como quer começar?</h2>
       <div className="ob-choice">
-        <button className={fresh ? 'on' : ''} onClick={() => setFresh(true)}><b>✨ Do zero</b><span>App limpo, só com o que você criar</span></button>
-        <button className={!fresh ? 'on' : ''} onClick={() => setFresh(false)}><b>👀 Com exemplos</b><span>Tarefas e notas de mentira para explorar</span></button>
+        <button className={fresh ? 'on' : ''} onClick={() => setFresh(true)}><b><Ic n="sparkles" /> Do zero</b><span>App limpo, só com o que você criar</span></button>
+        <button className={!fresh ? 'on' : ''} onClick={() => setFresh(false)}><b><Ic n="eye" /> Com exemplos</b><span>Tarefas e notas de mentira para explorar</span></button>
       </div>
       <p className="muted" style={{ marginTop: 8 }}>{fresh ? 'Crie seus projetos (você pode pular e criar depois):' : 'Projetos de exemplo — adicione os seus:'}</p>
       <div className="row wrap" style={{ justifyContent: 'center', gap: 8 }}>
@@ -49,7 +50,7 @@ export function Onboarding() {
       <AnimatePresence mode="wait"><motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: .22 }}>{steps[step]}</motion.div></AnimatePresence>
       <div className="modal-f" style={{ justifyContent: 'space-between' }}>
         {step > 0 ? <Btn variant="ghost" onClick={() => setStep(step - 1)}><Icon n="left" s={15} /> Voltar</Btn> : <Btn variant="ghost" onClick={finish}>Pular</Btn>}
-        {step < steps.length - 1 ? <Btn variant="primary" onClick={() => setStep(step + 1)}>Continuar <Icon n="right" s={15} /></Btn> : <Btn variant="primary" onClick={finish}>Começar ✨</Btn>}
+        {step < steps.length - 1 ? <Btn variant="primary" onClick={() => setStep(step + 1)}>Continuar <Icon n="right" s={15} /></Btn> : <Btn variant="primary" onClick={finish}>Começar</Btn>}
       </div>
     </motion.div>
   </motion.div>

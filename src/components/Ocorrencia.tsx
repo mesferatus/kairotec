@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store'
 import { Modal } from './ui'
 import { requestNote } from '../lib/nav'
+import { Ic } from './Ic'
 
 const TIPOS = ['Atraso de fornecedor', 'Avaria', 'Falta de material', 'Erro de documento', 'Divergência de quantidade', 'Outro']
 
@@ -27,6 +28,6 @@ export default function Ocorrencia() {
     <div className="field"><label>O que aconteceu</label><textarea className="input" rows={3} value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} placeholder="Ex.: carga chegou 2 dias atrasada, 3 caixas amassadas" /></div>
     <div className="row" style={{ gap: 8 }}><div className="field" style={{ flex: 1 }}><label>Ação</label><input className="input" value={f.acao} onChange={e => setF({ ...f, acao: e.target.value })} placeholder="Ex.: pedir nota de débito" /></div>
       <div className="field"><label>Prazo da ação</label><input className="input" type="date" value={f.prazo} onChange={e => setF({ ...f, prazo: e.target.value })} /></div></div>
-    <small className="muted">Com fornecedor preenchido, a tarefa entra em “Esperando por” e aparece no 👥 follow-up.</small>
+    <small className="muted">Com fornecedor preenchido, a tarefa entra em “Esperando por” e aparece no <Ic n="users" /> follow-up.</small>
   </Modal>
 }

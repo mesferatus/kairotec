@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type PointerEvent as PE, type WheelEvent as WE } from 'react'
 import { motion } from 'framer-motion'
 import type { Note } from '../lib/types'
+import { iconePagina } from '../lib/comIcones'
 
 type Tipo = 'filho' | 'link' | 'tag'
 type No = { n: Note; x: number; y: number; deg: number }
@@ -97,7 +98,8 @@ export function PageMap({ notes, open, current }: { notes: Note[]; open: (id: st
           <title>{n.title || 'Sem título'}</title>
           <circle cx={x} cy={y} r={r + 5} fill="var(--accent)" opacity={n.id === current || hov === n.id ? .22 : 0} />
           <circle cx={x} cy={y} r={r} fill={n.id === current ? 'var(--accent)' : 'var(--card-2)'} stroke="var(--accent)" strokeWidth={2} />
-          <text x={x} y={y + r * .36} textAnchor="middle" fontSize={r * .95}>{n.icon ?? '📄'}</text>
+          {typeof iconePagina(n.icon) === 'string' ? <text x={x} y={y + r * .36} textAnchor="middle" fontSize={r * .95}>{n.icon}</text>
+            : <g transform={`translate(${x - r * .55} ${y - r * .55})`} style={{ fontSize: r * .95 }}>{iconePagina(n.icon)}</g>}
           <rect x={x - w / 2} y={y + r + 6} width={w} height={22} rx={11} fill="var(--panel)" stroke="var(--line)" />
           <text x={x} y={y + r + 21} textAnchor="middle" fontSize={12.5} fontWeight={600} fill="var(--text)">{nome}</text>
         </motion.g> })}

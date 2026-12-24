@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { EV_NOTA_ABERTA, requestNote } from '../lib/nav'
+import { rotuloPagina } from '../lib/comIcones'
 
 /** Uma aba = uma tela (e, no caderno, a página aberta). */
 type Aba = { id: string; view: string; nota?: string }
@@ -50,7 +51,7 @@ export function Abas({ view, setView, nomes }: { view: string; setView: (v: stri
   const titulo = (a: Aba) => a.view === 'notas' && a.nota ? (() => { const n = data.notes.find(x => x.id === a.nota); return n ? `${n.icon ?? '📄'} ${n.title || 'Sem título'}` : nomes.notas })() : nomes[a.view] ?? a.view
   return <nav className="abas" role="tablist" aria-label="Abas abertas">
     {st.abas.map(a => <div key={a.id} role="tab" aria-selected={a.id === on.id} className={`aba ${a.id === on.id ? 'on' : ''}`} onClick={() => ir(a)} onAuxClick={e => { if (e.button === 1) fechar(a.id) }} title={titulo(a)}>
-      <span>{titulo(a)}</span><button aria-label={`Fechar aba ${titulo(a)}`} onClick={e => { e.stopPropagation(); fechar(a.id) }}>×</button></div>)}
+      <span>{rotuloPagina(titulo(a))}</span><button aria-label={`Fechar aba ${titulo(a)}`} onClick={e => { e.stopPropagation(); fechar(a.id) }}>×</button></div>)}
     <button className="aba-nova" title="Nova aba (Ctrl+T)" aria-label="Nova aba" onClick={nova}>＋</button>
   </nav>
 }
