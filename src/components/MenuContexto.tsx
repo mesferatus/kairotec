@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EV_MENU, type PedidoMenu } from '../lib/menuContexto'
+import { comIcones } from '../lib/comIcones'
 
 export function MenuContexto() {
   const [m, setM] = useState<PedidoMenu | null>(null)
@@ -15,6 +16,6 @@ export function MenuContexto() {
   return createPortal(<AnimatePresence>{m && <div className="mt-bg" onMouseDown={() => setM(null)} onContextMenu={e => { e.preventDefault(); setM(null) }}>
     <motion.div className="mt" role="menu" aria-label={m.titulo} style={{ left, top, width: W }} initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }} onMouseDown={e => e.stopPropagation()}>
       <div className="mt-t">{m.titulo}</div>
-      {m.itens.map(i => <button key={i.label} role="menuitem" className={i.perigo ? 'mt-del' : undefined} onClick={() => { setM(null); i.run() }}>{i.label}</button>)}
+      {m.itens.map(i => <button key={i.label} role="menuitem" className={i.perigo ? 'mt-del' : undefined} onClick={() => { setM(null); i.run() }}>{comIcones(i.label)}</button>)}
     </motion.div></div>}</AnimatePresence>, document.body)
 }

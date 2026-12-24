@@ -3,6 +3,7 @@ import { WidgetVista } from './WidgetVista'
 import { KEY } from '../lib/persist'
 import { lerDados, temaDe } from '../lib/lerdados'
 import type { Data, WidgetCfg } from '../lib/types'
+import { comIcones } from '../lib/comIcones'
 
 /*
  * Janelinha de um widget na área de trabalho do PC (?widget=<id>). Recebe a configuração do processo do app
@@ -57,7 +58,7 @@ export function WidgetJanela({ id }: { id: string }) {
   return <div className={`wj ${travado ? 'travado' : ''} ${movendo ? 'movendo' : ''}`} onPointerDown={comecar('mover')} {...eventos}>
     <div className="wj-bar"><span className="wj-arrasta" title={travado ? 'Posição travada' : 'Arraste para mover'}>⠿</span>
       <div className="wj-bts">
-        <button className={`wj-x trava ${travado ? 'on' : ''}`} onClick={() => { const t = !travado; setCfg({ ...cfg, travado: t }); d?.widgetMuda?.(id, { travado: t }) }} aria-label={travado ? 'Destravar posição' : 'Travar posição'} title={travado ? 'Destravar posição' : 'Travar posição'}>{travado ? '🔒' : '🔓'}</button>
+        <button className={`wj-x trava ${travado ? 'on' : ''}`} onClick={() => { const t = !travado; setCfg({ ...cfg, travado: t }); d?.widgetMuda?.(id, { travado: t }) }} aria-label={travado ? 'Destravar posição' : 'Travar posição'} title={travado ? 'Destravar posição' : 'Travar posição'}>{comIcones(travado ? '🔒' : '🔓')}</button>
         <button className="wj-x" onClick={() => d?.widgetFechar?.(id)} aria-label="Tirar da área de trabalho" title="Tirar da área de trabalho">✕</button>
       </div>
     </div>

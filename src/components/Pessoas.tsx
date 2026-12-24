@@ -4,6 +4,7 @@ import { Modal } from './ui'
 import { pessoas, diasDesde, textoCobranca } from '../lib/pessoas'
 import { requestNote } from '../lib/nav'
 import { useEditors } from './editors'
+import { Ic } from './Ic'
 
 /** Pessoas: com quem você trabalha, o que está com cada uma, o que você espera delas (follow-up) e a página de 1:1. Evento kairotec:pessoas. */
 export default function Pessoas({ irNotas }: { irNotas: () => void }) {
@@ -26,15 +27,15 @@ export default function Pessoas({ irNotas }: { irNotas: () => void }) {
   }
   return <Modal open={aberto} onClose={() => setAberto(false)} title="👥 Pessoas e follow-up">
     <input className="input" placeholder="Buscar pessoa…" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar pessoa" style={{ marginBottom: 10 }} />
-    {!lista.length && <div className="muted" style={{ padding: 10, fontSize: 13 }}>As pessoas aparecem aqui quando você marca um responsável numa tarefa, usa “⏳ Esperando por” ou escreve “@Nome” numa ata de reunião.</div>}
+    {!lista.length && <div className="muted" style={{ padding: 10, fontSize: 13 }}>As pessoas aparecem aqui quando você marca um responsável numa tarefa, usa “<Ic n="hourglass" /> Esperando por” ou escreve “@Nome” numa ata de reunião.</div>}
     <div className="pessoas">{lista.map(p => <div key={p.nome} className="pessoa">
       <div className="row" style={{ gap: 8 }}><span className="pessoa-av" aria-hidden>{p.nome[0]?.toUpperCase()}</span><b style={{ flex: 1 }}>{p.nome}</b>
         {p.reunioes > 0 && <small className="muted">{p.reunioes} reuniões</small>}
-        <button className="btn ghost sm" onClick={() => pagina11(p.nome, p.pagina)}>📓 {p.pagina ? 'Nova conversa 1:1' : 'Criar página 1:1'}</button></div>
-      {p.esperando.length > 0 && <div className="pessoa-sec"><small className="muted">⏳ Você espera de {p.nome.split(' ')[0]}</small>
+        <button className="btn ghost sm" onClick={() => pagina11(p.nome, p.pagina)}><Ic n="notebook" /> {p.pagina ? 'Nova conversa 1:1' : 'Criar página 1:1'}</button></div>
+      {p.esperando.length > 0 && <div className="pessoa-sec"><small className="muted"><Ic n="hourglass" /> Você espera de {p.nome.split(' ')[0]}</small>
         {p.esperando.map(t => { const dd = t.esperando?.desde ? diasDesde(t.esperando.desde) : 0; return <button key={t.id} className="pessoa-t" onClick={() => openTask(t)}><span style={{ flex: 1 }}>{t.title}</span><small style={{ color: dd >= 7 ? 'var(--warn)' : 'var(--muted)' }}>{dd ? `há ${dd} d` : 'hoje'}</small></button> })}
-        <button className="btn ghost sm" onClick={async () => { const txt = textoCobranca(p.nome, p.esperando); try { await navigator.clipboard.writeText(txt); toast('✉️ Texto de cobrança copiado: cole no Teams ou WhatsApp') } catch { toast(txt) } }}>✉️ Copiar cobrança</button></div>}
-      {p.responsavel.length > 0 && <div className="pessoa-sec"><small className="muted">👤 Com {p.nome.split(' ')[0]}</small>
+        <button className="btn ghost sm" onClick={async () => { const txt = textoCobranca(p.nome, p.esperando); try { await navigator.clipboard.writeText(txt); toast('✉️ Texto de cobrança copiado: cole no Teams ou WhatsApp') } catch { toast(txt) } }}><Ic n="mail" /> Copiar cobrança</button></div>}
+      {p.responsavel.length > 0 && <div className="pessoa-sec"><small className="muted"><Ic n="user" /> Com {p.nome.split(' ')[0]}</small>
         {p.responsavel.map(t => <button key={t.id} className="pessoa-t" onClick={() => openTask(t)}><span style={{ flex: 1 }}>{t.title}</span>{t.due && <small className="muted">{new Date(t.due + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</small>}</button>)}</div>}
     </div>)}</div>
   </Modal>

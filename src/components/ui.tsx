@@ -2,6 +2,7 @@ import { AnimatePresence, animate, motion, type HTMLMotionProps } from 'framer-m
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { playConcluir } from '../lib/sound'
+import { comIcones } from '../lib/comIcones'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 32, mass: .7 } as const
 
@@ -35,7 +36,7 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
   const id = useId()
   return <div className="seg">{options.map(o => (
     <button key={o.v} className={o.v === value ? 'on' : ''} onClick={() => onChange(o.v)}>
-      {o.v === value && <motion.div layoutId={id} className="pill" transition={spring} />}<span>{o.l}</span>
+      {o.v === value && <motion.div layoutId={id} className="pill" transition={spring} />}<span>{comIcones(o.l)}</span>
     </button>))}</div>
 }
 
@@ -45,7 +46,7 @@ export function Modal({ open, onClose, title, children, footer, lado }: { open: 
   return createPortal(<AnimatePresence>{open && (
     <motion.div className={`overlay ${lado ? 'lado' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
       <motion.div className="modal" initial={lado ? { opacity: 0, x: 60 } : { opacity: 0, y: 16, scale: .97 }} animate={lado ? { opacity: 1, x: 0 } : { opacity: 1, y: 0, scale: 1 }} exit={lado ? { opacity: 0, x: 40 } : { opacity: 0, y: 8, scale: .98 }} transition={spring} onMouseDown={e => e.stopPropagation()}>
-        <div className="modal-h">{title}<button className="btn ghost icon" onClick={onClose}><Icon n="x" /></button></div>
+        <div className="modal-h"><span>{comIcones(title)}</span><button className="btn ghost icon" onClick={onClose}><Icon n="x" /></button></div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
       </motion.div>
@@ -54,7 +55,7 @@ export function Modal({ open, onClose, title, children, footer, lado }: { open: 
 
 export const Card = ({ title, sub, children, delay = 0, className = '', style }: { title?: ReactNode; sub?: ReactNode; children: ReactNode; delay?: number; className?: string; style?: React.CSSProperties }) =>
   <motion.div className={`card ${className}`} style={style} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay }}>
-    {title && <div className="card-h">{title}{sub && <small>{sub}</small>}</div>}
+    {title && <div className="card-h">{typeof title === 'string' ? <span>{comIcones(title)}</span> : title}{sub && <small>{comIcones(sub)}</small>}</div>}
     <div className="card-b">{children}</div>
   </motion.div>
 

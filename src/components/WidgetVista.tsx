@@ -3,6 +3,8 @@ import type { Data, WidgetCfg } from '../lib/types'
 import { diasAte, fonteCss, fraseDoDia, progresso } from '../lib/widgets'
 import { eventsOn } from '../lib/recur'
 import { iso } from '../lib/date'
+import { Ic } from './Ic'
+import { comIcones } from '../lib/comIcones'
 
 /** desenho de um widget da área de trabalho — usado na janelinha do PC e na prévia da tela Widgets */
 export function WidgetVista({ cfg, data, foto, previa, onTexto }: { cfg: WidgetCfg; data: Data | null; foto?: string | null; previa?: boolean; onTexto?: (t: string) => void }) {
@@ -29,11 +31,11 @@ function conteudo(cfg: WidgetCfg, data: Data | null, agora: Date, foto?: string 
       {cfg.data !== false && <div className="wv-data">{cap(agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>}
     </>
   }
-  if (cfg.tipo === 'fotos') return foto ? <img className="wv-foto" src={foto} alt="" /> : <div className="wv-vazio">🖼️<span>Escolha uma pasta de fotos na tela Widgets do app</span></div>
+  if (cfg.tipo === 'fotos') return foto ? <img className="wv-foto" src={foto} alt="" /> : <div className="wv-vazio"><Ic n="image" /><span>Escolha uma pasta de fotos na tela Widgets do app</span></div>
   if (cfg.tipo === 'frase') return <div className="wv-frase">{cfg.texto?.trim() || fraseDoDia(agora)}</div>
   if (cfg.tipo === 'contagem') {
     const n = diasAte(cfg.alvo, agora)
-    return <><div className="wv-num">{n === null ? '—' : Math.abs(n)}</div><div className="wv-sub">{n === null ? 'escolha a data' : n === 0 ? `é hoje: ${cfg.titulo || 'o dia'}! 🎉` : n > 0 ? `${n === 1 ? 'dia' : 'dias'} para ${cfg.titulo || 'a data'}` : `${n === -1 ? 'dia' : 'dias'} desde ${cfg.titulo || 'a data'}`}</div></>
+    return <><div className="wv-num">{n === null ? '—' : Math.abs(n)}</div><div className="wv-sub">{comIcones(n === null ? 'escolha a data' : n === 0 ? `é hoje: ${cfg.titulo || 'o dia'}! 🎉` : n > 0 ? `${n === 1 ? 'dia' : 'dias'} para ${cfg.titulo || 'a data'}` : `${n === -1 ? 'dia' : 'dias'} desde ${cfg.titulo || 'a data'}`)}</div></>
   }
   if (cfg.tipo === 'mes') return <Mes data={data} agora={agora} />
   if (cfg.tipo === 'progresso') {
@@ -50,7 +52,7 @@ function conteudo(cfg: WidgetCfg, data: Data | null, agora: Date, foto?: string 
     }
     const el = Math.max(0, Math.floor((agora.getTime() - new Date(tm.start).getTime()) / 1000)), pomo = tm.mode === 'pomodoro', s = pomo ? 25 * 60 - el : el
     const mm = (x: number) => `${x < 0 ? '+' : ''}${String(Math.floor(Math.abs(x) / 60)).padStart(2, '0')}:${String(Math.abs(x) % 60).padStart(2, '0')}`
-    return <><div className="wv-num">{mm(s)}</div><div className="wv-sub">{pomo ? '🍅 ' : '⏱️ '}{task.title}</div>
+    return <><div className="wv-num">{mm(s)}</div><div className="wv-sub">{comIcones(pomo ? '🍅 ' : '⏱️ ')}{task.title}</div>
       {pomo && <div className="wv-prog"><div className="wv-pl"><span /> <i><b style={{ width: `${Math.min(100, el / 15)}%` }} /></i><em /></div></div>}</>
   }
   if (cfg.tipo === 'reunioes') {

@@ -63,6 +63,7 @@ import { Onboarding } from './components/Onboarding'
 import { FocusTimer } from './components/FocusTimer'
 import { useReminders, useKaiReminders, useLembretesLugar, notify, listenNotifActions, scheduleRoutinesNative } from './lib/reminders'
 import Dashboard from './views/Dashboard'
+import { Ic } from './components/Ic'
 // telas menos usadas carregam sob demanda (abre mais rápido); depois que o app abre, já busca em segundo plano
 const carregar = { Calendar: () => import('./views/Calendar'), Board: () => import('./views/Board'), Notes: () => import('./views/Notes'), Settings: () => import('./views/Settings'), Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets') }
 const Calendar = lazy(carregar.Calendar), Board = lazy(carregar.Board), Notes = lazy(carregar.Notes), Settings = lazy(carregar.Settings)
@@ -244,7 +245,7 @@ function Shell() {
     if (!m) return
     history.replaceState(null, '', location.pathname + location.search)
     if (!applyPairCode(m[1])) { toast('Código de conexão inválido'); return }
-    pullSync(live.current).then(d => { if (d) replaceAll(d); toast('Celular conectado ✨ seus dados chegaram') }).catch(() => toast('Conectado, mas não consegui buscar os dados agora'))
+    pullSync(live.current).then(d => { if (d) replaceAll(d); toast('Celular conectado: seus dados chegaram') }).catch(() => toast('Conectado, mas não consegui buscar os dados agora'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // Outlook (a cada 15 min) e link .ics (a cada 30 min), sozinhos
@@ -544,7 +545,7 @@ function Shell() {
     <AnimatePresence>{splash && <motion.div className="splash" exit={{ opacity: 0, transition: { duration: .35 } }} onClick={() => setSplash(false)}>
       <motion.div initial={{ scale: .6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}><Logo size={96} /></motion.div>
       <motion.b initial={{ opacity: 0, y: 12, letterSpacing: '.2em' }} animate={{ opacity: 1, y: 0, letterSpacing: '-.03em' }} transition={{ delay: .25, duration: .6, ease: [.2, .8, .2, 1] }}>kairotec<span>.</span></motion.b>
-      <motion.small initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .55 }}>{hello}{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''} ✨</motion.small>
+      <motion.small initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .55 }}>{hello}{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}</motion.small>
     </motion.div>}</AnimatePresence>
     {window.kairotecDesktop && <div className="titlebar"><span>kairotec<i>.</i></span>
       <button className="tb-busca" onClick={() => setPal(true)} title="Buscar e comandos"><Icon n="search" s={13} /> Buscar tarefas, notas, comandos…<kbd>Ctrl K</kbd></button></div>}
@@ -571,8 +572,8 @@ function Shell() {
     <Estudar />
     <Destaque />
     <Pessoas irNotas={() => setView('notas')} />
-    {data.settings.focoProjeto && data.settings.focoProjeto.ate > new Date().toISOString() && <div className="convidado-faixa foco-faixa" role="status">🎯 Foco em {data.projects.find(p => p.id === data.settings.focoProjeto!.id)?.name ?? 'um projeto'} até {new Date(data.settings.focoProjeto.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · <button className="link" onClick={() => setSettings({ focoProjeto: undefined })}>sair do foco</button></div>}
-    {CONVIDADO && <div className="convidado-faixa" role="status">👀 Modo convidado: estes são dados de exemplo, os seus estão escondidos e nada aqui é salvo · <a href={location.pathname}>Sair</a></div>}
+    {data.settings.focoProjeto && data.settings.focoProjeto.ate > new Date().toISOString() && <div className="convidado-faixa foco-faixa" role="status"><Ic n="target" /> Foco em {data.projects.find(p => p.id === data.settings.focoProjeto!.id)?.name ?? 'um projeto'} até {new Date(data.settings.focoProjeto.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · <button className="link" onClick={() => setSettings({ focoProjeto: undefined })}>sair do foco</button></div>}
+    {CONVIDADO && <div className="convidado-faixa" role="status"><Ic n="eye" /> Modo convidado: estes são dados de exemplo, os seus estão escondidos e nada aqui é salvo · <a href={location.pathname}>Sair</a></div>}
     <AnimatePresence>{party > 0 && <Confetti key={party} icon={partyIcon ?? itemEmUso(data, 'festa')?.icone} done={() => { setParty(0); setPartyIcon(undefined) }} />}</AnimatePresence>
     <AnimatePresence>{more && <motion.div className="sheet-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMore(false)}>
       <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}

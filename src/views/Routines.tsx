@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { Page, Card, Btn, Icon } from '../components/ui'
 import { makeRoutines, takeReady, type Result } from '../lib/rotinas'
 import type { RotinaAgenda } from '../lib/types'
+import { comIcones } from '../lib/comIcones'
 
 const DIAS = [['-1', 'Todo dia'], ['1', 'Segunda'], ['2', 'Terça'], ['3', 'Quarta'], ['4', 'Quinta'], ['5', 'Sexta'], ['6', 'Sábado'], ['0', 'Domingo']]
 
@@ -26,7 +27,7 @@ export default function Routines() {
     <div className="routines">
       {routines.map((r, i) => <Card key={r.id} delay={i * .05}>
         <div className="agent" style={{ padding: 0 }}>
-          <div className="ic">{r.icon}</div>
+          <div className="ic">{comIcones(r.icon)}</div>
           <div><b>{r.name}</b><div className="muted" style={{ fontSize: 13 }}>{r.desc}</div></div>
           <Btn variant="sm" onClick={() => setOut(o => ({ ...o, [r.id]: r.run(data) }))}><Icon n="play" s={12} /> Rodar</Btn>
         </div>

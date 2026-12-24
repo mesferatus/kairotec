@@ -27,6 +27,8 @@ import { TEMAS_ROUPA } from '../lib/temasRoupa'
 import { solDoDia, LUGAR_PADRAO } from '../lib/sol'
 import { pastaBackupDisponivel, escolherPastaBackup, pastaBackupAtual, esquecerPastaBackup } from '../lib/pastaBackup'
 import { THEMES, LIGHT } from '../lib/temas'
+import { Ic } from '../components/Ic'
+import { comIcones, semEmoji } from '../lib/comIcones'
 /** Pastas do seletor de temas. */
 const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
   { id: 'roupas', nome: '👗 Roupas da Kai', temas: TEMAS_ROUPA.filter(t => !t.fantasia).map(t => t.id) },
@@ -68,12 +70,12 @@ function Sec({ id, icon, title, sub, open, setOpen, pane, children }: { id: stri
   // no PC: abas — a lista à esquerda e a seção aberta à direita
   if (pane) return <div className={`sec aba ${on ? 'on' : ''}`}>
     <button className="sec-h" onClick={() => setOpen(id)} aria-selected={on} role="tab">
-      <span className="sec-i">{icon}</span><span className="sec-t"><b>{title}</b>{sub && <small>{sub}</small>}</span></button>
-    {on && createPortal(<div className="sec-in" role="tabpanel"><h2 className="aj-tit">{icon} {title}</h2>{children}</div>, pane)}
+      <span className="sec-i">{comIcones(icon)}</span><span className="sec-t"><b>{title}</b>{sub && <small>{comIcones(sub)}</small>}</span></button>
+    {on && createPortal(<div className="sec-in" role="tabpanel"><h2 className="aj-tit">{comIcones(icon)} {title}</h2>{children}</div>, pane)}
   </div>
   return <div className={`sec ${on ? 'on' : ''}`}>
     <button className="sec-h" onClick={() => setOpen(on ? null : id)} aria-expanded={on}>
-      <span className="sec-i">{icon}</span><span className="sec-t"><b>{title}</b>{sub && <small>{sub}</small>}</span>
+      <span className="sec-i">{comIcones(icon)}</span><span className="sec-t"><b>{title}</b>{sub && <small>{comIcones(sub)}</small>}</span>
       <motion.span className="sec-c" animate={{ rotate: on ? 90 : 0 }}>›</motion.span>
     </button>
     <AnimatePresence initial={false}>{on && <motion.div className="sec-b" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .22 }}>
@@ -92,7 +94,7 @@ function Atualizar() {
       if (desk?.procurarUpdate) {
         const r = await desk.procurarUpdate()
         if (r.estado === 'pronta') { toast(`Instalando a versão ${r.versao}…`); desk.restart(); return }
-        if (r.estado === 'nova') toast(`Baixando a versão ${r.versao} ⬇️ Aviso quando estiver pronta para reiniciar.`)
+        if (r.estado === 'nova') toast(`Baixando a versão ${r.versao}. Aviso quando estiver pronta para reiniciar.`)
         else if (r.estado === 'atual') toast(`Você já está na versão mais nova (${r.atual}) ✨`)
         else if (r.estado === 'erro') toast('Não consegui procurar agora. Veja se a internet está ok e tente de novo.')
         else toast(`Versão ${r.atual} (modo de teste, sem atualização automática)`)
@@ -105,7 +107,7 @@ function Atualizar() {
     } catch { toast('Não consegui procurar agora. Tente de novo em instantes.') }
     finally { setOcupado(false) }
   }
-  return <Btn variant="sm" onClick={ir} disabled={ocupado}>{ocupado ? 'Procurando…' : '⟳ Atualizar o app'}</Btn>
+  return <Btn variant="sm" onClick={ir} disabled={ocupado}>{comIcones(ocupado ? 'Procurando…' : '⟳ Atualizar o app')}</Btn>
 }
 
 /** Versões diárias guardadas no GitHub (Gist secreto, cifradas com a senha da sincronização). */
@@ -114,7 +116,7 @@ function BackupsNuvem({ abrir }: { abrir: (d: Data, quando: string) => void }) {
   const [l, setL] = useState<string[] | null>(null)
   if (!syncConnected()) return null
   return <div className="row" style={{ gap: 8, margin: '6px 0', fontSize: 13, flexWrap: 'wrap' }}>
-    <span>☁️ Cópia diária no GitHub{senhaSync() ? ' (cifrada)' : ''}, 14 dias</span>
+    <span><Ic n="cloud" /> Cópia diária no GitHub{senhaSync() ? ' (cifrada)' : ''}, 14 dias</span>
     {l === null ? <Btn variant="sm ghost" onClick={async () => { try { const { listarBackupsNuvem } = await import('../lib/backupNuvem'); setL(await listarBackupsNuvem()) } catch (e) { toast((e as Error).message) } }}>Ver versões</Btn>
       : l.length ? <select className="input" style={{ width: 'auto' }} aria-label="Versão na nuvem" defaultValue="" onChange={async e => { const f = e.target.value; if (!f) return; try { const { lerBackupNuvem } = await import('../lib/backupNuvem'); abrir(await lerBackupNuvem(f), f.slice(7, 17).split('-').reverse().join('/')) } catch { toast('Não consegui abrir essa versão (senha diferente?)') } }}>
         <option value="">Escolha um dia…</option>{l.map(f => <option key={f} value={f}>{f.slice(7, 17).split('-').reverse().join('/')}</option>)}</select>
@@ -141,10 +143,10 @@ function Backups() {
   const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`
   return <div className="bk">
     <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-      <b style={{ flex: 1 }}>💾 Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por dia, guarda os 7 últimos{window.kairotecDesktop ? ` + arquivo${senhaSync() ? ' cifrado' : ''} em ${pasta ?? 'Documentos\\Kairotec\\Backups'}` : ''}</small></b>
-      {window.kairotecDesktop && <Btn variant="sm ghost" onClick={() => window.kairotecDesktop?.backupDir()}>📂 Abrir pasta</Btn>}
+      <b style={{ flex: 1 }}><Ic n="save" /> Backup automático <small className="muted" style={{ fontWeight: 400 }}>· 1 por dia, guarda os 7 últimos{window.kairotecDesktop ? ` + arquivo${senhaSync() ? ' cifrado' : ''} em ${pasta ?? 'Documentos\\Kairotec\\Backups'}` : ''}</small></b>
+      {window.kairotecDesktop && <Btn variant="sm ghost" onClick={() => window.kairotecDesktop?.backupDir()}><Ic n="folder-open" /> Abrir pasta</Btn>}
       {pastaBackupDisponivel() && <Btn variant="sm ghost" title="Além do backup dentro do app, grava um arquivo por dia numa pasta do celular (Downloads, Drive, cartão…)"
-        onClick={async () => { const n = await escolherPastaBackup(); if (!n) return; setPastaCel(n); await makeBackup(data, true); refresh(); toast(`📁 Backup também na pasta ${n}`) }}>📁 {pastaCel ? `Pasta: ${pastaCel}` : 'Guardar numa pasta do celular'}</Btn>}
+        onClick={async () => { const n = await escolherPastaBackup(); if (!n) return; setPastaCel(n); await makeBackup(data, true); refresh(); toast(`📁 Backup também na pasta ${n}`) }}><Ic n="folder" /> {pastaCel ? `Pasta: ${pastaCel}` : 'Guardar numa pasta do celular'}</Btn>}
       {pastaCel && <Btn variant="sm ghost icon" aria-label="Parar de guardar na pasta do celular" onClick={() => { void esquecerPastaBackup(); setPastaCel(null); toast('Backup só dentro do app') }}>✕</Btn>}
       {window.kairotecDesktop?.backupEscolher && <Btn variant="sm ghost" title="Ex.: uma pasta do OneDrive, para o backup ir para a nuvem da empresa" onClick={async () => { const p = await window.kairotecDesktop!.backupEscolher!(); if (p) { setPasta(p); toast('💾 Os backups vão para ' + p) } }}>Trocar pasta…</Btn>}
       <Btn variant="sm" onClick={async () => { await makeBackup(data, true); refresh(); play('chime'); toast('Backup feito agora 💾') }}>Fazer agora</Btn>
@@ -156,7 +158,7 @@ function Backups() {
       <Btn variant="sm ghost" onClick={() => download(new Blob([JSON.stringify(b.data, null, 2)]), `kairotec-backup-${b.at.slice(0, 10)}.json`)}>Baixar</Btn>
       <Btn variant="sm ghost" onClick={() => setPrev({ data: b.data, quando: new Date(b.at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) })}>Restaurar…</Btn>
     </div>)}
-    <label className="btn sm ghost" style={{ justifySelf: 'start', cursor: 'pointer' }}>📂 Restaurar de um arquivo .json<input type="file" accept=".json,application/json,.ktenc" hidden onChange={e => fromFile(e.target.files?.[0])} /></label>
+    <label className="btn sm ghost" style={{ justifySelf: 'start', cursor: 'pointer' }}><Ic n="folder-open" /> Restaurar de um arquivo .json<input type="file" accept=".json,application/json,.ktenc" hidden onChange={e => fromFile(e.target.files?.[0])} /></label>
     <AnimatePresence>{prev && <motion.div className="bk-prev" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
       <b>Prévia · {prev.quando}</b>
       <table><thead><tr><th /><th>Agora</th><th>No backup</th></tr></thead><tbody>
@@ -208,7 +210,7 @@ export default function Settings() {
   }
   return <Page>
     <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div><div className="sp" />
-      <div className="aj-busca"><input className="input" placeholder="🔍 Buscar nos ajustes" aria-label="Buscar nos ajustes" value={bq} onChange={e => setBq(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBq(''); if (e.key === 'Enter' && achadosAj[0]) irPara(achadosAj[0]) }} />
+      <div className="aj-busca"><input className="input" placeholder="Buscar nos ajustes" aria-label="Buscar nos ajustes" value={bq} onChange={e => setBq(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBq(''); if (e.key === 'Enter' && achadosAj[0]) irPara(achadosAj[0]) }} />
         {bq.trim().length >= 2 && <div className="pmenu aj-busca-l" role="listbox">{achadosAj.length ? achadosAj.map(a => <button key={a[1]} role="option" onClick={() => irPara(a)}>{a[1]}<small className="muted">em {NOME_SEC[a[0]] ?? a[0]}</small></button>) : <span className="muted" style={{ padding: 8, fontSize: 13 }}>Nada com esse nome</span>}</div>}</div>
       <Atualizar /></div>
     <div className={mobile ? '' : 'aj'}>
@@ -217,46 +219,46 @@ export default function Settings() {
         <Sec id="voce" {...p} icon="👤" title="Você" sub={`${s.userName || 'Sem nome'} · semana começa ${s.weekStart ? 'segunda' : 'domingo'} · sons ${s.sounds === false ? 'desligados' : 'ligados'}`}>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <div className="field"><label>Seu nome</label><input className="input" value={s.userName} onChange={e => setSettings({ userName: e.target.value })} placeholder="Como quer ser chamada?" /></div>
-          <div className="field"><label>🎂 Seu aniversário</label><input type="date" aria-label="Seu aniversário" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
+          <div className="field"><label><Ic n="cake" /> Seu aniversário</label><input type="date" aria-label="Seu aniversário" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
           <div className="field"><label>Semana começa</label><Seg value={String(s.weekStart) as '0' | '1'} onChange={v => setSettings({ weekStart: Number(v) as 0 | 1 })} options={[{ v: '1', l: 'Segunda' }, { v: '0', l: 'Domingo' }]} /><small className="aj-dica">Muda a primeira coluna do calendário, o resumo da semana e os relatórios.</small></div>
-          <div className="field"><label>Sons fofinhos 🔔</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /><small className="aj-dica">Barulhinhos ao concluir, criar e nos lembretes. Desligado, o app fica em silêncio.</small></div>
-          <div className="field"><label>🔒 PIN para abrir</label><small className="aj-dica">Pede um código de 4+ números (ou a digital) toda vez que o app abre.</small>{s.pinHash
+          <div className="field"><label><Ic n="bell" /> Sons fofinhos</label><Seg value={s.sounds === false ? 'off' : 'on'} onChange={v => { setSettings({ sounds: v === 'on' }); if (v === 'on') { setSoundOn(true); play('chime') } }} options={[{ v: 'on', l: 'Ligados' }, { v: 'off', l: 'Desligados' }]} /><small className="aj-dica">Barulhinhos ao concluir, criar e nos lembretes. Desligado, o app fica em silêncio.</small></div>
+          <div className="field"><label><Ic n="lock" /> PIN para abrir</label><small className="aj-dica">Pede um código de 4+ números (ou a digital) toda vez que o app abre.</small>{s.pinHash
             ? <Btn onClick={async () => { if (await confirmar('Tirar o PIN do app?', { ok: 'Tirar' })) setSettings({ pinHash: undefined }) }}>Ligado · remover</Btn>
             : <Btn onClick={async () => { const p = await perguntar('Escolha um PIN de 4 a 8 números', { senha: true, inputMode: 'numeric' }); if (!p) return; if (!/^\d{4,8}$/.test(p)) { await avisar('Use só números, de 4 a 8 dígitos'); return } if (await perguntar('Repita o PIN', { senha: true, inputMode: 'numeric' }) !== p) { await avisar('Os PINs não batem'); return } setSettings({ pinHash: await hashPin(p) }) }}>Definir PIN</Btn>}</div>
-          {s.pinHash && <div className="field"><label>⏲️ Travar sozinho sem uso</label><small className="aj-dica">Depois desse tempo parado, o app pede o PIN de novo.</small><select className="input" value={s.bloqueioMin ?? 0} onChange={e => setSettings({ bloqueioMin: Number(e.target.value) || undefined })}>
+          {s.pinHash && <div className="field"><label><Ic n="timer" /> Travar sozinho sem uso</label><small className="aj-dica">Depois desse tempo parado, o app pede o PIN de novo.</small><select className="input" value={s.bloqueioMin ?? 0} onChange={e => setSettings({ bloqueioMin: Number(e.target.value) || undefined })}>
             <option value={0}>Só ao voltar de 5 min em segundo plano</option>{[2, 5, 10, 15, 30].map(m => <option key={m} value={m}>Depois de {m} min parado</option>)}</select></div>}
         </div>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
-          <div className="pastas-tema">{PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{pa.nome}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
+          <div className="pastas-tema">{PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{comIcones(pa.nome)}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
             <div className="themes">{pa.temas.map(id => THEMES.find(x => x.id === id)!).map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
           <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div></div>
           <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}</div></PastaTema>)}
-            <details className="pasta-tema" open={s.theme === 'meu'}><summary><b>🎨 Feito por você</b><small className="muted">1 tema</small></summary>
+            <details className="pasta-tema" open={s.theme === 'meu'}><summary><b><Ic n="palette" /> Feito por você</b><small className="muted">1 tema</small></summary>
             <div className="themes">
             <button className={`tsw ${s.theme === 'meu' ? 'on' : ''}`} onClick={() => setSettings({ theme: 'meu', temaAuto: undefined, temaProprio: s.temaProprio ?? TEMA_PADRAO })}>
               <div className="pv" style={{ background: meu.fundo }}><div style={{ background: mix(meu.fundo, meu.destaque, .3) }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: meu.destaque }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: meu.texto, opacity: .5 }} /></div></div>
-              <span className="tsw-n"><span style={{ fontSize: 20 }}>🎨</span><b style={{ fontSize: 13 }}>Meu tema</b></span></button></div></details></div>
+              <span className="tsw-n"><span style={{ fontSize: 20 }}><Ic n="palette" /></span><b style={{ fontSize: 13 }}>Meu tema</b></span></button></div></details></div>
           {s.theme === 'meu' && <div className="auto-theme">
-            <b>🎨 Monte seu tema</b>
+            <b><Ic n="palette" /> Monte seu tema</b>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
               {([['fundo', 'Fundo'], ['texto', 'Texto'], ['destaque', 'Destaque']] as const).map(([k, l]) => <label key={k} className="row" style={{ gap: 6 }}>
                 <input type="color" value={meu[k]} onChange={e => setSettings({ temaProprio: { ...meu, [k]: e.target.value } })} aria-label={`Cor de ${l.toLowerCase()}`} style={{ width: 36, height: 30, border: 0, background: 'none', padding: 0 }} /> {l}</label>)}
               <Btn variant="sm ghost" onClick={() => setSettings({ temaProprio: { fundo: meu.texto, texto: meu.fundo, destaque: meu.destaque } })}>⇄ Claro/escuro</Btn>
               <Btn variant="sm ghost" onClick={() => setSettings({ temaProprio: TEMA_PADRAO })}>Restaurar</Btn>
-              <Btn variant="sm ghost" onClick={async () => { const url = temaParaLink(meu, WEB_URL); try { if (navigator.share) await navigator.share({ title: 'Meu tema do Kairotec', url }); else { await navigator.clipboard.writeText(url); toast('🔗 Link do tema copiado: quem abrir pode usar o mesmo tema') } } catch { /* cancelou */ } }}>🔗 Compartilhar</Btn>
+              <Btn variant="sm ghost" onClick={async () => { const url = temaParaLink(meu, WEB_URL); try { if (navigator.share) await navigator.share({ title: 'Meu tema do Kairotec', url }); else { await navigator.clipboard.writeText(url); toast('🔗 Link do tema copiado: quem abrir pode usar o mesmo tema') } } catch { /* cancelou */ } }}><Ic n="link" /> Compartilhar</Btn>
             </div>
-            {contraste(meu.fundo, meu.texto) < 4.5 && <small style={{ color: 'var(--warn)', display: 'block', marginTop: 6 }}>⚠ Pouco contraste entre fundo e texto ({contraste(meu.fundo, meu.texto).toFixed(1)}:1). O ideal é 4,5:1 ou mais.</small>}
+            {contraste(meu.fundo, meu.texto) < 4.5 && <small style={{ color: 'var(--warn)', display: 'block', marginTop: 6 }}><Ic n="triangle-alert" /> Pouco contraste entre fundo e texto ({contraste(meu.fundo, meu.texto).toFixed(1)}:1). O ideal é 4,5:1 ou mais.</small>}
           </div>}
           <div className="auto-theme">
-            <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b>🌗 Trocar sozinho pelo horário</b></label>
+            <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b><Ic n="sun-moon" /> Trocar sozinho pelo horário</b></label>
             {s.temaAuto && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <span className="muted">☀️ Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
+              <span className="muted"><Ic n="sun" /> Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={semEmoji(pa.nome)}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
               <Seg value={s.temaAuto.sistema ? 'aparelho' : s.temaAuto.sol ? 'sol' : 'hora'} onChange={v => setSettings({ temaAuto: { ...s.temaAuto!, sistema: v === 'aparelho' || undefined, sol: v === 'sol' || undefined } })} options={[{ v: 'hora', l: 'Pelo horário' }, { v: 'sol', l: 'Pelo sol' }, { v: 'aparelho', l: 'Igual ao aparelho' }]} />
-              {s.temaAuto.sol && !s.temaAuto.sistema && <span className="muted" style={{ fontSize: 12.5 }}>{(() => { const lg = s.lugares?.[0] ?? LUGAR_PADRAO, x = solDoDia(new Date(), lg.lat, lg.lon); const hm = (h: number) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`; return x ? `hoje ☀️ ${hm(x.nasce)} · 🌇 ${hm(x.poe)}${s.lugares?.[0] ? ` (${s.lugares[0].nome})` : ' (São Paulo)'}` : '' })()}</span>}
+              {s.temaAuto.sol && !s.temaAuto.sistema && <span className="muted" style={{ fontSize: 12.5 }}>{(() => { const lg = s.lugares?.[0] ?? LUGAR_PADRAO, x = solDoDia(new Date(), lg.lat, lg.lon); const hm = (h: number) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`; return x ? `hoje: nasce ${hm(x.nasce)} · se põe ${hm(x.poe)}${s.lugares?.[0] ? ` (${s.lugares[0].nome})` : ' (São Paulo)'}` : '' })()}</span>}
               {!s.temaAuto.sistema && !s.temaAuto.sol && <><span className="muted">das</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.de ?? 7} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, de: Number(e.target.value) } })} />
               <span className="muted">às</span><input className="input" type="number" min={0} max={23} style={{ width: 64 }} value={s.temaAuto.ate ?? 19} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, ate: Number(e.target.value) } })} /></>}
-              <span className="muted">· 🌙 Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={pa.nome}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
+              <span className="muted">· <Ic n="moon" /> Noite</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.noite} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, noite: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={semEmoji(pa.nome)}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
             </div>}
           </div>
           <div className="row wrap" style={{ gap: 8, marginTop: 12, alignItems: 'center' }}>
@@ -266,19 +268,19 @@ export default function Settings() {
               <Seg value={String(s.zoomPc ?? 100)} onChange={v => setSettings({ zoomPc: v === '100' ? undefined : Number(v) })} options={['90', '100', '110', '125'].map(v => ({ v, l: `${v}%` }))} /></>}
             {!window.kairotecDesktop && <small className="muted">Tamanho do texto: Ctrl + / Ctrl − no navegador (no celular segue o tamanho de fonte do aparelho).</small>}
           </div>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.naoPerturbeReuniao} onChange={e => setSettings({ naoPerturbeReuniao: e.target.checked || undefined })} /> 🔕 Não perturbe durante reuniões (os lembretes esperam o compromisso acabar)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.daltonico} onChange={e => setSettings({ daltonico: e.target.checked || undefined })} /> 🎨 Cores para daltonismo (azul e laranja no lugar de verde e vermelho)</label>
-          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!s.umaMao} onChange={e => setSettings({ umaMao: e.target.checked || undefined })} /> 👍 Modo uma mão no celular (tudo começa mais embaixo, perto do polegar)</label>
-          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={s.vibrar !== false} onChange={e => setSettings({ vibrar: e.target.checked ? undefined : false })} /> 📳 Vibrar de leve ao concluir e arrastar (celular)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fundoTema} onChange={e => setSettings({ fundoTema: e.target.checked || undefined })} /> 🌠 Fundo animado do tema (estrelas, folhas, bolhas ou neve, conforme o tema)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.naoPerturbeReuniao} onChange={e => setSettings({ naoPerturbeReuniao: e.target.checked || undefined })} /> <Ic n="bell-off" /> Não perturbe durante reuniões (os lembretes esperam o compromisso acabar)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.daltonico} onChange={e => setSettings({ daltonico: e.target.checked || undefined })} /> <Ic n="palette" /> Cores para daltonismo (azul e laranja no lugar de verde e vermelho)</label>
+          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!s.umaMao} onChange={e => setSettings({ umaMao: e.target.checked || undefined })} /> <Ic n="thumbs-up" /> Modo uma mão no celular (tudo começa mais embaixo, perto do polegar)</label>
+          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={s.vibrar !== false} onChange={e => setSettings({ vibrar: e.target.checked ? undefined : false })} /> <Ic n="vibrate" /> Vibrar de leve ao concluir e arrastar (celular)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fundoTema} onChange={e => setSettings({ fundoTema: e.target.checked || undefined })} /> <Ic n="sparkles" /> Fundo animado do tema (estrelas, folhas, bolhas ou neve, conforme o tema)</label>
           <FontePorTela />
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.iconesAlegres} onChange={e => setSettings({ iconesAlegres: e.target.checked || undefined })} /> 🏡 Ícones coloridos no menu (no estilo da Kai)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fonteDislexia} onChange={e => setSettings({ fonteDislexia: e.target.checked || undefined })} /> 🔤 Fonte para dislexia (OpenDyslexic)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.iconesAlegres} onChange={e => setSettings({ iconesAlegres: e.target.checked || undefined })} /> <Ic n="house" /> Ícones coloridos no menu (no estilo da Kai)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fonteDislexia} onChange={e => setSettings({ fonteDislexia: e.target.checked || undefined })} /> <Ic n="type" /> Fonte para dislexia (OpenDyslexic)</label>
           <small className="aj-dica" style={{ marginLeft: 24 }}>Letras com a base mais pesada, que não “giram” nem se confundem (b/d, p/q). Vale para o app todo.</small>
           <div className="row" style={{ gap: 6, marginTop: 10, fontSize: 13 }}>Cantos: {([[undefined, '◖ Arredondados'], ['retos', '▮ Retos']] as const).map(([k, l]) => <button key={l} className={`chip ${s.cantos === k ? 'on' : ''}`} onClick={() => setSettings({ cantos: k })}>{l}</button>)}</div>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> ☂️ Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> 💛 Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> 🐢 Menos animação (deixa mais leve em PC fraco)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> <Ic n="umbrella" /> Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> <Ic n="heart" /> Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> <Ic n="snail" /> Menos animação (deixa mais leve em PC fraco)</label>
           {!mobile && <div className="row wrap" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}><span className="muted" style={{ fontSize: 13 }}>Abrir tarefa</span>
             <Seg value={s.tarefaJanela ? 'janela' : 'lado'} onChange={v => setSettings({ tarefaJanela: v === 'janela' || undefined })} options={[{ v: 'lado', l: 'Painel do lado' }, { v: 'janela', l: 'Janela no meio' }]} /></div>}
         </Sec>
@@ -290,7 +292,7 @@ export default function Settings() {
         <Sec id="conexoes" {...p} icon="🔗" title="Conexões" sub={window.kairotecDesktop ? 'Outlook, Google Agenda e app de desktop' : 'Outlook e Google Agenda'}><Connections parte="resto" /></Sec>
         <Sec id="sync" {...p} icon="🔄" title="Sincronizar aparelhos e celular" sub={syncConnected() ? (sync.cloudSync === 'erro' ? '⚠ erro' : '● ligado') : 'desligado'}>
           <SyncPass />
-          {syncConnected() ? <div className="list-row"><span style={{ fontSize: 18 }}>🔄</span><div style={{ flex: 1 }}><b>Sincronização ligada</b><div className="muted" style={{ fontSize: 12 }}>PC, celular e o app instalado ficam iguais sozinhos (envia ao salvar, busca ao abrir).</div></div>
+          {syncConnected() ? <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="refresh-cw" /></span><div style={{ flex: 1 }}><b>Sincronização ligada</b><div className="muted" style={{ fontSize: 12 }}>PC, celular e o app instalado ficam iguais sozinhos (envia ao salvar, busca ao abrir).</div></div>
           <Btn variant="sm ghost" onClick={() => { disconnectSync(); setSync({ cloudSync: undefined }); toast('Sincronização desligada neste aparelho') }}>Desligar</Btn></div> : <>
           <div className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>Guarda seus dados num <b>Gist secreto</b> da sua conta do GitHub. Faça uma vez em cada aparelho:<br />
             1. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Kairotec" target="_blank" rel="noreferrer">Crie um token</a> (marque só <b>gist</b> e escolha "No expiration").<br />2. Cole abaixo e conecte. No segundo aparelho, use o mesmo token — ele encontra seus dados sozinho.</div>
@@ -324,16 +326,16 @@ export default function Settings() {
         </Sec>
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.12 }}>
-        <Sec id="projetos" {...p} icon="🗂️" title="Projetos" sub={`${data.projects.length} ${data.projects.length === 1 ? 'projeto' : 'projetos'}`}>
+        <Sec id="projetos" {...p} icon="📁" title="Projetos" sub={`${data.projects.length} ${data.projects.length === 1 ? 'projeto' : 'projetos'}`}>
           {data.projects.map(p => <div key={p.id} className="list-row">
           <input type="color" value={p.color} onChange={e => upsertProject({ id: p.id, color: e.target.value })} style={{ width: 28, height: 28, border: 0, background: 'none', padding: 0 }} />
-          <input className="input proj-ico-in" value={p.icone ?? ''} maxLength={4} placeholder="🙂" aria-label={`Ícone do projeto ${p.name}`} title="Ícone (cole um emoji)" onChange={e => upsertProject({ id: p.id, icone: e.target.value.trim() || undefined })} />
+          <input className="input proj-ico-in" value={p.icone ?? ''} maxLength={4} placeholder="+" aria-label={`Ícone do projeto ${p.name}`} title="Ícone (cole um emoji)" onChange={e => upsertProject({ id: p.id, icone: e.target.value.trim() || undefined })} />
           <input className="input" value={p.name} onChange={e => upsertProject({ id: p.id, name: e.target.value })} style={{ flex: 1 }} />
           <span className="muted" style={{ fontSize: 12, width: 80 }}>{data.tasks.filter(t => t.projectId === p.id).length} tarefas</span>
           <Btn variant="ghost icon" onClick={async () => { if (await confirmar(`Remover projeto "${p.name}"?`, { ok: 'Remover', perigo: true })) removeProject(p.id) }}><Icon n="trash" /></Btn></div>)}
         <Btn variant="sm" style={{ marginTop: 10 }} onClick={() => upsertProject({ name: 'Novo projeto', color: ['#5b8def', '#e0a458', '#6fbf8e', '#c97b9b', '#9b7fd1', '#4fb3b3', '#d0705a'][data.projects.length % 7] })}><Icon n="plus" /> Projeto</Btn>
         
-          {(() => { const tags = [...new Set(data.tasks.flatMap(t => t.tags ?? []))].filter(Boolean).sort(); return tags.length > 0 && <div style={{ marginTop: 14 }}><b style={{ fontSize: 13 }}>🏷 Cores das etiquetas</b>
+          {(() => { const tags = [...new Set(data.tasks.flatMap(t => t.tags ?? []))].filter(Boolean).sort(); return tags.length > 0 && <div style={{ marginTop: 14 }}><b style={{ fontSize: 13 }}><Ic n="tag" /> Cores das etiquetas</b>
             <div className="row wrap" style={{ gap: 8, marginTop: 6 }}>{tags.map(g => <label key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, s.coresEtiquetas), cursor: 'pointer' } as React.CSSProperties}>
               <input type="color" value={corEtiqueta(g, s.coresEtiquetas)} onChange={e => setSettings({ coresEtiquetas: { ...s.coresEtiquetas, [g]: e.target.value } })} aria-label={`Cor da etiqueta ${g}`} style={{ width: 18, height: 18, border: 0, padding: 0, background: 'none' }} />#{g}</label>)}</div></div> })()}
 </Sec>
@@ -347,22 +349,22 @@ export default function Settings() {
             const fresh = evs.filter(x => !have.has(icsKey(x)))
             fresh.forEach(x => upsertEvent(x)); toast(`${fresh.length} evento(s) importado(s)${evs.length - fresh.length ? ` · ${evs.length - fresh.length} já existiam` : ''}`); e.target.value = ''
           }} /></label></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}>🔔</span><div style={{ flex: 1 }}><b>Lembretes</b><div className="muted" style={{ fontSize: 12 }}>Aviso 10 min antes de cada evento e um resumo das entregas do dia (com o app aberto ou instalado).</div></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="bell" /></span><div style={{ flex: 1 }}><b>Lembretes</b><div className="muted" style={{ fontSize: 12 }}>Aviso 10 min antes de cada evento e um resumo das entregas do dia (com o app aberto ou instalado).</div></div>
           <Btn variant={s.reminders ? 'sm primary' : 'sm'} onClick={async () => {
             if (s.reminders) return setSettings({ reminders: false })
             if (!('Notification' in window)) return toast('Este navegador não suporta notificações')
             const p = await Notification.requestPermission(); if (p === 'granted') { setSettings({ reminders: true }); toast('Lembretes ligados 🔔') } else toast('Permissão negada no navegador')
           }}>{s.reminders ? 'Ligados' : 'Ligar'}</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}>👋</span><div style={{ flex: 1 }}><b>Boas-vindas</b><div className="muted" style={{ fontSize: 12 }}>Ver de novo a configuração inicial.</div></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="hand" /></span><div style={{ flex: 1 }}><b>Boas-vindas</b><div className="muted" style={{ fontSize: 12 }}>Ver de novo a configuração inicial.</div></div>
           <Btn variant="sm" onClick={() => setSettings({ onboarded: false })}>Rever</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}>🧭</span><div style={{ flex: 1 }}><b>Tour com a Kai</b><div className="muted" style={{ fontSize: 12 }}>Ela mostra onde fica cada coisa.</div></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="compass" /></span><div style={{ flex: 1 }}><b>Tour com a Kai</b><div className="muted" style={{ fontSize: 12 }}>Ela mostra onde fica cada coisa.</div></div>
           <Btn variant="sm" onClick={() => setSettings({ tourKai: false })}>Começar</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}>⌨️</span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J conversa com a Kai por cima de qualquer tela · Ctrl+Alt+M janela flutuante."}</div></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="keyboard" /></span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J conversa com a Kai por cima de qualquer tela · Ctrl+Alt+M janela flutuante."}</div></div>
           <Btn variant="sm" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Ver</Btn></div>
           <Lugares />
           <FimExpediente />
           <Pomodoro />
-          <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b>🔔 Aviso para outro serviço (webhook)</b> <span className="muted" style={{ fontSize: 12 }}>{data.settings.webhookConcluir ? 'ligado' : 'desligado'}</span></summary>
+          <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b><Ic n="bell" /> Aviso para outro serviço (webhook)</b> <span className="muted" style={{ fontSize: 12 }}>{data.settings.webhookConcluir ? 'ligado' : 'desligado'}</span></summary>
             <div className="muted" style={{ fontSize: 12, margin: '6px 0' }}>Quando você concluir uma tarefa, o app manda o título, o projeto e o prazo para este endereço (ex.: Zapier, Make, n8n, Power Automate, canal do Teams).</div>
             <input className="input" type="url" placeholder="https://…" defaultValue={data.settings.webhookConcluir ?? ''} onBlur={e => { const v = e.target.value.trim(); setSettings({ webhookConcluir: /^https:\/\//.test(v) ? v : undefined }); if (v && !/^https:\/\//.test(v)) toast('O endereço precisa começar com https://') }} aria-label="Endereço do webhook" />
           </details>
@@ -370,24 +372,24 @@ export default function Settings() {
         <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">
           <Backups />
           <OndeEsta />
-          <a className="btn sm ghost" style={{ marginTop: 8 }} href="https://mesferatus.github.io/kairotec/privacidade.html" target="_blank" rel="noreferrer">🛡️ Política de privacidade</a>
+          <a className="btn sm ghost" style={{ marginTop: 8 }} href="https://mesferatus.github.io/kairotec/privacidade.html" target="_blank" rel="noreferrer"><Ic n="shield" /> Política de privacidade</a>
           <Lixeira />
           <div className="row wrap" style={{ marginBottom: 8 }}>
-            <label className="btn sm ghost" title="Abre um arquivo de projeto exportado por alguém (📦 no projeto)">📦 Importar projeto<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const { importarPacote } = await import('../lib/pacoteProjeto'); const r = importarPacote(data, await f.text()); replaceAll(r.data); toast(`📦 Projeto ${r.nome} importado com ${r.n} tarefas`) } catch (er) { toast((er as Error).message.includes('Kairotec') ? (er as Error).message : 'Não consegui ler esse arquivo') } }} /></label>
-            <Btn variant="sm ghost" title="Abre o app com dados de exemplo, para mostrar a alguém sem expor os seus" onClick={() => { const u = `${location.pathname}?convidado=1`; if (window.kairotecDesktop) location.href = u; else window.open(u, '_blank') }}>👀 Modo convidado</Btn>
-            <Btn variant="sm ghost" title="Procura itens quebrados (duplicados, apontando para coisa apagada…) e conserta" onClick={async () => { const { verificarSaude } = await import('../lib/saude'); const r = verificarSaude(data); if (!r.problemas.length) { toast('🩺 Tudo certo com seus dados'); return } replaceAll(r.data); toast(`🩺 Consertei: ${r.problemas.join('; ')}`) }}>🩺 Verificar dados</Btn>
-            <Btn variant="sm ghost" title="Apaga de vez a lixeira com mais de 30 dias e versões antigas das páginas (fica só as 10 últimas)" onClick={async () => { const { liberarEspaco } = await import('../lib/saude'); const r = liberarEspaco(data); if (!r.kb && !r.removidos) { toast('Nada antigo para apagar 🧹'); return } if (!await confirmar(`Apagar de vez ${r.removidos} item(ns) da lixeira com mais de 30 dias e versões antigas das páginas? Libera ~${r.kb} KB.`, { ok: 'Liberar espaço', perigo: true })) return; replaceAll(r.data); toast(`🧹 ${r.kb} KB liberados`) }}>🧹 Liberar espaço</Btn>
+            <label className="btn sm ghost" title="Abre um arquivo de projeto exportado por alguém ( no projeto)"><Ic n="package" /> Importar projeto<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const { importarPacote } = await import('../lib/pacoteProjeto'); const r = importarPacote(data, await f.text()); replaceAll(r.data); toast(`📦 Projeto ${r.nome} importado com ${r.n} tarefas`) } catch (er) { toast((er as Error).message.includes('Kairotec') ? (er as Error).message : 'Não consegui ler esse arquivo') } }} /></label>
+            <Btn variant="sm ghost" title="Abre o app com dados de exemplo, para mostrar a alguém sem expor os seus" onClick={() => { const u = `${location.pathname}?convidado=1`; if (window.kairotecDesktop) location.href = u; else window.open(u, '_blank') }}><Ic n="eye" /> Modo convidado</Btn>
+            <Btn variant="sm ghost" title="Procura itens quebrados (duplicados, apontando para coisa apagada…) e conserta" onClick={async () => { const { verificarSaude } = await import('../lib/saude'); const r = verificarSaude(data); if (!r.problemas.length) { toast('🩺 Tudo certo com seus dados'); return } replaceAll(r.data); toast(`🩺 Consertei: ${r.problemas.join('; ')}`) }}><Ic n="stethoscope" /> Verificar dados</Btn>
+            <Btn variant="sm ghost" title="Apaga de vez a lixeira com mais de 30 dias e versões antigas das páginas (fica só as 10 últimas)" onClick={async () => { const { liberarEspaco } = await import('../lib/saude'); const r = liberarEspaco(data); if (!r.kb && !r.removidos) { toast('Nada antigo para apagar 🧹'); return } if (!await confirmar(`Apagar de vez ${r.removidos} item(ns) da lixeira com mais de 30 dias e versões antigas das páginas? Libera ~${r.kb} KB.`, { ok: 'Liberar espaço', perigo: true })) return; replaceAll(r.data); toast(`🧹 ${r.kb} KB liberados`) }}><Ic n="brush-cleaning" /> Liberar espaço</Btn>
           </div>
           <div className="row wrap">
           <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
-          <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}>📥 Importar planilha</Btn>
+          <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /> Importar planilha</Btn>
           <Btn onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
-          <Btn title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}>✔️ Todoist (.csv)</Btn>
-          <Btn title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}>🗃️ Obsidian (.zip)</Btn>
-          <Btn onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}>⬇ Tudo em Markdown</Btn>
+          <Btn title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}><Ic n="check" /> Todoist (.csv)</Btn>
+          <Btn title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}><Ic n="archive" /> Obsidian (.zip)</Btn>
+          <Btn onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}><Ic n="download" /> Tudo em Markdown</Btn>
           <label className="btn" title="Escolha um backup e traga só as notas, só as tarefas ou só a agenda, sem mexer no resto"><Icon n="cloud" /> Restaurar só uma parte<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setParcial(JSON.parse(await f.text()) as Data) } catch { toast('Arquivo inválido') } }} /></label>
           <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (await confirmar('Substituir todos os dados atuais?', { ok: 'Substituir', perigo: true })) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
-          <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}>✨ Começar do zero</Btn>
+          <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}><Ic n="sparkles" /> Começar do zero</Btn>
           <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={async () => { if (await confirmar('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)', { ok: 'Apagar tudo', perigo: true })) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
         </div>
         </Sec>
@@ -406,19 +408,19 @@ function Diagnostico() {
     <div className="muted" style={{ fontSize: 12.5 }}>Quando algo falha (sincronização, Excel, Outlook, uma tela), o erro fica anotado aqui, só neste aparelho. Copie e me mande se algo estiver estranho.</div>
     {xs.length ? <div style={{ maxHeight: 220, overflow: 'auto', fontSize: 12, fontFamily: 'ui-monospace, monospace', display: 'grid', gap: 4 }}>
       {[...xs].reverse().map((x, i) => <div key={i} className="list-row" style={{ display: 'block', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><b>{new Date(x.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · {x.onde ?? '?'}</b>{'\n'}{x.m.split('\n')[0]}</div>)}
-    </div> : <div className="muted" style={{ fontSize: 13 }}>Nenhum erro anotado ✨</div>}
+    </div> : <div className="muted" style={{ fontSize: 13 }}>Nenhum erro anotado</div>}
     <div className="row wrap" style={{ gap: 8 }}>
       <Btn variant="sm" onClick={() => navigator.clipboard.writeText(relatorio()).then(() => toast('Relatório copiado'), () => toast('Não deu para copiar'))}>Copiar relatório</Btn>
       <Btn variant="sm ghost" title="No celular abre o Compartilhar (WhatsApp, e-mail…); no PC baixa um arquivo .txt" onClick={async () => {
         const txt = relatorio(), nome = `kairotec-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`
         try { if (navigator.share) { await navigator.share({ title: 'Diagnóstico do Kairotec', text: txt }); return } } catch { return }
         download(new Blob([txt], { type: 'text/plain' }), nome); toast('📄 Relatório salvo · é só anexar e me mandar')
-      }}>📤 Enviar relatório</Btn>
+      }}><Ic n="upload" /> Enviar relatório</Btn>
       <Btn variant="sm ghost" title="Abre a página de problemas do projeto no GitHub já com o relatório (você revisa antes de enviar)" onClick={async () => {
         const oque = await perguntar('Em uma frase: o que você estava fazendo quando deu o problema?', { ok: 'Continuar', placeholder: 'ex.: arrastei uma tarefa para sexta e ela sumiu' }); if (oque === null) return
         const corpo = `**O que aconteceu:**\n\n${oque.trim() || '(descreva aqui)'}\n\n**Tela:** ${localStorage.getItem('kairotec:view') ?? '?'} · **Aparelho:** ${navigator.userAgent.slice(0, 120)}\n\n**Diagnóstico:**\n\`\`\`\n${relatorio().slice(0, 5000)}\n\`\`\``
         window.open(`https://github.com/mesferatus/kairotec/issues/new?title=${encodeURIComponent(oque.trim() ? 'Problema: ' + oque.trim().slice(0, 60) : 'Problema no app')}&body=${encodeURIComponent(corpo)}`, '_blank')
-      }}>🐞 Relatar no GitHub</Btn>
+      }}><Ic n="bug" /> Relatar no GitHub</Btn>
       {!!xs.length && <Btn variant="sm ghost" onClick={() => { limparErros(); setXs([]) }}>Limpar</Btn>}
     </div>
   </div>
@@ -430,14 +432,14 @@ function Lixeira() {
   const l = data.lixeira ?? []
   if (!l.length) return null
   const filtro = l.filter(x => !q.trim() || ((x.item as { title?: string }).title ?? '').toLowerCase().includes(q.trim().toLowerCase()))
-  return <details className="adv"><summary>🗑 Lixeira ({l.length}) · 30 dias</summary>
+  return <details className="adv"><summary><Ic n="trash-2" /> Lixeira ({l.length}) · 30 dias</summary>
     <div className="row" style={{ gap: 6, margin: '6px 0' }}>
       <input className="input" style={{ flex: 1 }} placeholder="Buscar na lixeira…" value={q} onChange={e => setQ(e.target.value)} />
       {filtro.length > 1 && <Btn variant="sm ghost" onClick={async () => { if (!await confirmar(`Restaurar ${filtro.length} itens?`, { ok: 'Restaurar' })) return; filtro.forEach(x => restoreBin((x.item as { id: string }).id)) }}>Restaurar {q.trim() ? 'estes' : 'todos'} ({filtro.length})</Btn>}
     </div>
     {filtro.slice(0, 80).map(x => { const it = x.item as { id: string; title: string }
       return <div key={it.id + x.at} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
-        <span>{x.kind === 'task' ? '✅' : '📅'} {it.title} <small className="muted">· {new Date(x.at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</small></span>
+        <span>{comIcones(x.kind === 'task' ? '✅' : '📅')} {it.title} <small className="muted">· {new Date(x.at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</small></span>
         <Btn onClick={() => restoreBin(it.id)}>Restaurar</Btn></div> })}
     {!filtro.length && <div className="muted" style={{ fontSize: 13 }}>Nada com esse nome.</div>}
   </details>
@@ -447,7 +449,7 @@ function SyncPass() {
   const { toast } = useAcoes()
   const [on, setOn] = useState(hasSyncPass())
   const [v, setV] = useState('')
-  return <details className="adv"><summary>🔐 Criptografar com minha senha {on ? '· ligado' : ''}</summary>
+  return <details className="adv"><summary><Ic n="lock-keyhole" /> Criptografar com minha senha {on ? '· ligado' : ''}</summary>
     <div className="muted" style={{ fontSize: 12, margin: '6px 0' }}>Use a mesma senha em todos os aparelhos. Ela fica só no aparelho — se esquecer, os dados da nuvem não abrem (os do aparelho continuam).</div>
     <div className="row" style={{ gap: 6 }}><input className="input" type="password" placeholder={on ? 'Nova senha' : 'Senha'} value={v} onChange={e => setV(e.target.value)} />
       <Btn variant="sm primary" onClick={() => { if (v.length < 6) { toast('Use pelo menos 6 caracteres'); return } setSyncPass(v); setV(''); setOn(true); toast('🔐 Sincronização criptografada') }}>Salvar</Btn>
@@ -461,10 +463,10 @@ function Instalar() {
   const [pode, setPode] = useState(!!w.kInstall)
   const inst = matchMedia('(display-mode: standalone)').matches
   useEffect(() => { const on = () => setPode(true); window.addEventListener('kairotec:installable', on); return () => window.removeEventListener('kairotec:installable', on) }, [])
-  if (inst) return <div className="muted" style={{ fontSize: 13 }}>✅ Você já está usando o app instalado.</div>
+  if (inst) return <div className="muted" style={{ fontSize: 13 }}><Ic n="circle-check" /> Você já está usando o app instalado.</div>
   return <div>
     <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Se o TI bloquear o .exe, instale pelo navegador: vira um app com ícone, janela própria e funciona offline. Os dados ficam neste computador.</p>
-    {pode ? <button className="btn sm" onClick={async () => { const e = w.kInstall; if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); w.kInstall = undefined; setPode(false) }}>💻 Instalar agora</button>
+    {pode ? <button className="btn sm" onClick={async () => { const e = w.kInstall; if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); w.kInstall = undefined; setPode(false) }}><Ic n="monitor" /> Instalar agora</button>
       : <div className="muted" style={{ fontSize: 12.5 }}>No Edge: menu <b>⋯</b> → <b>Aplicativos</b> → <b>Instalar este site como aplicativo</b>. No Chrome: ícone de instalar na barra de endereço.</div>}
   </div>
 }
@@ -501,7 +503,7 @@ function FontePorTela() {
   const f = data.settings.fontePorTela ?? {}
   const TELAS: [string, string][] = [['inicio', 'Início'], ['calendario', 'Calendário'], ['entregas', 'Entregas'], ['notas', 'Notas'], ['assistente', 'Kai'], ['insights', 'Insights']]
   const mudar = (id: string, v: number) => { const n = { ...f, [id]: v }; if (v === 100) delete n[id]; setSettings({ fontePorTela: Object.keys(n).length ? n : undefined }) }
-  return <details className="fonte-tela"><summary>🔠 Tamanho da letra por tela</summary>
+  return <details className="fonte-tela"><summary><Ic n="a-large-small" /> Tamanho da letra por tela</summary>
     {TELAS.map(([id, nome]) => <label key={id} className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ width: 90 }}>{nome}</span>
       <input type="range" min={90} max={130} step={5} value={f[id] ?? 100} onChange={e => mudar(id, Number(e.target.value))} aria-label={`Tamanho da letra em ${nome}`} style={{ flex: 1 }} /><span className="mono" style={{ width: 44 }}>{f[id] ?? 100}%</span></label>)}
   </details>
@@ -512,7 +514,7 @@ function Pomodoro() {
   const { data, setSettings } = useStore()
   const c = data.settings.pomodoro ?? { foco: 25, pausa: 5, longa: 15, cada: 4 }
   const campo = (k: keyof typeof c, l: string, max: number) => <label className="row" style={{ gap: 6 }}>{l} <input className="input" type="number" min={1} max={max} value={c[k]} onChange={e => setSettings({ pomodoro: { ...c, [k]: Math.max(1, Math.min(max, Number(e.target.value) || 1)) } })} style={{ width: 64 }} aria-label={l} /></label>
-  return <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b>🍅 Pomodoro</b> <span className="muted" style={{ fontSize: 12 }}>{c.foco}/{c.pausa} min · longa de {c.longa} a cada {c.cada}</span></summary>
+  return <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b><Ic n="timer" /> Pomodoro</b> <span className="muted" style={{ fontSize: 12 }}>{c.foco}/{c.pausa} min · longa de {c.longa} a cada {c.cada}</span></summary>
     <div className="row wrap" style={{ gap: 12, marginTop: 8, fontSize: 13 }}>{campo('foco', 'Foco (min)', 120)}{campo('pausa', 'Pausa', 60)}{campo('longa', 'Pausa longa', 90)}{campo('cada', 'Longa a cada', 12)}
       {([[25, 5, 15, 4], [50, 10, 20, 3], [90, 15, 30, 2]] as const).map(([f, p, l, k]) => <button key={f} className="chip" onClick={() => setSettings({ pomodoro: { foco: f, pausa: p, longa: l, cada: k } })}>{f}/{p}</button>)}</div>
   </details>
@@ -523,7 +525,7 @@ function FimExpediente() {
   const { data, setSettings } = useStore()
   const c = data.settings.fimExpediente ?? { hora: '18:00', projetos: [] }
   const mudar = (p: Partial<typeof c>) => { const n = { ...c, ...p }; setSettings({ fimExpediente: n.projetos.length ? n : undefined }) }
-  return <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b>🌙 Fim de expediente</b> <span className="muted" style={{ fontSize: 12 }}>{c.projetos.length ? `a partir das ${c.hora} · ${c.projetos.length} projeto(s)` : 'desligado'}</span></summary>
+  return <details className="list-row" style={{ display: 'block' }}><summary style={{ cursor: 'pointer' }}><b><Ic n="moon" /> Fim de expediente</b> <span className="muted" style={{ fontSize: 12 }}>{c.projetos.length ? `a partir das ${c.hora} · ${c.projetos.length} projeto(s)` : 'desligado'}</span></summary>
     <div className="muted" style={{ fontSize: 12, margin: '6px 0' }}>Depois do horário (e no fim de semana) as tarefas destes projetos de trabalho somem do Início e das Entregas. Dá para mostrar de novo com um toque.</div>
     <div className="row wrap" style={{ gap: 6 }}>{data.projects.filter(p => !p.arquivado).map(p => <button key={p.id} className={`chip ${c.projetos.includes(p.id) ? 'on' : ''}`} onClick={() => mudar({ projetos: c.projetos.includes(p.id) ? c.projetos.filter(x => x !== p.id) : [...c.projetos, p.id] })}>{p.name}</button>)}</div>
     <div className="row" style={{ gap: 8, marginTop: 8, fontSize: 13 }}>Esconder a partir das <input className="input" type="time" value={c.hora} onChange={e => mudar({ hora: e.target.value || '18:00' })} style={{ width: 110 }} aria-label="Horário do fim do expediente" />
@@ -543,9 +545,9 @@ function Lugares() {
       toast(`📍 “${nome.trim()}” salvo. Diga à Kai: “me lembra de X quando chegar ${/^(empresa|casa|academia|escola|faculdade)/i.test(nome.trim()) ? 'na ' : 'em '}${nome.trim().toLowerCase()}”`)
     }, () => toast('Não consegui a localização: permita o acesso à localização para o Kairotec'), { enableHighAccuracy: true, timeout: 20000 })
   }
-  return <details className="onde-esta"><summary>📍 Lugares (lembretes ao chegar)</summary>
+  return <details className="onde-esta"><summary><Ic n="map-pin" /> Lugares (lembretes ao chegar)</summary>
     <p className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>A Kai avisa quando você chega num lugar salvo. Funciona com o app aberto ou usado há pouco; com ele fechado, ela confere assim que você abrir.</p>
-    {ls.map(l => <div key={l.id} className="row" style={{ gap: 8, fontSize: 13, margin: '4px 0' }}><span style={{ flex: 1 }}>📍 {l.nome}</span>
+    {ls.map(l => <div key={l.id} className="row" style={{ gap: 8, fontSize: 13, margin: '4px 0' }}><span style={{ flex: 1 }}><Ic n="map-pin" /> {l.nome}</span>
       <select className="input" style={{ width: 110 }} aria-label={`Distância de ${l.nome}`} value={l.raio} onChange={e => setSettings({ lugares: ls.map(x => x.id === l.id ? { ...x, raio: +e.target.value } : x) })}>
         {[100, 250, 500, 1000].map(r => <option key={r} value={r}>até {r < 1000 ? `${r} m` : '1 km'}</option>)}</select>
       <button className="btn ghost sm icon" aria-label={`Apagar ${l.nome}`} onClick={() => setSettings({ lugares: ls.filter(x => x.id !== l.id) })}>✕</button></div>)}
@@ -572,15 +574,15 @@ function OndeEsta() {
     ...(() => { const t = temposDasTelas(), ks = Object.keys(t); return ks.length ? [['⏱️', 'Telas pesadas', ks.map(k => `${k} abre em ~${t[k]} ms`).join(' · ') + (Object.values(t).some(v => v > 800) ? ' (lento: experimente “Menos animação”)' : '')] as [string, string, string]] : [] })(),
     ...(() => { const a = tempoDeAbertura(); return a ? [['⚡', 'Abertura', `abre em ~${(a.mediana / 1000).toFixed(1).replace('.', ',')} s${a.anterior ? ` (versão anterior: ~${(a.anterior / 1000).toFixed(1).replace('.', ',')} s)` : ''}`] as [string, string, string]] : [] })(),
   ]
-  return <details className="onde-esta"><summary>🗺️ O que está guardado onde</summary>
-    {linhas.map(([i, t, d]) => <div key={t} className="row" style={{ gap: 10, fontSize: 13, padding: '4px 0' }}><span>{i}</span><b style={{ width: 130 }}>{t}</b><span className="muted" style={{ flex: 1 }}>{d}</span></div>)}
+  return <details className="onde-esta"><summary><Ic n="map" /> O que está guardado onde</summary>
+    {linhas.map(([i, t, d]) => <div key={t} className="row" style={{ gap: 10, fontSize: 13, padding: '4px 0' }}><span>{comIcones(i)}</span><b style={{ width: 130 }}>{t}</b><span className="muted" style={{ flex: 1 }}>{d}</span></div>)}
   </details>
 }
 
 /** Restaurar só uma parte de um backup: escolhe o que volta (notas, tarefas, agenda…) e o resto fica como está. */
 function RestaurarParte({ backup, fechar }: { backup?: Data; fechar: () => void }) {
   const { data, replaceAll, toast } = useStore()
-  const PARTES = [['notes', '📝 Notas e páginas'], ['tasks', '✅ Tarefas'], ['events', '📅 Agenda'], ['projects', '🗂️ Projetos'], ['habitos', '🌱 Hábitos'], ['listas', '📋 Listas'], ['metas', '🎯 Metas']] as const
+  const PARTES = [['notes', '📝 Notas e páginas'], ['tasks', '✅ Tarefas'], ['events', '📅 Agenda'], ['projects', '📁 Projetos'], ['habitos', '🌱 Hábitos'], ['listas', '📋 Listas'], ['metas', '🎯 Metas']] as const
   const [sel, setSel] = useState<string[]>(['notes'])
   const [modo, setModo] = useState<'juntar' | 'trocar'>('juntar')
   if (!backup) return null
@@ -592,11 +594,11 @@ function RestaurarParte({ backup, fechar }: { backup?: Data; fechar: () => void 
       // juntar: traz de volta o que sumiu ou mudou, sem apagar o que você criou depois do backup
       novo[k] = modo === 'trocar' ? vem : [...atual.filter(x => !vem.some(y => y.id === x.id)), ...vem]
     }
-    replaceAll(novo as unknown as Data); toast(`♻️ Restaurado: ${sel.map(k => PARTES.find(p => p[0] === k)?.[1]).join(', ')} · Ctrl+Z desfaz`); fechar()
+    replaceAll(novo as unknown as Data); toast(`♻️ Restaurado: ${sel.map(k => semEmoji(PARTES.find(p => p[0] === k)?.[1] ?? '')).join(', ')} · Ctrl+Z desfaz`); fechar()
   }
   return <Modal open onClose={fechar} title="♻️ Restaurar só uma parte" footer={<><button className="btn ghost" onClick={fechar}>Cancelar</button><button className="btn primary" disabled={!sel.length} onClick={aplicar}>Restaurar</button></>}>
     <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Backup de {backup.updatedAt ? new Date(backup.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'data desconhecida'}. O que voltar?</p>
-    {PARTES.filter(([k]) => qtd(k)).map(([k, l]) => <label key={k} className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={sel.includes(k)} onChange={e => setSel(x => e.target.checked ? [...x, k] : x.filter(y => y !== k))} /><span style={{ flex: 1 }}>{l}</span><span className="muted">{qtd(k)}</span></label>)}
+    {PARTES.filter(([k]) => qtd(k)).map(([k, l]) => <label key={k} className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={sel.includes(k)} onChange={e => setSel(x => e.target.checked ? [...x, k] : x.filter(y => y !== k))} /><span style={{ flex: 1 }}>{comIcones(l)}</span><span className="muted">{qtd(k)}</span></label>)}
     <div className="row" style={{ gap: 6, marginTop: 10 }}><button className={`chip ${modo === 'juntar' ? 'on' : ''}`} onClick={() => setModo('juntar')}>Juntar com o que tenho</button><button className={`chip ${modo === 'trocar' ? 'on' : ''}`} onClick={() => setModo('trocar')}>Trocar pelo do backup</button></div>
     <small className="aj-dica">{modo === 'juntar' ? 'Os itens do backup voltam (e ganham da versão atual se forem os mesmos); o que você criou depois continua.' : 'A parte escolhida fica exatamente como estava no backup; o que foi criado depois some.'}</small>
   </Modal>

@@ -11,6 +11,8 @@ import { KaiFace } from './Kai'
 import { bnToMd, mdToBn, PAGE_HREF, type BnBlock } from '../lib/bn'
 import { avisar } from './Dialogo'
 import { tsvParaTabela } from '../lib/tabelaColada'
+import { Ic } from './Ic'
+import { comIcones, iconePagina } from '../lib/comIcones'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -30,7 +32,7 @@ function CitacaoViva({ noteId, blockId }: { noteId: string; blockId: string }) {
   const txt = b ? bnToMd([b]).replace(/^[-*>#\s]+/gm, '').trim() : ''
   return <div className="bn-cita" contentEditable={false}>
     <div className="bn-cita-t">{b ? (txt || '(bloco sem texto)') : <span className="muted">O bloco citado foi apagado ou a página não existe mais.</span>}</div>
-    {pg && <button className="bn-cita-de" onClick={pg.open} title="Abrir a página original">↗ {pg.icon ?? '📄'} {pg.title || 'Sem título'} · citação que se atualiza sozinha</button>}
+    {pg && <button className="bn-cita-de" onClick={pg.open} title="Abrir a página original"><Ic n="arrow-up-right" /> {iconePagina(pg.icon)} {pg.title || 'Sem título'} · citação que se atualiza sozinha</button>}
   </div>
 }
 const Citacao = createReactBlockSpec(
@@ -50,7 +52,7 @@ const Callout = createReactBlockSpec(
 const PageLink = createReactBlockSpec(
   { type: 'pageLink', propSchema: { title: { default: '' }, pageId: { default: '' } }, content: 'none' },
   { render: ({ block }) => { const p = block.props.pageId ? hooks.current.page(block.props.pageId) : undefined
-    return <button contentEditable={false} className="bn-page" onClick={() => p ? p.open() : hooks.current.onLink(block.props.title)}>{p?.icon ?? '📄'} <u>{p?.title || block.props.title || 'Página'}</u> <span className="muted">↗</span></button> } },
+    return <button contentEditable={false} className="bn-page" onClick={() => p ? p.open() : hooks.current.onLink(block.props.title)}>{iconePagina(p?.icon)} <u>{p?.title || block.props.title || 'Página'}</u> <span className="muted"><Ic n="arrow-up-right" /></span></button> } },
 )
 const DatabaseBlock = createReactBlockSpec(
   { type: 'database', propSchema: { dbId: { default: '' } }, content: 'none' },
@@ -89,11 +91,11 @@ function DrawPad({ src, text, save, saveText }: { src: string; text: string; sav
     <div className="bn-draw-t">{['#e0566f', '#2b2b2b', '#3b82f6', '#22a06b', '#f5a524'].map(c => <button key={c} className={cor === c ? 'on' : ''} style={{ background: c }} onClick={() => setCor(c)} aria-label={'Cor ' + c} />)}
       <button className={cor === 'apagar' ? 'on er' : 'er'} onClick={() => setCor('apagar')} title="Borracha">⌫</button>
       <input type="range" min={1} max={10} value={esp} onChange={e => setEsp(Number(e.target.value))} aria-label="Espessura" />
-      <button className="er" title="Limpar tudo" onClick={() => { ref.current!.getContext('2d')!.clearRect(0, 0, 900, 420); save('') }}>🗑</button>
+      <button className="er" title="Limpar tudo" onClick={() => { ref.current!.getContext('2d')!.clearRect(0, 0, 900, 420); save('') }}><Ic n="trash-2" /></button>
       <button className="er" title="Ler o que está escrito no desenho (para aparecer na busca)" disabled={lendo} onClick={async () => {
         setLendo(true)
         try { const c = document.createElement('canvas'); c.width = 900; c.height = 420; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 420); x.drawImage(ref.current!, 0, 0)
-          const { ocrImages } = await import('../lib/pdf'); const t = (await ocrImages([c])).replace(/\s+/g, ' ').trim(); if (t) saveText(t) } finally { setLendo(false) } }}>{lendo ? '…' : '🔎'}</button></div>
+          const { ocrImages } = await import('../lib/pdf'); const t = (await ocrImages([c])).replace(/\s+/g, ' ').trim(); if (t) saveText(t) } finally { setLendo(false) } }}>{comIcones(lendo ? '…' : '🔎')}</button></div>
     <input className="bn-draw-cap" placeholder="Legenda / palavras para a busca" defaultValue={text} onBlur={e => e.target.value !== text && saveText(e.target.value)} key={text} />
   </div>
 }
@@ -201,25 +203,25 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
   const custom = (ed: typeof editor) => {
     const insert = (b: BnBlock) => { const cur = ed.getTextCursorPosition().block; ed.insertBlocks([b as any], cur, 'after'); if (!(cur.content as any[])?.length && cur.type === 'paragraph') ed.removeBlocks([cur]) }
     return [
-      { title: 'Página', subtext: 'Subpágina dentro desta', aliases: ['pagina', 'subpagina', 'page'], group: 'Kairotec', icon: <span>📄</span>,
+      { title: 'Página', subtext: 'Subpágina dentro desta', aliases: ['pagina', 'subpagina', 'page'], group: 'Kairotec', icon: <span><Ic n="file-text" /></span>,
         onItemClick: () => { const id = onCreate('page'); insert({ type: 'pageLink', props: { pageId: id, title: page(id)?.title ?? 'Nova página' } }) } },
-      { title: 'Banco de dados', subtext: 'Tabela, quadro e galeria aqui na página', aliases: ['banco', 'database', 'tabela', 'db'], group: 'Kairotec', icon: <span>🗂️</span>,
+      { title: 'Banco de dados', subtext: 'Tabela, quadro e galeria aqui na página', aliases: ['banco', 'database', 'tabela', 'db'], group: 'Kairotec', icon: <span><Ic n="database" /></span>,
         onItemClick: () => insert({ type: 'database', props: { dbId: onCreate('dbview') } }) },
-      { title: 'Adesivo', subtext: 'Adesivo fofo (clique para trocar)', aliases: ['adesivo', 'sticker', 'emoji', 'kai'], group: 'Kairotec', icon: <span>🎀</span>,
+      { title: 'Adesivo', subtext: 'Adesivo fofo (clique para trocar)', aliases: ['adesivo', 'sticker', 'emoji', 'kai'], group: 'Kairotec', icon: <span><Ic n="sticker" /></span>,
         onItemClick: () => insert({ type: 'sticker', props: { s: 'kai', tilt: -6 } }) },
-      { title: 'Desenho', subtext: 'Desenhe à mão livre (dedo ou caneta)', aliases: ['desenho', 'desenhar', 'draw', 'rabisco', 'quadro'], group: 'Kairotec', icon: <span>✏️</span>,
+      { title: 'Desenho', subtext: 'Desenhe à mão livre (dedo ou caneta)', aliases: ['desenho', 'desenhar', 'draw', 'rabisco', 'quadro'], group: 'Kairotec', icon: <span><Ic n="pencil" /></span>,
         onItemClick: () => insert({ type: 'drawing', props: { src: '' } }) },
-      { title: 'Áudio', subtext: 'Grave um áudio com transcrição', aliases: ['audio', 'gravar', 'gravacao', 'voz', 'nota de voz'], group: 'Kairotec', icon: <span>🎙️</span>,
+      { title: 'Áudio', subtext: 'Grave um áudio com transcrição', aliases: ['audio', 'gravar', 'gravacao', 'voz', 'nota de voz'], group: 'Kairotec', icon: <span><Ic n="mic" /></span>,
         onItemClick: () => insert({ type: 'audioNote', props: { src: '', text: '' } }) },
-      ...(pageDoc && pageList ? [{ title: 'Citar bloco de outra página', subtext: 'Mostra um trecho de outra página e se atualiza sozinho', aliases: ['citar', 'citacao', 'sincronizado', 'transclusao', 'bloco'], group: 'Kairotec', icon: <span>🔗</span>,
+      ...(pageDoc && pageList ? [{ title: 'Citar bloco de outra página', subtext: 'Mostra um trecho de outra página e se atualiza sozinho', aliases: ['citar', 'citacao', 'sincronizado', 'transclusao', 'bloco'], group: 'Kairotec', icon: <span><Ic n="link" /></span>,
         onItemClick: () => setCitar({ etapa: 'pagina' }) }] : []),
-      { title: 'Escrever à mão', subtext: 'Caneta do tablet ou dedo, e vira texto', aliases: ['mao', 'caneta', 'manuscrito', 'escrever', 'tablet'], group: 'Kairotec', icon: <span>✍️</span>,
+      { title: 'Escrever à mão', subtext: 'Caneta do tablet ou dedo, e vira texto', aliases: ['mao', 'caneta', 'manuscrito', 'escrever', 'tablet'], group: 'Kairotec', icon: <span><Ic n="pen-line" /></span>,
         onItemClick: () => setMao(true) },
-      { title: 'Destaque', subtext: 'Caixa com ícone (callout)', aliases: ['callout', 'destaque', 'aviso'], group: 'Kairotec', icon: <span>💡</span>,
+      { title: 'Destaque', subtext: 'Caixa com ícone (callout)', aliases: ['callout', 'destaque', 'aviso'], group: 'Kairotec', icon: <span><Ic n="lightbulb" /></span>,
         onItemClick: () => insert({ type: 'callout', props: { icon: '💡' }, content: [] as any }) },
       ...([['resumir', 'Kai: resumir a página', 'Resumo com as frases principais', '📝', ['resumo', 'resumir', 'kai']], ['extrair', 'Kai: extrair tarefas', 'Acha tarefas e compromissos no texto', '✅', ['tarefas', 'extrair', 'kai']],
         ['checklist', 'Kai: virar checklist', 'Transforma o bloco em itens', '☑️', ['checklist', 'lista', 'kai']], ['tags', 'Kai: sugerir tags', 'Palavras-chave da página', '🏷️', ['tags', 'etiquetas', 'kai']]] as const)
-        .map(([k, title, subtext, ic, aliases]) => ({ title, subtext, aliases: [...aliases], group: 'Kai 🌙', icon: <span>{ic}</span>, onItemClick: () => onKai?.(k) })),
+        .map(([k, title, subtext, ic, aliases]) => ({ title, subtext, aliases: [...aliases], group: 'Kai', icon: <span>{comIcones(ic)}</span>, onItemClick: () => onKai?.(k) })),
     ]
   }
 
@@ -237,7 +239,7 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
         const q = q0.replace(/^\[+/, '').trim().toLowerCase()
         const list = (pageList?.() ?? []).filter(p => !q || p.title.toLowerCase().includes(q)).slice(0, 12)
         const link = (title: string) => { (editor as any).insertInlineContent([{ type: 'link', href: PAGE_HREF + encodeURIComponent(title), content: title }, ' ']) }
-        return [...list.map(p => ({ title: `${p.icon ?? '📄'} ${p.title || 'Sem título'}`, group: 'Ligar a página', onItemClick: () => link(p.title) })),
+        return [...list.map(p => ({ title: p.title || 'Sem título', icon: <span>{iconePagina(p.icon)}</span>, group: 'Ligar a página', onItemClick: () => link(p.title) })),
           ...(q && !list.some(p => p.title.toLowerCase() === q) ? [{ title: `＋ Nova página “${q0.replace(/^\[+/, '').trim()}”`, group: 'Ligar a página', onItemClick: () => link(q0.replace(/^\[+/, '').trim()) }] : [])]
       }) as (q: string) => Promise<DefaultReactSuggestionItem[]>} />
     </BlockNoteView>
@@ -246,7 +248,7 @@ export function NotionEditor({ doc, body, onChange, onLink, renderDb, onCreate, 
     {citar && pageList && pageDoc && <div className="cita-esc-bg" onClick={() => setCitar(null)}><div className="cita-esc" role="dialog" aria-label="Citar bloco" onClick={e => e.stopPropagation()}>
       <div className="slash-t">{citar.etapa === 'pagina' ? 'De qual página?' : 'Qual bloco citar?'}</div>
       <div className="cita-l">{citar.etapa === 'pagina'
-        ? pageList().slice(0, 60).map(p => <button key={p.id} onClick={() => setCitar({ etapa: 'bloco', id: p.id })}>{p.icon ?? '📄'} {p.title || 'Sem título'}</button>)
+        ? pageList().slice(0, 60).map(p => <button key={p.id} onClick={() => setCitar({ etapa: 'bloco', id: p.id })}>{iconePagina(p.icon)} {p.title || 'Sem título'}</button>)
         : (() => { const plano: BnBlock[] = []; const vai = (bs?: BnBlock[]) => bs?.forEach(b => { if (b.type === 'columnList' || b.type === 'column') vai(b.children); else { plano.push(b); vai(b.children) } }); vai(pageDoc(citar.id))
           const l = plano.filter(b => b.id && !['citacao', 'pageLink', 'database'].includes(b.type)).map(b => ({ b, t: bnToMd([{ ...b, children: [] }]).trim() })).filter(x => x.t)
           return l.length ? l.slice(0, 80).map(({ b, t }) => <button key={b.id} onClick={() => {
@@ -279,7 +281,7 @@ function BarraCelular({ editor }: { editor: any }) {
     <button onPointerDown={segura(() => estilo('italic'))} aria-label="Itálico"><i>I</i></button>
     <button onPointerDown={segura(() => estilo('strike'))} aria-label="Riscado"><s>S</s></button>
     <button onPointerDown={segura(() => tipo('heading', { level: 2 }))} aria-label="Título">T</button>
-    <button onPointerDown={segura(() => tipo('checkListItem'))} aria-label="Caixa de seleção">☑</button>
+    <button onPointerDown={segura(() => tipo('checkListItem'))} aria-label="Caixa de seleção"><Ic n="square-check" /></button>
     <button onPointerDown={segura(() => tipo('bulletListItem'))} aria-label="Lista">•</button>
     <button onPointerDown={segura(() => tipo('numberedListItem'))} aria-label="Lista numerada">1.</button>
     <button onPointerDown={segura(() => editor.undo?.())} aria-label="Desfazer">↶</button>

@@ -9,6 +9,7 @@ import { today, addDays, iso, WD, MONTHS } from '../lib/date'
 import Planner from './Planner'
 import Agenda from './Agenda'
 import Ano from './Ano'
+import { Ic } from '../components/Ic'
 
 type Mode = 'mes' | 'semana' | 'lista' | 'ano'
 const read = (): Mode => { try { return (localStorage.getItem('kairotec:cal') as Mode) || 'mes' } catch { return 'mes' } }
@@ -26,8 +27,8 @@ export default function Calendar() {
   }
   const imprimirSemana = () => { const h = new Date(); h.setHours(12, 0, 0, 0); const ini = new Date(h); ini.setDate(h.getDate() - ((h.getDay() - (data.settings.weekStart ?? 1) + 7) % 7)); void import('../lib/printreport').then(m => m.printSemana(data, ini, eventsOn)) }
   const sw = <><Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
-    <button className="btn icon desk-only" title="Imprimir a semana numa folha" aria-label="Imprimir a semana" onClick={imprimirSemana}>🖨️</button>
-    <button className="btn icon" title="Mandar a agenda da semana como imagem" aria-label="Agenda da semana como imagem" onClick={imagemSemana}>🖼️</button></>
+    <button className="btn icon desk-only" title="Imprimir a semana numa folha" aria-label="Imprimir a semana" onClick={imprimirSemana}><Ic n="printer" /></button>
+    <button className="btn icon" title="Mandar a agenda da semana como imagem" aria-label="Agenda da semana como imagem" onClick={imagemSemana}><Ic n="image" /></button></>
   const [inicio, setInicio] = useState<{ y: number; m: number }>()
   const mobile = useIsMobile()
   // pinça com dois dedos: abrir = aproxima (ano → mês → semana), fechar = afasta
@@ -62,13 +63,13 @@ function Bandeja() {
     ['Atrasadas', abertas.filter(x => x.due && x.due < t)],
     ['Próximas', abertas.filter(x => x.due && x.due >= t).sort((a, b) => a.due!.localeCompare(b.due!)).slice(0, 15)],
   ]
-  if (!aberta) return <button className="bandeja-b" onClick={tog} title="Arraste tarefas para um dia do calendário">📥 Tarefas</button>
+  if (!aberta) return <button className="bandeja-b" onClick={tog} title="Arraste tarefas para um dia do calendário"><Ic n="inbox" /> Tarefas</button>
   return <aside className="bandeja" aria-label="Tarefas para arrastar até o calendário">
-    <div className="bandeja-h"><b>📥 Arraste para um dia</b><button className="btn ghost sm icon" onClick={tog} aria-label="Fechar a bandeja">✕</button></div>
+    <div className="bandeja-h"><b><Ic n="inbox" /> Arraste para um dia</b><button className="btn ghost sm icon" onClick={tog} aria-label="Fechar a bandeja">✕</button></div>
     <div className="bandeja-l">{grupos.filter(([, xs]) => xs.length).map(([nome, xs]) => <div key={nome}><small className="muted">{nome}</small>
       {xs.map(x => <div key={x.id} className="bandeja-i" draggable onDragStart={e => { e.dataTransfer.setData('text', 't:' + x.id); e.dataTransfer.effectAllowed = 'move' }} title="Arraste até um dia">
         <span className="dot" style={{ background: data.projects.find(p => p.id === x.projectId)?.color ?? 'var(--accent)' }} />{x.title}</div>)}</div>)}
-      {!abertas.length && <small className="muted">Nenhuma tarefa aberta 🎉</small>}</div>
+      {!abertas.length && <small className="muted">Nenhuma tarefa aberta</small>}</div>
   </aside>
 }
 
@@ -88,7 +89,7 @@ function Lista({ switcher }: { switcher: ReactNode }) {
       {dias.map(({ d, ds, evs, tks }) => <section key={ds} className={`cl-dia ${ds === t ? 'hoje' : ''}`}>
         <div className="cl-data"><b>{d.getDate()}</b><span>{ds === t ? 'Hoje' : WD[d.getDay()]}</span><small>{MONTHS[d.getMonth()].slice(0, 3)}</small></div>
         <div className="cl-itens">
-          {evs.map(e => <button key={e.id + ds} className="cl-it" style={{ borderColor: cor(e.projectId) ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.ateDia ? 'vários dias' : `${e.start}–${e.end}`}</span><b>{e.title}</b>{linkReuniao(e) && <small>🎥</small>}{e.location && <small className="muted">{e.location}</small>}</button>)}
+          {evs.map(e => <button key={e.id + ds} className="cl-it" style={{ borderColor: cor(e.projectId) ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.ateDia ? 'vários dias' : `${e.start}–${e.end}`}</span><b>{e.title}</b>{linkReuniao(e) && <small><Ic n="video" /></small>}{e.location && <small className="muted">{e.location}</small>}</button>)}
           {tks.map(x => <button key={x.id} className="cl-it tarefa" style={{ borderColor: cor(x.projectId) ?? 'var(--muted)' }} onClick={() => editTask(x)}><span className="mono">◆ prazo</span><b>{x.title}</b></button>)}
         </div>
       </section>)}

@@ -6,6 +6,9 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24d', data: '24/12/2026', itens: [
+    '✨ Visual mais limpo: Ajustes, menus, botões e avisos agora usam ícones de linha no lugar dos emojis. Os ícones que você escolheu para páginas e projetos continuam iguais.',
+  ] },
   { id: '2026-12-24c', data: '24/12/2026', itens: [
     '🎀 Dá para tirar e colocar cada acessório da Kai (lacinho, cachecol, óculos, coroa…): na tela da Kai, toque no acessório na lista de níveis.',
   ] },

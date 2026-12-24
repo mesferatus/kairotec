@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
+import { comIcones } from '../lib/comIcones'
 
 /** Respiração guiada de 1 minuto: inspira 4 s, segura 2 s, solta 4 s (6 vezes). Abre pelo evento kairotec:respirar. */
 const FASES = [{ t: 'Inspira…', s: 4, esc: 1.5 }, { t: 'Segura', s: 2, esc: 1.5 }, { t: 'Solta devagar…', s: 4, esc: 0.8 }]
@@ -18,7 +19,7 @@ export default function Respirar() {
   const fim = passo >= FASES.length * 6, f = FASES[passo % 3]
   return createPortal(<div className="respirar" role="dialog" aria-label="Respiração guiada" onClick={() => setAberto(false)}>
     <motion.div className="resp-bola" animate={{ scale: fim ? 1 : f.esc }} transition={{ duration: fim ? .6 : f.s, ease: 'easeInOut' }} />
-    <div className="resp-t" aria-live="polite">{fim ? 'Pronto 💛 bom trabalho' : f.t}</div>
+    <div className="resp-t" aria-live="polite">{comIcones(fim ? 'Pronto 💛 bom trabalho' : f.t)}</div>
     <small className="muted">{fim ? '' : `${Math.ceil((FASES.length * 6 - passo) / 3)} respirações · toque para sair`}</small>
   </div>, document.body)
 }

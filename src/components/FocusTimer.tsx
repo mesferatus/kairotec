@@ -5,6 +5,8 @@ import { useStore } from '../lib/store'
 import { Icon, spring } from './ui'
 import { KaiFace } from './Kai'
 import { ambient, type Ambient } from '../lib/sound'
+import { Ic } from './Ic'
+import { comIcones } from '../lib/comIcones'
 
 
 /** Cronômetro de foco flutuante. Pomodoro (25 min) ou livre; o tempo vai para a tarefa. */
@@ -51,15 +53,15 @@ export function FocusTimer() {
       {!pomo && <motion.circle cx="18" cy="18" r="5" fill="var(--accent)" animate={{ opacity: [1, .3, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} />}</svg>
     <div className="focus-t"><b className="mono">{pomo ? (left >= 0 ? show(left) : '+' + show(left)) : show(el)}</b><span>{task.title}</span></div>
     <div className="focus-amb" role="group" aria-label="Som ambiente">{([['chuva', '🌧️'], ['cafe', '☕'], ['mar', '🌊']] as const).map(([k, e]) =>
-      <button key={k} className={amb === k ? 'on' : ''} title={`Som de ${k}`} aria-pressed={amb === k} onClick={() => setAmb(a => a === k ? null : k)}>{e}</button>)}</div>
-    <button className="btn ghost sm icon" title="Foco em tela cheia" aria-label="Foco em tela cheia" onClick={() => setCheia(true)}>⛶</button>
+      <button key={k} className={amb === k ? 'on' : ''} title={`Som de ${k}`} aria-pressed={amb === k} onClick={() => setAmb(a => a === k ? null : k)}>{comIcones(e)}</button>)}</div>
+    <button className="btn ghost sm icon" title="Foco em tela cheia" aria-label="Foco em tela cheia" onClick={() => setCheia(true)}><Ic n="maximize" /></button>
     <button className="btn sm" onClick={parar}><Icon n="check" s={14} /> Parar</button>
     {cheia && createPortal(<motion.div className="foco-cheio" role="dialog" aria-label="Foco em tela cheia" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <KaiFace size={150} mood={pomo && left < 60 ? 'wow' : 'think'} />
       <div className="fc-t mono">{pomo ? (left >= 0 ? show(left) : '+' + show(left)) : show(el)}</div>
       {pomo && <div className="fc-bar"><i style={{ width: `${pct * 100}%` }} /></div>}
       <div className="fc-n">{task.title}</div>
-      <div className="row" style={{ gap: 10 }}><button className="btn" onClick={() => setCheia(false)}>Sair da tela cheia</button><button className="btn primary" onClick={() => { setCheia(false); parar() }}>✓ Terminei</button></div>
+      <div className="row" style={{ gap: 10 }}><button className="btn" onClick={() => setCheia(false)}>Sair da tela cheia</button><button className="btn primary" onClick={() => { setCheia(false); parar() }}><Ic n="check" /> Terminei</button></div>
       <small className="muted">A Kai segura o tempo. Esc sai.</small>
     </motion.div>, document.body)}
   </motion.div>}</AnimatePresence>

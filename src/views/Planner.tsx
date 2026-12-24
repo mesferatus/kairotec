@@ -10,6 +10,8 @@ import { MONTHS, WD, iso, monthGrid, today, parse } from '../lib/date'
 import { buildWorkbook } from '../lib/excel'
 import { download } from '../lib/sync'
 import { clicavel } from '../lib/clicavel'
+import { Ic } from '../components/Ic'
+import { comIcones } from '../lib/comIcones'
 
 export default function Planner({ switcher, inicio }: { switcher?: ReactNode; inicio?: { y: number; m: number } }) {
   const { data, upsertTask, upsertEvent, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
@@ -52,7 +54,7 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
         </motion.div>
       </div>
       <div className="mday-list">
-        <div className="qa-sec" style={{ margin: '18px 4px 8px' }}>{WD[parse(sel).getDay()]}, {parse(sel).getDate()} de {MONTHS[parse(sel).getMonth()].toLowerCase()}{feriado(sel) ? ` · 🎉 ${feriado(sel)}` : ''}</div>
+        <div className="qa-sec" style={{ margin: '18px 4px 8px' }}>{WD[parse(sel).getDay()]}, {parse(sel).getDate()} de {MONTHS[parse(sel).getMonth()].toLowerCase()}{feriado(sel) && <> · <Ic n="party-popper" /> {feriado(sel)}</>}</div>
         {evs.length + tks.length === 0 ? <Empty icon="cal" text="Nada neste dia" action="Adicionar" onAction={() => quick({ kind: 'event', date: sel })} /> : <div className="card"><div className="card-b" style={{ paddingTop: 6, paddingBottom: 6 }}>
           {evs.map(e => <div key={e.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editEvent(e))}><span className="mono muted">{e.start}</span><span className="dot" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)' }} /><span style={{ flex: 1 }}>{e.title}</span></div>)}
           {tks.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}><span className="mono muted">◆</span><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--muted)' }} /><span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span></div>)}
@@ -87,13 +89,13 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
             return <td key={ds} className={`${out ? 'out' : ''} ${we ? 'we' : ''} ${drop === ds ? 'drop' : ''}`}
               onDragOver={e => { e.preventDefault(); setDrop(ds) }} onDragLeave={() => setDrop(undefined)} onDrop={e => onDrop(ds, e)}
               onDoubleClick={() => quick({ kind: 'event', date: ds })}><div className="cellwrap">
-              <div className="n"><span className={ds === t ? 'today' : ''}>{day.getDate()}</span>{feriado(ds) && <small className="feriado" title={feriado(ds)}>🎉 {feriado(ds)}</small>}
+              <div className="n"><span className={ds === t ? 'today' : ''}>{day.getDate()}</span>{feriado(ds) && <small className="feriado" title={feriado(ds)}><Ic n="party-popper" /> {feriado(ds)}</small>}
                 <span className="row" style={{ gap: 2 }}><button className="cellbtn" title="Nova entrega" onClick={() => quick({ kind: 'task', date: ds })}>◆</button><button className="cellbtn" title="Novo evento" onClick={() => quick({ kind: 'event', date: ds })}>+</button></span></div>
               {evs.slice(0, 2).map(e => <div key={e.id} className="it" draggable onDragStart={ev => ev.dataTransfer.setData('text', `e:${e.id}`)}
                 style={{ borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.start}</span> {e.title}</div>)}
               {tks.slice(0, 2).map(x => <div key={x.id} className="it" draggable onDragStart={ev => ev.dataTransfer.setData('text', `t:${x.id}`)}
                 style={{ borderColor: proj(x.projectId)?.color ?? 'var(--muted)', textDecoration: x.status === 'done' ? 'line-through' : undefined, color: x.status !== 'done' && ds < t ? 'var(--bad)' : undefined }}
-                onClick={() => editTask(x)}>{x.status === 'done' ? '✓' : '◆'} {x.title}</div>)}
+                onClick={() => editTask(x)}>{comIcones(x.status === 'done' ? '✓' : '◆')} {x.title}</div>)}
               {items > 4 && <div className="muted" style={{ fontSize: 11, padding: '0 10px' }}>+{items - 4} mais</div>}
             </div></td>
           })}</tr>)}</tbody>

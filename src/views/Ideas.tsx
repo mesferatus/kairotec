@@ -7,6 +7,7 @@ import { Listas } from '../components/Listas'
 import { applyActions, describe, type Action } from '../lib/ai'
 import { organize } from '../lib/kai'
 import { voiceError, listen, voiceSupported, ditadoDoWindows } from '../lib/voice'
+import { comIcones } from '../lib/comIcones'
 
 /** Caixa de ideias: fale ou escreva tudo o que está pensando — a Kai separa em tarefas, eventos, feitos e ideias. */
 export default function Ideas() {
@@ -35,7 +36,7 @@ export default function Ideas() {
     if (!plan) return
     const chosen = plan.acoes.filter((_, i) => on[i]); if (!chosen.length) return
     replaceAll({ ...applyActions(data, chosen), settings: { ...data.settings, kaiXp: (data.settings.kaiXp ?? 0) + 3 } })
-    toast(`${chosen.length} ${chosen.length === 1 ? 'item organizado' : 'itens organizados'} ✨ · Ctrl+Z desfaz`); navigator.vibrate?.(15)
+    toast(`${chosen.length} ${chosen.length === 1 ? 'item organizado' : 'itens organizados'} · Ctrl+Z desfaz`); navigator.vibrate?.(15)
     setPlan(null); setText('')
   }
 
@@ -63,8 +64,8 @@ export default function Ideas() {
           {!plan.acoes.length ? <div className="muted">Não achei tarefas, compromissos ou ideias. Tente escrever um pouco mais.</div> : <>
             <div className="ideas-plan">{plan.acoes.map((a, i) => <motion.label key={i} className={`ai-act kind-${a.tipo}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }}>
               <input type="checkbox" checked={!!on[i]} onChange={e => setOn(o => ({ ...o, [i]: e.target.checked }))} />
-              <span className="kind">{a.tipo === 'concluir' || a.tipo === 'registrar_feito' ? '✓ feito' : a.tipo === 'criar_evento' ? '🗓 evento' : a.tipo === 'criar_nota' ? '💡 ideias' : '☐ tarefa'}</span>
-              <span>{describe(data, a)}</span></motion.label>)}</div>
+              <span className="kind">{comIcones(a.tipo === 'concluir' || a.tipo === 'registrar_feito' ? '✓ feito' : a.tipo === 'criar_evento' ? '🗓 evento' : a.tipo === 'criar_nota' ? '💡 ideias' : '☐ tarefa')}</span>
+              <span>{comIcones(describe(data, a))}</span></motion.label>)}</div>
             <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}><Btn variant="ghost" onClick={() => setPlan(null)}>Editar texto</Btn><Btn variant="primary" onClick={apply}><Icon n="check" s={16} /> Aplicar</Btn></div>
           </>}
         </Card>

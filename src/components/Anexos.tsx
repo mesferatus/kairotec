@@ -10,6 +10,7 @@ export function arrumarAnexos(antes: Anexo[] = [], depois: Anexo[] = []) {
 import { useAcoes } from '../lib/store'
 import { logErro } from '../lib/diag'
 import { Icon } from './ui'
+import { Ic } from './Ic'
 
 /** Lista de anexos de uma tarefa: adicionar arquivo, colar print (Ctrl+V), abrir e remover. */
 export function Anexos({ value, onChange }: { value: Anexo[]; onChange: (v: Anexo[]) => void }) {
@@ -49,13 +50,13 @@ export function Anexos({ value, onChange }: { value: Anexo[]; onChange: (v: Anex
     onPaste={e => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); add(fs, fs.map((f, i) => f.name && f.name !== 'image.png' ? f.name : `print-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}${i ? '-' + i : ''}.png`)) } }}
     onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); add([...e.dataTransfer.files]) }}>
     {value.map(a => <div key={a.id} className="anexo">
-      {thumbs[a.id] ? <img src={thumbs[a.id]} alt="" /> : <span className="anexo-i">📄</span>}
+      {thumbs[a.id] ? <img src={thumbs[a.id]} alt="" /> : <span className="anexo-i"><Ic n="file-text" /></span>}
       <button type="button" className="anexo-n" onClick={() => abrir(a)} title={aqui[a.id] === false ? 'Guardado no outro aparelho' : 'Abrir'}>
         {a.nome}<small>{tamanho(a.tam)}{aqui[a.id] === false ? ' · no outro aparelho' : ''}</small></button>
       <button type="button" className="btn ghost sm icon" onClick={() => tirar(a)} aria-label={`Remover ${a.nome}`}><Icon n="x" s={14} /></button>
     </div>)}
     <div className="row wrap" style={{ gap: 8, alignItems: 'center' }}>
-      <label className="btn sm ghost" style={{ cursor: 'pointer' }}>📎 Anexar arquivo<input type="file" multiple hidden onChange={e => { add([...(e.target.files ?? [])]); e.target.value = '' }} /></label>
+      <label className="btn sm ghost" style={{ cursor: 'pointer' }}><Ic n="paperclip" /> Anexar arquivo<input type="file" multiple hidden onChange={e => { add([...(e.target.files ?? [])]); e.target.value = '' }} /></label>
       <small className="muted">ou arraste aqui / cole um print (Ctrl+V) · até {LIMITE_MB} MB · fica neste aparelho</small>
     </div>
   </div>

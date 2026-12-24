@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { Ic } from './Ic'
 
 const M = ['Método', 'Máquina', 'Mão de obra', 'Material', 'Medida', 'Meio ambiente']
 
@@ -29,7 +30,7 @@ export function IshikawaDiagrama({ dados, fechar }: { dados: NonNullable<ReturnT
     </g>
   }
   return createPortal(<div className="cita-esc-bg" onClick={fechar}><div className="cita-esc" style={{ width: 'min(1020px, 96vw)', maxHeight: '90vh' }} role="dialog" aria-label="Diagrama de Ishikawa" onClick={e => e.stopPropagation()}>
-    <div className="row"><b style={{ flex: 1 }}>🐟 Diagrama de Ishikawa</b><button className="btn ghost sm" onClick={() => window.print()}>🖨️ Imprimir</button><button className="btn ghost sm" onClick={fechar}>Fechar</button></div>
+    <div className="row"><b style={{ flex: 1 }}><Ic n="fish" /> Diagrama de Ishikawa</b><button className="btn ghost sm" onClick={() => window.print()}><Ic n="printer" /> Imprimir</button><button className="btn ghost sm" onClick={fechar}>Fechar</button></div>
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }} role="img" aria-label={`Causas de ${dados.efeito}`}>
       <line x1={x0} y1={meio} x2={x1} y2={meio} stroke="var(--text)" strokeWidth={3} />
       <polygon points={`${x1},${meio - 10} ${x1 + 16},${meio} ${x1},${meio + 10}`} fill="var(--text)" />
