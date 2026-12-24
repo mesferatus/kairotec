@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { KaiFace } from './Kai'
 import { play } from '../lib/sound'
 
-/** Celular: puxe a tela para baixo (no topo) para sincronizar. Também rola o campo focado para cima do teclado. */
+/** Celular: puxe a tela para baixo (no topo) para sincronizar. */
 export function PullRefresh() {
   const [dy, setDy] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -27,10 +27,8 @@ export function PullRefresh() {
         return 0
       })
     }
-    // teclado virtual: mantém o campo focado visível dentro de janelas
-    const focus = (e: FocusEvent) => { const t = e.target as HTMLElement; if (t.matches?.('input, textarea, select, [contenteditable]')) setTimeout(() => t.scrollIntoView({ block: 'center', behavior: 'smooth' }), 320) }
-    document.addEventListener('touchstart', start, { passive: true }); document.addEventListener('touchmove', move, { passive: true }); document.addEventListener('touchend', end); document.addEventListener('focusin', focus)
-    return () => { document.removeEventListener('touchstart', start); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', end); document.removeEventListener('focusin', focus) }
+    document.addEventListener('touchstart', start, { passive: true }); document.addEventListener('touchmove', move, { passive: true }); document.addEventListener('touchend', end)
+    return () => { document.removeEventListener('touchstart', start); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', end) }
   }, [])
   const show = busy || dy > 4
   return <AnimatePresence>{show && <motion.div className="ptr" initial={{ opacity: 0 }} animate={{ opacity: 1, y: busy ? 56 : dy }} exit={{ opacity: 0, y: 0 }} aria-live="polite">

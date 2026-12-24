@@ -9,7 +9,7 @@ import { menuTarefa, EV_ARRASTO, type Arrasto } from '../lib/menuTarefa'
 import { corEtiqueta, textoEtiqueta, etiquetasPorGrupo } from '../lib/tarefasExtra'
 import type { Status, Task } from '../lib/types'
 import { STATUS_LABEL } from '../lib/types'
-import { fmt, today, daysBetween, iso, addDays, parse } from '../lib/date'
+import { fmt, today, daysBetween, iso, addDays } from '../lib/date'
 import { clicavel } from '../lib/clicavel'
 import { passaFiltro, pesoTopo, escondeNoDescanso, foraDoExpediente, naEntrada, semanaAtual, AREAS_VIDA } from '../lib/tarefasExtra'
 import { perguntar } from '../components/Dialogo'
@@ -153,11 +153,7 @@ export default function Board() {
             ? <button className={`wip-n ${cheio ? 'wip-cheio' : 'muted'}`} title="Limite de tarefas em andamento ao mesmo tempo (toque para mudar)" aria-label={`${items.length}${lim ? `/${lim}` : ""} em andamento: mudar o limite`} onClick={() => { const n = lim ? (lim >= 5 ? undefined : lim + 1) : 2; setSettings({ limiteAndamento: n }); toast(n ? `🚦 No máximo ${n} em andamento ao mesmo tempo` : '🚦 Sem limite em andamento') }}>{items.length}{lim ? `/${lim}` : ''}</button>
             : <span className="muted" style={{ fontWeight: 500 }}>{items.length}</span>}
           <button className="btn ghost sm" style={{ marginLeft: 'auto' }} aria-label={`Nova tarefa em ${STATUS_LABEL[s]}`} title="Nova tarefa" onClick={() => s === 'todo' ? quick({ kind: 'task' }) : editTask({ status: s, start: t })}><Icon n="plus" s={14} /></button></div>
-        <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring} className="swipe"
-          {...(mobile && arr?.id !== x.id ? { drag: 'x' as const, dragConstraints: { left: 0, right: 0 }, dragElastic: .5, dragSnapToOrigin: true, onDragEnd: (_: unknown, i: { offset: { x: number } }) => {
-            if (i.offset.x > 90) { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); toast(s === 'done' ? 'Reaberta' : 'Concluída ✓') }
-            else if (i.offset.x < -90) { const nd = iso(addDays(parse(x.due ?? today()), 1)); upsertTask({ id: x.id, due: nd }); toast(`Adiada para ${fmt(nd)}`) }
-          } } : {})}>
+        <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring}>
           <div className={`tcard ${sel.tem(x.id) ? 'sel' : ''}`} {...menuTarefa(x.id)} data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? items.map(i => i.id) : undefined); return } editTask(x) }} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />

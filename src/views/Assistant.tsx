@@ -12,11 +12,12 @@ import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { TEMAS_ROUPA, temaDaRoupa } from '../lib/temasRoupa'
 import { itensDisponiveis, novidadeDoMes, NOMES_CAT, comprar, estrelinhas, itemEmUso, temItem, type CategoriaLoja } from '../lib/loja'
+import { iso } from '../lib/date'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, vozesDoAparelho } from '../lib/speech'
 import { styleProfile } from '../lib/plano'
 import { pushAccuracy } from '../lib/kaiplus'
-import { brainAccuracy, routineHints } from '../lib/kai'
+import { brainAccuracyAosPoucos, routineHints } from '../lib/kai'
 
 /** Kai: assistente por regras que aprende com você e evolui com o uso. */
 export default function Assistant() {
@@ -31,7 +32,13 @@ export default function Assistant() {
   const memory = [...taught, ...auto.map(a => ({ ...a, peso: 1 }))]
   const xp = data.settings.kaiXp ?? 0
   const [acc, setAcc] = useState<number | string>('…')
-  useEffect(() => { const t = setTimeout(() => setAcc(brainAccuracy(memory)), 400); return () => clearTimeout(t) }, [taught.length, auto.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // medir o acerto é pesado: uma vez por dia (com a conversa já aberta) ou na aba Configurar, sempre aos poucos
+  useEffect(() => {
+    const h = data.settings.kaiHist ?? [], medidoHoje = h[h.length - 1]?.d === iso(new Date())
+    if (aba !== 'config' && medidoHoje) return
+    let parou = false
+    const t = setTimeout(() => void brainAccuracyAosPoucos(memory, () => parou).then(a => { if (a !== null) setAcc(a) }), aba === 'config' ? 600 : 6000); return () => { parou = true; clearTimeout(t) }
+  }, [taught.length, auto.length, aba]) // eslint-disable-line react-hooks/exhaustive-deps
   const lv = kaiLevel(xp)
   const voz = data.settings.kaiVoz ?? 'off'
   const [key, setKey] = useState(elevenKey())
@@ -44,8 +51,8 @@ export default function Assistant() {
 
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
-    <div className="head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
-      <button className="btn ghost sm" onClick={() => kaiDo('dance')} title="A Kai dança com música (dois cliques nela também)">💃 Dançar</button>
+    <div className="head kai-head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
+      <button className="btn ghost sm" aria-label="Dançar" onClick={() => kaiDo('dance')} title="A Kai dança com música (dois cliques nela também)">💃<span className="kai-danca-t"> Dançar</span></button>
       <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
     {aba === 'config' ? <div className="ai-conf">
         <Brain />

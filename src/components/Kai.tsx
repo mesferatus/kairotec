@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { createPortal } from 'react-dom'
 import { play } from '../lib/sound'
+import { km, Ritmo, type RitmoKai } from './kaiCalma'
 import { ExtraTemaNovo } from './KaiTemas'
 import { roupaDoTema } from '../lib/temasRoupa'
 import { cobreAntena, kaiLevel } from '../lib/niveis'
@@ -53,7 +54,7 @@ function Outfit({ o }: { o: string }) {
     case 'natal': return <g><path d="M15 22 Q20 2 42 4 Q54 6 56 20 Q46 12 34 15 Q24 17 15 22Z" fill="#e5484d" /><path d="M13 23 Q32 13 51 21" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap="round" /><circle cx="56" cy="21" r="4" fill="#fff" />
       <path d="M14 50 Q32 60 50 50 L50 54 Q32 64 14 54Z" fill="#3fa564" /><path d="M42 54 v7 h4 v-6" fill="#3fa564" /></g>
     case 'anonovo': return <g><path d="M20 22 L24 5 L44 5 L48 22Z" fill="#2b2b3a" /><rect x="22" y="15" width="24" height="3.4" fill="#ffd36b" /><ellipse cx="34" cy="22" rx="18" ry="3.4" fill="#2b2b3a" />
-      {[[10, 14, '#ffd36b'], [56, 10, '#ff8fab'], [8, 30, '#7fc8ff']].map(([x, y, c], i) => <motion.circle key={i} cx={x as number} cy={y as number} r="1.8" fill={c as string} animate={{ opacity: [0, 1, 0], scale: [.4, 1.4, .4] }} transition={{ repeat: Infinity, duration: 1.6, delay: i * .4 }} />)}</g>
+      {[[10, 14, '#ffd36b'], [56, 10, '#ff8fab'], [8, 30, '#7fc8ff']].map(([x, y, c], i) => <km.circle key={i} cx={x as number} cy={y as number} r="1.8" fill={c as string} animate={{ opacity: [0, 1, 0], scale: [.4, 1.4, .4] }} transition={{ repeat: Infinity, duration: 1.6, delay: i * .4 }} />)}</g>
     case 'halloween': return <g><path d="M18 20 Q32 -6 46 18 Z" fill="#5b3fa0" /><ellipse cx="32" cy="20" rx="20" ry="4.5" fill="#5b3fa0" /><rect x="22" y="15" width="20" height="3.4" fill="#ff9f3d" /></g>
     case 'carnaval': return <g><path d="M15 31 q8 -6 15 1 q2 2 4 0 q7 -7 15 -1 q-2 9 -10 9 q-5 0 -7 -4 q-2 4 -7 4 q-8 0 -10 -9z" fill="#c35bd9" /><circle cx="24" cy="35" r="3" fill="var(--kai-body)" /><circle cx="40" cy="35" r="3" fill="var(--kai-body)" /><path d="M48 30 q8 -14 4 -22 M50 28 q10 -8 12 -16" stroke="#ffd36b" strokeWidth="2" fill="none" /></g>
     case 'junina': return <g><path d="M8 22 Q32 -2 56 22 Q32 14 8 22Z" fill="#e0b46a" /><path d="M10 21 Q32 12 54 21" stroke="#c4542f" strokeWidth="2.2" fill="none" /><circle cx="22" cy="44" r="1" fill="#6b3b1f" /><circle cx="42" cy="45" r="1" fill="#6b3b1f" /></g>
@@ -94,12 +95,12 @@ function Extra({ form, back }: { form: string; back?: boolean }) {
     case 'gotico': return <g><path d="M29.5 48l1.2 3 1.2-3M33.3 48l1.2 3 1.2-3" fill="#fff" stroke="#fff" strokeWidth=".6" strokeLinejoin="round" /><path d="M24 15l-3-7 6 4zM40 15l3-7-6 4z" fill={acc} /></g>
     case 'nuvem': return <g fill="var(--kai-star)"><path d="M49 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" /><circle cx="14" cy="14" r="1.6" opacity=".8" /></g>
     case 'jardim': return <g>{[[18, 18, '#ff9fb5'], [26, 14, '#ffd36b'], [34, 13, '#ff9fb5'], [42, 15, '#c9a7ff'], [48, 20, '#ffd36b']].map(([x, y, c], i) => <g key={i} transform={`translate(${x} ${y})`}>{[0, 72, 144, 216, 288].map(a => <circle key={a} cx={Math.cos(a * Math.PI / 180) * 2.6} cy={Math.sin(a * Math.PI / 180) * 2.6} r="2" fill={c as string} />)}<circle r="1.5" fill="#fff6c8" /></g>)}</g>
-    case 'cafe': return <g stroke="var(--kai-body)" strokeOpacity=".7" strokeWidth="2" fill="none" strokeLinecap="round">{[24, 32, 40].map((x, i) => <motion.path key={x} d={`M${x} 12 q-3 -4 0 -7 q3 -3 0 -6`} animate={{ y: [2, -2, 2], opacity: [.3, .9, .3] }} transition={{ repeat: Infinity, duration: 2.4, delay: i * .4 }} />)}</g>
+    case 'cafe': return <g stroke="var(--kai-body)" strokeOpacity=".7" strokeWidth="2" fill="none" strokeLinecap="round">{[24, 32, 40].map((x, i) => <km.path key={x} d={`M${x} 12 q-3 -4 0 -7 q3 -3 0 -6`} animate={{ y: [2, -2, 2], opacity: [.3, .9, .3] }} transition={{ repeat: Infinity, duration: 2.4, delay: i * .4 }} />)}</g>
     case 'vinho': return <g><ellipse cx="30" cy="15" rx="15" ry="5.5" transform="rotate(-8 30 15)" fill={acc} /><rect x="29" y="6.5" width="2.4" height="4" rx="1.2" fill={acc} /></g>
     case 'noite': return <g><path d="M14 22 Q20 4 40 8 Q54 12 56 26 Q50 16 34 17 Q22 18 14 22Z" fill={acc} /><circle cx="56" cy="27" r="3.6" fill="#fff" /><path d="M14 22 Q32 14 50 20" stroke="#fff" strokeOpacity=".7" strokeWidth="3" fill="none" strokeLinecap="round" /></g>
     case 'oliva': return <g><path d="M32 14 V7" stroke="#6b8f3a" strokeWidth="2.4" strokeLinecap="round" /><path d="M32 9 q-9 -6 -11 1 q7 3 11 -1z M32 8 q8 -7 11 0 q-6 4 -11 0z" fill="#8fbf5a" /></g>
     case 'menta': return <g><path d="M32 15 C26 6 18 8 17 14 C23 16 28 16 32 15Z" fill="#5fc4a3" /><path d="M32 15 C38 5 47 7 48 13 C42 16 36 16 32 15Z" fill="#7fd6bd" /><path d="M32 15 V9" stroke="#2f9e83" strokeWidth="2" strokeLinecap="round" /></g>
-    case 'oceano': return <g><path d="M24 15 l3 -9 3 6 2 -8 2 8 3 -6 3 9z" fill="#ffd6a5" stroke="#f0a36b" strokeWidth=".8" strokeLinejoin="round" />{[[12, 22, 2.4], [8, 30, 1.6], [54, 24, 2]].map(([x, y, r], i) => <motion.circle key={i} cx={x} cy={y} r={r} fill="none" stroke="#bff4fb" strokeWidth="1" animate={{ y: [0, -6, 0], opacity: [.3, .9, .3] }} transition={{ repeat: Infinity, duration: 2.6, delay: i * .5 }} />)}</g>
+    case 'oceano': return <g><path d="M24 15 l3 -9 3 6 2 -8 2 8 3 -6 3 9z" fill="#ffd6a5" stroke="#f0a36b" strokeWidth=".8" strokeLinejoin="round" />{[[12, 22, 2.4], [8, 30, 1.6], [54, 24, 2]].map(([x, y, r], i) => <km.circle key={i} cx={x} cy={y} r={r} fill="none" stroke="#bff4fb" strokeWidth="1" animate={{ y: [0, -6, 0], opacity: [.3, .9, .3] }} transition={{ repeat: Infinity, duration: 2.6, delay: i * .5 }} />)}</g>
     case 'sakura': return <g>{[[20, 15, 1], [44, 14, 1.1], [32, 9, .9]].map(([x, y, k], i) => <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx={Math.cos(a * Math.PI / 180) * 3} cy={Math.sin(a * Math.PI / 180) * 3} rx="2.6" ry="2" transform={`rotate(${a} ${Math.cos(a * Math.PI / 180) * 3} ${Math.sin(a * Math.PI / 180) * 3})`} fill="#ffc2dd" />)}<circle r="1.4" fill="#ff7fae" /></g>)}</g>
     case 'creme': return <g transform="translate(32 14)"><path d="M0 0 L-9 -6 V6Z M0 0 L9 -6 V6Z" fill="var(--kai-cheek)" /><circle r="2.6" fill="var(--kai-cheek)" stroke="#fff" strokeOpacity=".6" /></g>
     case 'pascoa': return <g><ellipse cx="23" cy="2" rx="5" ry="15" fill="#fff" stroke="#f3c6d6" strokeWidth="1.2" transform="rotate(-14 23 12)" /><ellipse cx="23" cy="3" rx="2.2" ry="10" fill="#ffc6da" transform="rotate(-14 23 12)" />
@@ -113,17 +114,20 @@ function Extra({ form, back }: { form: string; back?: boolean }) {
 const HAS_OWN_TOP = new Set(['cafe', 'nuvem', 'morango', 'abobora', 'bruxinha', 'jardim', 'vinho', 'noite', 'oliva', 'creme', 'gotico', 'lavanda', 'menta', 'oceano', 'sakura',
   'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha'])
 
-export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level = 0, form: forced, act }: { size?: number; mood?: Mood; look?: { x: number; y: number }; level?: number; form?: string; act?: KaiAct }) {
+const NO_CELULAR = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 899px)').matches
+
+export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level = 0, form: forced, act }: { size?: number; mood?: Mood; look?: { x: number; y: number }; level?: number; form?: string; act?: KaiAct }) {
   const lv = kaiLevel(level).n
   const themeForm = useKaiForm(), form = forced ?? themeForm, outfit = useOutfit()
+  const ritmo: RitmoKai = size < 40 ? 'parada' : NO_CELULAR ? 'calma' : 'viva'
   const roupa = roupaDoTema(form) ?? (outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') ? outfit : undefined)
   const [blink, setBlink] = useState(false)
   useEffect(() => {
-    if (mood !== 'idle' && mood !== 'think') return
+    if (ritmo === 'parada' || mood !== 'idle' && mood !== 'think') return
     let t: ReturnType<typeof setTimeout>
     const loop = () => { t = setTimeout(() => { setBlink(true); setTimeout(() => setBlink(false), 140); loop() }, 2200 + Math.random() * 2600) }
     loop(); return () => clearTimeout(t)
-  }, [mood])
+  }, [mood, ritmo])
   const ex = look.x * 2.2, ey = look.y * 1.8
   const eye = (cx: number) => mood === 'happy' ? <path d={`M${cx - 4} 37 q4 -5 8 0`} stroke="var(--kai-ink)" strokeWidth="2.6" fill="none" strokeLinecap="round" />
     : mood === 'sleep' ? <path d={`M${cx - 4} 36 q4 4 8 0`} stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
@@ -132,23 +136,23 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
       : mood === 'brava' ? <g><ellipse cx={cx + ex * .5} cy={38 + ey * .5} rx="3" ry="3.2" fill="var(--kai-ink)" /><path d={`M${cx - 5} ${cx < 32 ? 31 : 34} L${cx + 5} ${cx < 32 ? 34 : 31}`} stroke="var(--kai-ink)" strokeWidth="2.2" strokeLinecap="round" /></g>
       : mood === 'sonolenta' ? <g><path d={`M${cx - 4} 37 h8`} stroke="var(--kai-ink)" strokeWidth="2.4" strokeLinecap="round" /><path d={`M${cx - 4} 37 q4 3.4 8 0`} fill="var(--kai-ink)" /></g>
       : mood === 'sad' ? <g><ellipse cx={cx + ex * .5} cy={37.5 + ey * .5} rx="3" ry="3.6" fill="var(--kai-ink)" /><path d={`M${cx - 5} ${cx < 32 ? 31 : 32.5} l10 ${cx < 32 ? 1.5 : -1.5}`} stroke="var(--kai-ink)" strokeWidth="1.8" strokeLinecap="round" /></g>
-        : <motion.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
-  return <svg width={size} height={size} viewBox="0 0 64 64" overflow="visible" className="kai-face" aria-hidden>
+        : <km.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
+  return <Ritmo.Provider value={ritmo}><svg width={size} height={size} viewBox="0 0 64 64" overflow="visible" className="kai-face" aria-hidden>
     <NivelAtras lv={lv} roupa={roupa} />
     <Extra form={form} back />
     {roupa && <Fantasia o={roupa} camada="tras" />}
     {/* antena com estrelinha */}
     {!HAS_OWN_TOP.has(form) && !cobreAntena(roupa) && lv < 12 && <><path d="M32 14 Q30 8 34 4" stroke="var(--kai-ink)" strokeOpacity=".5" strokeWidth="2" fill="none" strokeLinecap="round" />
-    <motion.path d="M34 0.5 l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="var(--kai-star)"
+    <km.path d="M34 0.5 l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="var(--kai-star)"
       animate={{ rotate: [0, 18, -12, 0], scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }} style={{ transformOrigin: '34px 5px' }} /></>}
     {/* corpo */}
     <Body form={form} />
     {roupa && <Fantasia o={roupa} camada="pele" />}
     <path d="M22 19c-5 3-8 8-8.5 14" stroke="#fff" strokeOpacity=".35" strokeWidth="3" fill="none" strokeLinecap="round" />
     {/* bracinhos */}
-    <motion.path d="M11 40q-5 1-5 5" stroke="var(--kai-body)" strokeWidth="5" strokeLinecap="round" fill="none" style={{ transformOrigin: '11px 40px' }}
+    <km.path d="M11 40q-5 1-5 5" stroke="var(--kai-body)" strokeWidth="5" strokeLinecap="round" fill="none" style={{ transformOrigin: '11px 40px' }}
       animate={act === 'fly' || act === 'cheer' || act === 'stretch' || act === 'tada' || act === 'bounce' ? { rotate: [0, 60, 40, 60] } : act === 'dance' || act === 'sing' ? { rotate: [0, 50, 10, 50, 10, 0] } : { rotate: 0 }} transition={{ duration: act === 'dance' || act === 'sing' ? 1.6 : act === 'stretch' ? 1.2 : .5, repeat: act === 'cheer' || act === 'bounce' ? 2 : act === 'dance' ? 2 : 0 }} />
-    <motion.path d="M53 40q5 1 5 5" stroke="var(--kai-body)" strokeWidth="5" strokeLinecap="round" fill="none" style={{ transformOrigin: '53px 40px' }}
+    <km.path d="M53 40q5 1 5 5" stroke="var(--kai-body)" strokeWidth="5" strokeLinecap="round" fill="none" style={{ transformOrigin: '53px 40px' }}
       animate={act === 'wave' ? { rotate: [0, -110, -70, -110, -70, 0] } : act === 'fly' || act === 'cheer' || act === 'stretch' || act === 'tada' || act === 'bounce' ? { rotate: [0, -60, -40, -60] } : act === 'dance' || act === 'sing' ? { rotate: [0, -10, -50, -10, -50, 0] } : { rotate: 0 }} transition={{ duration: act === 'wave' ? 1.3 : act === 'dance' || act === 'sing' ? 1.6 : act === 'stretch' ? 1.2 : .5, repeat: act === 'cheer' || act === 'bounce' ? 2 : act === 'dance' ? 2 : 0 }} />
     {eye(25)}{eye(39)}
     <ellipse cx="19.5" cy="43" rx="4" ry="2.4" fill="var(--kai-cheek)" opacity=".75" />
@@ -163,16 +167,17 @@ export function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level
     <Extra form={form} />
     {roupa && <Outfit o={roupa} />}
     <NivelFrente lv={lv} roupa={roupa} />
-    {(act === 'sing' || act === 'sneeze') && <motion.ellipse cx="32" cy="47" rx="2.4" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={act === 'sing' ? { ry: [0, 2.6, 1, 2.6, 1, 2.6, 0] } : { ry: [0, 1, 3.4, 0] }} transition={{ duration: act === 'sing' ? 1.8 : .9 }} />}
-    {act === 'yawn' && <motion.ellipse cx="32" cy="47" rx="3" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={{ ry: [0, 4, 4, 0] }} transition={{ duration: 1.4 }} />}
-    {mood === 'sleep' && <motion.text x="48" y="18" fontSize="10" fill="var(--kai-ink)" opacity=".6" animate={{ y: [18, 12, 18], opacity: [.2, .7, .2] }} transition={{ repeat: Infinity, duration: 2.4 }}>z</motion.text>}
-  </svg>
-}
+    {(act === 'sing' || act === 'sneeze') && <km.ellipse cx="32" cy="47" rx="2.4" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={act === 'sing' ? { ry: [0, 2.6, 1, 2.6, 1, 2.6, 0] } : { ry: [0, 1, 3.4, 0] }} transition={{ duration: act === 'sing' ? 1.8 : .9 }} />}
+    {act === 'yawn' && <km.ellipse cx="32" cy="47" rx="3" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={{ ry: [0, 4, 4, 0] }} transition={{ duration: 1.4 }} />}
+    {mood === 'sleep' && <km.text x="48" y="18" fontSize="10" fill="var(--kai-ink)" opacity=".6" animate={{ y: [18, 12, 18], opacity: [.2, .7, .2] }} transition={{ repeat: Infinity, duration: 2.4 }}>z</km.text>}
+  </svg></Ritmo.Provider>
+})
 
 /** Olhinhos que seguem o mouse/dedo. */
 function useLook(ref: React.RefObject<HTMLElement>) {
   const [look, setLook] = useState({ x: 0, y: 0 })
   useEffect(() => {
+    if (NO_CELULAR) return // no toque isto rodava a cada pedacinho da rolagem
     const h = (e: PointerEvent) => {
       const r = ref.current?.getBoundingClientRect(); if (!r) return
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1
@@ -385,7 +390,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
     onDragEnd={(_, i) => { comeBack(i.offset) }}
     onClick={() => { if (dragged.current) { dragged.current = false; return } const c = ref.current && centro(ref.current); if (c) saida = { ...c, t: Date.now() }; onTap?.() }}
     style={{ width: size, height: size }}>
-    <motion.span className="kai-bob" animate={state === 'idle' && !act ? { y: [0, -2.5, 0] } : { y: 0 }} transition={{ repeat: state === 'idle' && !act ? Infinity : 0, duration: dozing ? 4 : 2.6, ease: 'easeInOut' }}>
+    <motion.span className="kai-bob" animate={state === 'idle' && !act && !NO_CELULAR ? { y: [0, -2.5, 0] } : { y: 0 }} transition={{ repeat: state === 'idle' && !act && !NO_CELULAR ? Infinity : 0, duration: dozing ? 4 : 2.6, ease: 'easeInOut' }}>
       <KaiFace size={size} mood={mood} look={act === 'look' ? { x: Math.sin(Date.now() / 300), y: 0 } : look} level={level} act={act} />
     </motion.span>
     <AnimatePresence>{state === 'fly' && <span className="kai-rocket-giro" style={{ transform: `rotate(${tilt}deg)` }}><motion.span className="kai-rocket" initial={{ opacity: 0, scale: .3 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .2 }}>
@@ -398,6 +403,6 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
         </motion.g>
       </svg>
     </motion.span></span>}</AnimatePresence>
-    {dozing && <motion.span className="kai-zz" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0], y: [0, -14], x: [0, 6] }} transition={{ repeat: Infinity, duration: 2.4 }}>z</motion.span>}
+    {dozing && <motion.span className="kai-zz" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0], y: [0, -14], x: [0, 6] }} transition={{ repeat: NO_CELULAR ? 2 : Infinity, duration: 2.4 }}>z</motion.span>}
   </motion.button><Particles puffs={puffs} /></>
 }
