@@ -5,6 +5,9 @@ import { play } from '../lib/sound'
 import { km, Ritmo, type RitmoKai } from './kaiCalma'
 import { ExtraTemaNovo } from './KaiTemas'
 import { roupaDoTema } from '../lib/temasRoupa'
+import { cobreAntena, kaiLevel } from '../lib/niveis'
+import { Fantasia } from './KaiRoupas'
+import { NivelAtras, NivelFrente } from './KaiNiveis'
 
 /*
  * Kai — o mascote do Kairotec: uma bolinha-lua com antena de estrelinha.
@@ -18,20 +21,7 @@ export type KaiAct = 'wave' | 'hop' | 'spin' | 'look' | 'yawn' | 'cheer' | 'fly'
 /** Pede um gesto para a Kai de qualquer lugar do app: kaiDo('cheer') */
 export const kaiDo = (act: KaiAct) => window.dispatchEvent(new CustomEvent('kairotec:kai', { detail: act }))
 
-/** A Kai evolui com o uso: cada conversa, ação e frase ensinada dá XP. */
-export const KAI_LEVELS = [
-  { xp: 0, name: 'Kai bebê', item: 'nada' },
-  { xp: 15, name: 'Kai curiosa', item: 'lacinho' },
-  { xp: 45, name: 'Kai ajudante', item: 'cachecol' },
-  { xp: 100, name: 'Kai sabichona', item: 'óculos' },
-  { xp: 200, name: 'Kai estrela', item: 'coroa de estrelas' },
-  { xp: 400, name: 'Kai lendária', item: 'capa de lua' },
-]
-export const kaiLevel = (xp = 0) => {
-  let i = 0; while (i + 1 < KAI_LEVELS.length && xp >= KAI_LEVELS[i + 1].xp) i++
-  const next = KAI_LEVELS[i + 1]
-  return { n: i + 1, ...KAI_LEVELS[i], next, pct: next ? Math.round(((xp - KAI_LEVELS[i].xp) / (next.xp - KAI_LEVELS[i].xp)) * 100) : 100 }
-}
+export { KAI_LEVELS, kaiLevel } from '../lib/niveis'
 
 /** Tema atual (a Kai muda de forma conforme o tema). */
 const themeStore = {
@@ -47,7 +37,7 @@ const useOutfit = () => useSyncExternalStore(outfitStore.sub, outfitStore.get, (
 
 /** Prévia da Kai com uma roupinha (para o guarda-roupa). */
 export function OutfitPreview({ o }: { o: string }) {
-  return <svg width={40} height={40} viewBox="0 0 64 64" aria-hidden><path d="M32 13c13 0 22 9.5 22 22.5S45.5 57 32 57 10 48.5 10 35.5 19 13 32 13z" fill="var(--kai-body)" /><ellipse cx="25" cy="36" rx="3" ry="4" fill="var(--kai-ink)" /><ellipse cx="39" cy="36" rx="3" ry="4" fill="var(--kai-ink)" /><path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" /><Outfit o={o} /></svg>
+  return <svg width={40} height={40} viewBox="0 0 64 64" overflow="visible" aria-hidden><Fantasia o={o} camada="tras" /><path d="M32 13c13 0 22 9.5 22 22.5S45.5 57 32 57 10 48.5 10 35.5 19 13 32 13z" fill="var(--kai-body)" /><Fantasia o={o} camada="pele" /><ellipse cx="25" cy="36" rx="3" ry="4" fill="var(--kai-ink)" /><ellipse cx="39" cy="36" rx="3" ry="4" fill="var(--kai-ink)" /><path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" /><Outfit o={o} /></svg>
 }
 
 /** Roupinhas ganhas com conquistas (por cima da forma do tema). */
@@ -73,7 +63,7 @@ function Outfit({ o }: { o: string }) {
     case 'chef': return <g><path d="M20 18 Q14 8 22 5 Q26 -2 33 3 Q40 -2 44 5 Q52 8 45 18Z" fill="#fff" stroke="#ddd" strokeWidth="1" /><rect x="20" y="15" width="25" height="6" rx="1.5" fill="#fff" stroke="#ddd" strokeWidth="1" /></g>
     case 'mago': return <g transform="rotate(-8 32 12)"><path d="M18 20 L33 -10 L47 20Z" fill="#4b3fa0" /><ellipse cx="32" cy="20" rx="19" ry="4" fill="#4b3fa0" /><path d="M29 6 l1.2 2.4 2.6 .4 -1.9 1.8 .5 2.6 -2.4 -1.2 -2.4 1.2 .5 -2.6 -1.9 -1.8 2.6 -.4z" fill="#ffd36b" /><circle cx="38" cy="12" r="1.2" fill="#ffd36b" /></g>
     case 'boina': return <g><ellipse cx="30" cy="15" rx="19" ry="7" fill="#d14b5a" transform="rotate(-10 30 15)" /><circle cx="30" cy="8" r="2" fill="#d14b5a" /></g>
-    default: return null
+    default: return <Fantasia o={o} camada="frente" />
   }
 }
 
@@ -130,6 +120,7 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
   const lv = kaiLevel(level).n
   const themeForm = useKaiForm(), form = forced ?? themeForm, outfit = useOutfit()
   const ritmo: RitmoKai = size < 40 ? 'parada' : NO_CELULAR ? 'calma' : 'viva'
+  const roupa = roupaDoTema(form) ?? (outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') ? outfit : undefined)
   const [blink, setBlink] = useState(false)
   useEffect(() => {
     if (ritmo === 'parada' || mood !== 'idle' && mood !== 'think') return
@@ -146,14 +137,17 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
       : mood === 'sonolenta' ? <g><path d={`M${cx - 4} 37 h8`} stroke="var(--kai-ink)" strokeWidth="2.4" strokeLinecap="round" /><path d={`M${cx - 4} 37 q4 3.4 8 0`} fill="var(--kai-ink)" /></g>
       : mood === 'sad' ? <g><ellipse cx={cx + ex * .5} cy={37.5 + ey * .5} rx="3" ry="3.6" fill="var(--kai-ink)" /><path d={`M${cx - 5} ${cx < 32 ? 31 : 32.5} l10 ${cx < 32 ? 1.5 : -1.5}`} stroke="var(--kai-ink)" strokeWidth="1.8" strokeLinecap="round" /></g>
         : <km.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
-  return <Ritmo.Provider value={ritmo}><svg width={size} height={size} viewBox="0 0 64 64" className="kai-face" aria-hidden>
+  return <Ritmo.Provider value={ritmo}><svg width={size} height={size} viewBox="0 0 64 64" overflow="visible" className="kai-face" aria-hidden>
+    <NivelAtras lv={lv} roupa={roupa} />
     <Extra form={form} back />
+    {roupa && <Fantasia o={roupa} camada="tras" />}
     {/* antena com estrelinha */}
-    {!HAS_OWN_TOP.has(form) && <><path d="M32 14 Q30 8 34 4" stroke="var(--kai-ink)" strokeOpacity=".5" strokeWidth="2" fill="none" strokeLinecap="round" />
+    {!HAS_OWN_TOP.has(form) && !cobreAntena(roupa) && lv < 12 && <><path d="M32 14 Q30 8 34 4" stroke="var(--kai-ink)" strokeOpacity=".5" strokeWidth="2" fill="none" strokeLinecap="round" />
     <km.path d="M34 0.5 l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="var(--kai-star)"
       animate={{ rotate: [0, 18, -12, 0], scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }} style={{ transformOrigin: '34px 5px' }} /></>}
     {/* corpo */}
     <Body form={form} />
+    {roupa && <Fantasia o={roupa} camada="pele" />}
     <path d="M22 19c-5 3-8 8-8.5 14" stroke="#fff" strokeOpacity=".35" strokeWidth="3" fill="none" strokeLinecap="round" />
     {/* bracinhos */}
     <km.path d="M11 40q-5 1-5 5" stroke="var(--kai-body)" strokeWidth="5" strokeLinecap="round" fill="none" style={{ transformOrigin: '11px 40px' }}
@@ -171,12 +165,8 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
           : mood === 'sad' ? <path d="M28.5 47.5q3.5 -3 7 0" stroke="var(--kai-ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           : <path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />}
     <Extra form={form} />
-    {roupaDoTema(form) ? <Outfit o={roupaDoTema(form)!} /> : outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') && <Outfit o={outfit} />}
-    {lv >= 6 && <path d="M12 30 Q4 46 10 58 L20 50 Z M52 30 Q60 46 54 58 L44 50 Z" fill="var(--kai-star)" opacity=".55" />}
-    {lv >= 2 && lv < 5 && <g transform="translate(46 17) rotate(20)"><path d="M0 0 l-6 -4 v8z M0 0 l6 -4 v8z" fill="var(--kai-cheek)" /><circle r="1.8" fill="#fff" opacity=".8" /></g>}
-    {lv >= 3 && <path d="M15 49 Q32 58 49 49 L49 53 Q32 62 15 53 Z" fill="var(--kai-cheek)" opacity=".9" />}
-    {lv >= 4 && <g stroke="var(--kai-ink)" strokeWidth="1.6" fill="none" opacity=".85"><circle cx="25" cy="36" r="6" /><circle cx="39" cy="36" r="6" /><path d="M31 36h2" /></g>}
-    {lv >= 5 && <g fill="var(--kai-star)">{[[20, 13], [26, 9], [32, 8], [38, 9], [44, 13]].map(([x, y], i) => <path key={i} transform={`translate(${x} ${y}) scale(.55)`} d="M0 -5 l1.5 3.3 3.6.4-2.7 2.4.8 3.6-3.2-1.8-3.2 1.8.8-3.6-2.7-2.4 3.6-.4z" />)}</g>}
+    {roupa && <Outfit o={roupa} />}
+    <NivelFrente lv={lv} roupa={roupa} />
     {(act === 'sing' || act === 'sneeze') && <km.ellipse cx="32" cy="47" rx="2.4" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={act === 'sing' ? { ry: [0, 2.6, 1, 2.6, 1, 2.6, 0] } : { ry: [0, 1, 3.4, 0] }} transition={{ duration: act === 'sing' ? 1.8 : .9 }} />}
     {act === 'yawn' && <km.ellipse cx="32" cy="47" rx="3" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={{ ry: [0, 4, 4, 0] }} transition={{ duration: 1.4 }} />}
     {mood === 'sleep' && <km.text x="48" y="18" fontSize="10" fill="var(--kai-ink)" opacity=".6" animate={{ y: [18, 12, 18], opacity: [.2, .7, .2] }} transition={{ repeat: Infinity, duration: 2.4 }}>z</km.text>}
@@ -274,10 +264,10 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
         else if (form === 'cafe' || form === 'creme') await ctrl.start({ rotate: [0, 6, -6, 4, 0], scaleY: [1, .94, 1.04, 1], transition: { duration: 1.6 } })
         else if (form === 'oceano') { emit('smoke', 4, 24); await ctrl.start({ x: [0, -6, 6, -4, 0], y: [0, -6, -2, -6, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
         else if (form === 'sakura' || form === 'menta') { emit('heart', 2, 18); await ctrl.start({ rotate: [0, -8, 8, 0], y: [0, -8, 0], transition: { duration: 1.2 } }) }
-        else if (['meianoite', 'galaxia', 'aurora', 'neon'].includes(form)) { emit('star', 7, 40); await ctrl.start({ y: [0, -14, -10, -14, 0], rotate: [0, 8, -8, 0], transition: { duration: 1.6, ease: 'easeInOut' } }) }
-        else if (['cereja', 'pessego', 'uva', 'limao', 'matcha', 'chocolate', 'algodao'].includes(form)) { emit('heart', 3, 24); await ctrl.start({ y: [0, -10, 0, -6, 0], scaleX: [1, 1.1, .95, 1], transition: { duration: .9 } }) }
+        else if (['meianoite', 'galaxia', 'aurora', 'neon', 'arcade', 'formatura', 'heroina', 'unicornio', 'fada', 'anjo', 'ninja'].includes(form)) { emit('star', 7, 40); await ctrl.start({ y: [0, -14, -10, -14, 0], rotate: [0, 8, -8, 0], transition: { duration: 1.6, ease: 'easeInOut' } }) }
+        else if (['cereja', 'pessego', 'uva', 'limao', 'matcha', 'chocolate', 'algodao', 'gatinho', 'colmeia', 'bambu', 'clinica', 'brasil'].includes(form)) { emit('heart', 3, 24); await ctrl.start({ y: [0, -10, 0, -6, 0], scaleX: [1, 1.1, .95, 1], transition: { duration: .9 } }) }
         else if (['vulcao', 'ambar'].includes(form)) { emit('smoke', 5, 26); await ctrl.start({ scaleY: [1, .85, 1.15, 1], y: [0, 2, -8, 0], transition: { duration: .8 } }) }
-        else if (['petroleo', 'coral', 'ceu', 'areia'].includes(form)) { emit('smoke', 3, 20); await ctrl.start({ x: [0, -7, 7, -5, 0], y: [0, -6, -2, -6, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
+        else if (['petroleo', 'coral', 'ceu', 'areia', 'sereia', 'lagoa', 'pirata', 'chuva'].includes(form)) { emit('smoke', 3, 20); await ctrl.start({ x: [0, -7, 7, -5, 0], y: [0, -6, -2, -6, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
         else if (form === 'noite') { emit('star', 5, 30); await ctrl.start({ y: [0, -4, 0], transition: { duration: 1.8 } }) }
         else await ctrl.start({ y: [0, -12, 0], rotate: [0, 10, 0], transition: { duration: .9 } })
       }
