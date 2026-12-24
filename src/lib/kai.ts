@@ -17,7 +17,7 @@ import { parseQuick } from './parse'
 import { metrics } from './metrics'
 import { eventsOn } from './recur'
 import { addDays, fmt, iso, startOfWeek, WD } from './date'
-import { accuracy, predict, train, type Model } from './kaiml'
+import { accuracy, accuracyAosPoucos, predict, train, type Model } from './kaiml'
 import { lateForecast, predictHours, splitCompound, usualTime } from './kaiplus'
 import { freeSlots, planText, planWeek, projectRisk, weeklyReport } from './plano'
 import { mapaFoco } from './insights'
@@ -367,17 +367,16 @@ const BASE: Record<string, string[]> = {
 /** Quanto o modelo acerta frases que nunca viu (validação "deixa um de fora"), em %. */
 /** Exemplos de fábrica + o exemplo e o nome de cada intenção. */
 const TREINO: Record<string, string[]> = Object.fromEntries(Object.entries(BASE).map(([k, xs]) => { const i = INTENTS.find(x => x.id === k); return [k, i ? [...xs, i.exemplo, i.label] : xs] }))
-export function brainAccuracy(taught: Taught[] = []) {
-  const samples = [...Object.entries(TREINO).flatMap(([label, xs]) => xs.map(text => ({ text, label }))), ...taught.map(t => ({ text: t.frase, label: t.intent, weight: t.peso ?? 2 }))]
-  return Math.round(accuracy(samples) * 100)
-}
+const amostras = (taught: Taught[]) => [...Object.entries(TREINO).flatMap(([label, xs]) => xs.map(text => ({ text, label }))), ...taught.map(t => ({ text: t.frase, label: t.intent, weight: t.peso ?? 2 }))]
+export const brainAccuracy = (taught: Taught[] = []) => Math.round(accuracy(amostras(taught)) * 100)
+/** A mesma medida sem travar a tela (null = cancelada no meio). */
+export const brainAccuracyAosPoucos = async (taught: Taught[], parou: () => boolean) => { const a = await accuracyAosPoucos(amostras(taught), parou); return a === null ? null : Math.round(a * 100) }
 let cache: { key: string; m: Model } | null = null
 /** Treina (ou reaproveita) o modelo com os exemplos + o que você ensinou. */
 function brain(taught: Taught[] = []) {
   const key = taught.map(t => t.frase + t.intent + (t.peso ?? '')).join('|')
   if (cache?.key === key) return cache.m
-  const samples = [...Object.entries(TREINO).flatMap(([label, xs]) => xs.map(text => ({ text, label }))), ...taught.map(t => ({ text: t.frase, label: t.intent, weight: t.peso ?? 2 }))]
-  cache = { key, m: train(samples) }; return cache.m
+  cache = { key, m: train(amostras(taught)) }; return cache.m
 }
 
 /** Escolhe a intenção: primeiro o que você ensinou, depois as regras e, se elas não bastarem, o modelo de ML. */

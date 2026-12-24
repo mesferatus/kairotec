@@ -300,6 +300,7 @@ function Shell() {
   useEffect(() => { try { localStorage.setItem('kairotec:projetos-menu', projAberto ? '1' : '0') } catch { /* ignore */ } }, [projAberto])
   // luz que segue o cursor nos cartões
   useEffect(() => {
+    if (!matchMedia('(hover: hover)').matches) return // no toque não há cursor: só pesava a rolagem
     const h = (e: PointerEvent) => {
       const el = (e.target as HTMLElement).closest?.('.card, .action, .tcard, .hero') as HTMLElement | null
       if (!el) return
@@ -315,9 +316,11 @@ function Shell() {
   useEffect(() => {
     if (!matchMedia('(max-width: 899px)').matches) return
     let t: ReturnType<typeof setTimeout>
+    // só rola se o campo estiver mesmo escondido: rolar sempre fazia a tela pular a cada toque
+    const mostra = (el: HTMLElement) => { const r = el.getBoundingClientRect(), alt = window.visualViewport?.height ?? innerHeight; if (r.top < 60 || r.bottom > alt - 12) el.scrollIntoView({ block: r.height > alt * .6 ? 'nearest' : 'center', behavior: 'smooth' }) }
     const foco = (e: FocusEvent) => { const el = e.target as HTMLElement; if (!el.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]')) return
-      clearTimeout(t); t = setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 320) }
-    const vv = window.visualViewport, rs = () => { const el = document.activeElement as HTMLElement | null; if (el && el !== document.body && el.matches?.('input, textarea, [contenteditable="true"]')) el.scrollIntoView({ block: 'center' }) }
+      clearTimeout(t); t = setTimeout(() => mostra(el), 320) }
+    const vv = window.visualViewport, rs = () => { const el = document.activeElement as HTMLElement | null; if (el && el !== document.body && el.matches?.('input, textarea, [contenteditable="true"]')) mostra(el) }
     document.addEventListener('focusin', foco); vv?.addEventListener('resize', rs)
     return () => { document.removeEventListener('focusin', foco); vv?.removeEventListener('resize', rs); clearTimeout(t) }
   }, [])
@@ -471,21 +474,6 @@ function Shell() {
   const [leque, setLeque] = useState(false)
   useEffect(() => seguirFonteDoCelular(), [])
   useEffect(() => { window.kairotecDesktop?.teclasMidia?.(!!data.settings.teclasMidia) }, [data.settings.teclasMidia])
-  // celular: a barra de baixo some quando você rola para baixo e volta ao subir
-  useEffect(() => {
-    if (!isMob) { document.documentElement.classList.remove('nav-oculta'); return }
-    const pos = new WeakMap<EventTarget, number>(), raiz = document.documentElement
-    const h = (e: Event) => {
-      const el = (e.target === document ? document.scrollingElement : e.target) as HTMLElement | null
-      if (!el || el.closest?.('.modal, .sheet, .leque-bg, .board')) return
-      const y = el.scrollTop, a = pos.get(el) ?? y; pos.set(el, y)
-      if (y < 40 || y - a < -8) raiz.classList.remove('nav-oculta')
-      else if (y - a > 10 && el.scrollHeight - el.clientHeight > 200) raiz.classList.add('nav-oculta')
-    }
-    document.addEventListener('scroll', h, { capture: true, passive: true })
-    return () => { document.removeEventListener('scroll', h, { capture: true }); raiz.classList.remove('nav-oculta') }
-  }, [isMob])
-  useEffect(() => { document.documentElement.classList.remove('nav-oculta') }, [view])
   const [partyIcon, setPartyIcon] = useState<string>()
   useEffect(() => { setSomConcluir(itemEmUso(data, 'som')?.id.slice(4)) }, [data.settings.lojaUso?.som, data.settings.lojaItens]) // eslint-disable-line react-hooks/exhaustive-deps
   // meta do mês batida (com pelo menos 5 entregas): festa uma vez por mês
@@ -523,11 +511,12 @@ function Shell() {
   // abertura animada (PC e celular), uma vez por abertura do app
   const [splash, setSplash] = useState(() => { try { return !sessionStorage.getItem('kairotec:splash') && !matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } })
   useEffect(() => { if (!splash) return; try { sessionStorage.setItem('kairotec:splash', '1') } catch { /* ignore */ } const t = setTimeout(() => setSplash(false), 1250); return () => clearTimeout(t) }, [splash])
-  // celular: deslizar para os lados troca entre as 4 abas principais
+  // celular: deslizar para os lados troca entre as 4 abas principais (menos em Entregas, onde o gesto passa as colunas)
+  const rolaDeLado = (el: HTMLElement | null) => { for (; el && !el.classList.contains('main'); el = el.parentElement) if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false }
   const touch = useRef<{ x: number; y: number; t: number; ok: boolean } | null>(null)
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement, p = e.touches[0]
-    const ok = e.touches.length === 1 && !el.closest('input, textarea, select, [contenteditable="true"], .tcard, .bn-wrap, .noswipe, .mcal, .xl, .wk, .modal, .sheet') && p.clientX > 24 && p.clientX < innerWidth - 24
+    const ok = view !== 'entregas' && e.touches.length === 1 && !rolaDeLado(el) && !el.closest('input, textarea, select, [contenteditable="true"], .tcard, .bn-wrap, .noswipe, .mcal, .xl, .wk, .modal, .sheet') && p.clientX > 24 && p.clientX < innerWidth - 24
     touch.current = { x: p.clientX, y: p.clientY, t: Date.now(), ok }
   }
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -563,7 +552,7 @@ function Shell() {
       <motion.button whileTap={{ scale: .88 }} className={`tb-me ${more ? 'on' : ''}`} aria-label="Mais" onClick={() => setMore(m => !m)}>
         {(data.settings.userName || 'K').trim()[0].toUpperCase()}</motion.button>
     </header>
-    {view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{(() => { const h = new Date().getHours(), dia = new Date().getDay(); const cena = h >= 22 || h < 6 ? ['🌙', 'noite', 'Kai dormindo'] : h >= 6 && h < 10 && dia % 6 ? ['☕', 'cafe', 'Kai tomando café'] : dia === 5 && h >= 15 ? ['🎉', 'sexta', 'Sextou!'] : null
+    {!isMob && view !== 'assistente' && !kaiAberta && <div className={`kai-float ${itemEmUso(data, 'aura') ? 'aura-' + itemEmUso(data, 'aura')!.id.slice(5) : ''}`}>{(() => { const h = new Date().getHours(), dia = new Date().getDay(); const cena = h >= 22 || h < 6 ? ['🌙', 'noite', 'Kai dormindo'] : h >= 6 && h < 10 && dia % 6 ? ['☕', 'cafe', 'Kai tomando café'] : dia === 5 && h >= 15 ? ['🎉', 'sexta', 'Sextou!'] : null
         return cena && !data.settings.menosAnimacao ? <span className={`kai-cena kai-cena-${cena[1]}`} title={cena[2]} aria-hidden>{cena[0]}</span> : null })()}{reacao && <span className="kai-clima" title={reacao.frase} aria-label={reacao.frase}>{reacao.icone}</span>}{itemEmUso(data, 'pet') && <span className="kai-pet" aria-hidden>{itemEmUso(data, 'pet')!.icone}</span>}{amigo && <span className="kai-amigo" title={`${amigo.nome} veio visitar a Kai`} aria-hidden>{amigo.icone}</span>}<KaiBuddy size={50} chegaVoando mood={kaiMood.mood} level={data.settings.kaiXp ?? 0} label="Falar com a Kai (Ctrl+Alt+J no PC)" onTap={() => setKaiAberta(true)} /><span className="kai-tip"><span><b>Kai</b> · {kaiMood.tip}</span><SyncDica /></span></div>}
     <AnimatePresence>{view !== 'assistente' && kaiAberta && <motion.div key="kai-janela" className="kai-janela" role="dialog" aria-label="Conversa com a Kai"
       initial={{ opacity: 0, scale: .6, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .6, y: 40 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}>
@@ -624,7 +613,7 @@ function Shell() {
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>
-    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}>{!isMob && <Abas view={view} setView={setView} nomes={NOMES_TELA} />}<AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={SLIDE} initial="in" animate="on" exit="out" transition={isMob ? { type: 'tween', ease: [0.22, 1, 0.36, 1], duration: .26 } : { type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined, willChange: isMob ? 'transform, opacity' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
+    <main className="main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={data.settings.fontePorTela?.[view] ? { zoom: data.settings.fontePorTela[view] / 100 } as React.CSSProperties : undefined}>{!isMob && <Abas view={view} setView={setView} nomes={NOMES_TELA} />}<AnimatePresence mode="wait" custom={dir}><motion.div key={view} custom={dir} variants={isMob ? SURGE : SLIDE} initial="in" animate="on" exit="out" transition={isMob ? { type: 'tween', ease: [0.22, 1, 0.36, 1], duration: .16 } : { type: 'spring', stiffness: 420, damping: 36 }} style={{ height: view === 'notas' ? '100%' : undefined }}><Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><Cur /></Suspense></motion.div></AnimatePresence></main>
     <FocusTimer />
     <Palette open={pal} close={() => setPal(false)} go={setView} nav={NAV} />
     <AnimatePresence>{!data.settings.onboarded && <Onboarding key="ob" />}</AnimatePresence>
@@ -639,6 +628,8 @@ function Shell() {
   </div></MotionConfig>
 }
 
+/** Celular: a tela nova só aparece, sem escorregar. */
+const SURGE = { in: { opacity: 0 }, on: { opacity: 1 }, out: { opacity: 0, transition: { duration: .08 } } }
 const SLIDE = {
   in: (d: number) => ({ opacity: 0, x: d * 28 }),
   on: { opacity: 1, x: 0 },

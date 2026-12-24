@@ -152,11 +152,20 @@ export function predict(m: Model, text: string): Prediction {
 }
 
 /** Avalia o modelo "deixando um de fora": quanto ele acerta frases que nunca viu (0 a 1). */
-export function accuracy(samples: Sample[]): number {
+/** Uma rodada por frase testada; quem chama decide se faz tudo de uma vez ou aos pedaços. */
+function* rodadas(samples: Sample[]): Generator<void, number> {
   if (samples.length < 4) return 0
   // com muitas frases, testa uma amostra espalhada (fica rápido até no celular)
   const step = Math.max(1, Math.ceil(samples.length / 120))
   let ok = 0, n = 0
-  for (let i = 0; i < samples.length; i += step) { const m = train(samples.filter((_, j) => j !== i), samples.length > 300); if (predict(m, samples[i].text).label === samples[i].label) ok++; n++ }
+  for (let i = 0; i < samples.length; i += step) { const m = train(samples.filter((_, j) => j !== i), samples.length > 300); if (predict(m, samples[i].text).label === samples[i].label) ok++; n++; yield }
   return ok / n
+}
+export function accuracy(samples: Sample[]): number {
+  const r = rodadas(samples); let x = r.next(); while (!x.done) x = r.next(); return x.value
+}
+/** Igual à `accuracy`, mas devolve a tela ao usuário entre uma rodada e outra. `null` = cancelada. */
+export async function accuracyAosPoucos(samples: Sample[], parou: () => boolean): Promise<number | null> {
+  const r = rodadas(samples)
+  for (let x = r.next(); ; x = r.next()) { if (x.done) return x.value; await new Promise(ok => setTimeout(ok, 12)); if (parou()) return null }
 }

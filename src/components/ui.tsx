@@ -58,8 +58,10 @@ export const Card = ({ title, sub, children, delay = 0, className = '', style }:
     <div className="card-b">{children}</div>
   </motion.div>
 
-export const Page = ({ children, wide }: { children: ReactNode; wide?: boolean }) =>
-  <motion.div className="page" style={wide ? { maxWidth: 'none' } : undefined} initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }} transition={{ duration: .28, ease: [.2, .8, .2, 1] }}>{children}</motion.div>
+export const Page = ({ children, wide }: { children: ReactNode; wide?: boolean }) => useIsMobile()
+  // celular: sem deslizar nem borrar (a troca de tela já faz a entrada; as duas juntas balançavam a página)
+  ? <div className="page">{children}</div>
+  : <motion.div className="page" style={wide ? { maxWidth: 'none' } : undefined} initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }} transition={{ duration: .28, ease: [.2, .8, .2, 1] }}>{children}</motion.div>
 
 /** Estado vazio: ícone em círculo, frase curta e (opcional) uma ação. */
 export function Empty({ icon, text, action, onAction }: { icon: string; text: string; action?: string; onAction?: () => void }) {
