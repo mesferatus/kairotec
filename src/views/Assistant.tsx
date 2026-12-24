@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
+import { nomeDaMusica } from '../lib/musicas'
 import { Btn, Card, Icon, Page, Seg } from '../components/ui'
 import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
@@ -61,7 +62,7 @@ export default function Assistant() {
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head kai-head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
-      <button className="btn ghost sm" aria-label="Dançar" onClick={() => kaiDo('dance')} title="A Kai dança com música (dois cliques nela também)">💃<span className="kai-danca-t"> Dançar</span></button>
+      <button className="btn ghost sm" aria-label="Dançar" onClick={() => kaiDo('dance')} title={`A Kai dança “${nomeDaMusica(data.settings.theme)}”, a música deste tema (dois cliques nela também)`}>💃<span className="kai-danca-t"> Dançar</span></button>
       <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
     {aba === 'config' ? <div className="ai-conf">
         <Brain />

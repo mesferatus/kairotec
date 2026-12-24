@@ -10,6 +10,7 @@ import { chunksOf, keywordSearch } from '../lib/rag'
 import { aquecerCerebro, askLlm, oQueUsou, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
+import { nomeDaMusica } from '../lib/musicas'
 import { Btn, Icon, spring } from './ui'
 import { applyActions, describe } from '../lib/ai'
 import { KaiBuddy, KaiFace, kaiDo, kaiLevel, type KaiAct, type Mood } from './Kai'
@@ -122,7 +123,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     // "dança, Kai!" — ela dança de verdade, com música
     if (/\b(dan[cç]a|dan[cç]ar|dan[cç]ando|dance|rebola|baila|requebra)\b/i.test(pedido)) {
       setTimeout(() => kaiDo('dance'), 400); setMood('happy')
-      return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃🎶', 'Olha o passinho! 🕺✨', 'Bora dançar! 🎵 (dois cliques em mim também fazem eu dançar)'][Math.floor(Math.random() * 3)] }, pedido)
+      return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃', 'Olha o passinho! 🕺', 'Bora dançar!'][Math.floor(Math.random() * 3)] + ` 🎵 “${nomeDaMusica(data.settings.theme)}”, a música deste tema.` }, pedido)
     }
     // "Resume: <texto>" sem o cérebro: resumo das frases principais
     const pResumo = pedido.match(/^\s*resume:\s*([\s\S]{20,})$/i)?.[1]
