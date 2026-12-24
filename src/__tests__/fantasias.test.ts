@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { KAI_LEVELS, itensVisiveis, kaiLevel, lugaresLivres } from '../lib/niveis'
+import { KAI_LEVELS, itensVisiveis, kaiLevel, lugaresLivres, roupaVenceTema } from '../lib/niveis'
 import { TEMAS_ROUPA, roupaDoTema } from '../lib/temasRoupa'
 import { THEMES, LIGHT, temaExiste } from '../lib/temas'
 import { OUTFITS } from '../lib/wellbeing'
@@ -58,6 +58,10 @@ describe('níveis da Kai', () => {
     expect([...itensVisiveis(1, [], ['varinha'])]).toEqual(['varinha'])
     expect(itensVisiveis(16, ['varinha']).has('varinha')).toBe(false)
     expect(new Set(KAI_LEVELS.map(l => l.id)).size).toBe(KAI_LEVELS.length)
+  })
+  it('a roupa escolhida vence o enfeite do tema só quando disputam o lugar', () => {
+    expect(roupaVenceTema('limao', 'gatinho')).toBe(true); expect(roupaVenceTema('neon', 'oculos')).toBe(true)
+    expect(roupaVenceTema('limao', 'oculos')).toBe(false); expect(roupaVenceTema('limao', 'gravata')).toBe(false); expect(roupaVenceTema('limao')).toBe(false)
   })
   it('acessório de nível dá lugar à roupa que ocupa o mesmo lugar', () => {
     expect(lugaresLivres('pirata')).toEqual({ cabeca: false, rosto: false, pescoco: true, costas: true })

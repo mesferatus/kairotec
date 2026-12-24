@@ -5,7 +5,7 @@ import { play } from '../lib/sound'
 import { km, Ritmo, type RitmoKai } from './kaiCalma'
 import { ExtraTemaNovo } from './KaiTemas'
 import { roupaDoTema } from '../lib/temasRoupa'
-import { cobreAntena, itensVisiveis, kaiLevel } from '../lib/niveis'
+import { cobreAntena, itensVisiveis, roupaVenceTema, kaiLevel } from '../lib/niveis'
 import { Fantasia } from './KaiRoupas'
 import { NivelAtras, NivelFrente } from './KaiNiveis'
 
@@ -119,13 +119,15 @@ function Extra({ form, back }: { form: string; back?: boolean }) {
 const HAS_OWN_TOP = new Set(['cafe', 'nuvem', 'morango', 'abobora', 'bruxinha', 'jardim', 'vinho', 'noite', 'oliva', 'creme', 'gotico', 'lavanda', 'menta', 'oceano', 'sakura',
   'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha'])
 
+const SEM_ITENS = new Set<string>()
 const NO_CELULAR = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 899px)').matches
 
-export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level = 0, form: forced, act }: { size?: number; mood?: Mood; look?: { x: number; y: number }; level?: number; form?: string; act?: KaiAct }) {
-  const [itensOff, itensOn] = useItens(), itens = itensVisiveis(kaiLevel(level).n, itensOff, itensOn)
+export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level, form: forced, act, pura }: { /** só o tema, sem a sua roupa nem acessórios (seletor de temas) */ pura?: boolean; size?: number; mood?: Mood; look?: { x: number; y: number }; level?: number; form?: string; act?: KaiAct }) {
+  const [itensOff, itensOn] = useItens(), itens = pura || level === undefined ? SEM_ITENS : itensVisiveis(kaiLevel(level).n, itensOff, itensOn)
   const themeForm = useKaiForm(), form = forced ?? themeForm, outfit = useOutfit()
   const ritmo: RitmoKai = size < 40 ? 'parada' : NO_CELULAR ? 'calma' : 'viva'
-  const roupa = roupaDoTema(form) ?? (outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') ? outfit : undefined)
+  const roupa = roupaDoTema(form) ?? (!pura && outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') ? outfit : undefined)
+  const enfeite = !!roupaDoTema(form) || !roupaVenceTema(form, roupa)
   const [blink, setBlink] = useState(false)
   useEffect(() => {
     if (ritmo === 'parada' || mood !== 'idle' && mood !== 'think') return
@@ -144,7 +146,7 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
         : <km.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
   return <Ritmo.Provider value={ritmo}><svg width={size} height={size} viewBox="0 0 64 64" overflow="visible" className="kai-face" aria-hidden>
     <NivelAtras itens={itens} roupa={roupa} />
-    <Extra form={form} back />
+    {enfeite && <Extra form={form} back />}
     {roupa && <Fantasia o={roupa} camada="tras" />}
     {/* antena com estrelinha */}
     {!HAS_OWN_TOP.has(form) && !cobreAntena(roupa) && !itens.has('diadema') && <><path d="M32 14 Q30 8 34 4" stroke="var(--kai-ink)" strokeOpacity=".5" strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -169,7 +171,7 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
           : mood === 'sonolenta' ? <ellipse cx="32" cy="46.5" rx="2" ry="2.6" fill="var(--kai-ink)" />
           : mood === 'sad' ? <path d="M28.5 47.5q3.5 -3 7 0" stroke="var(--kai-ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           : <path d="M28.5 44.5q3.5 3.6 7 0" stroke="var(--kai-ink)" strokeWidth="2.4" fill="none" strokeLinecap="round" />}
-    <Extra form={form} />
+    {enfeite && <Extra form={form} />}
     {roupa && <Outfit o={roupa} />}
     <NivelFrente itens={itens} roupa={roupa} />
     {(act === 'sing' || act === 'sneeze') && <km.ellipse cx="32" cy="47" rx="2.4" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={act === 'sing' ? { ry: [0, 2.6, 1, 2.6, 1, 2.6, 0] } : { ry: [0, 1, 3.4, 0] }} transition={{ duration: act === 'sing' ? 1.8 : .9 }} />}
