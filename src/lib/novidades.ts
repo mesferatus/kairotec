@@ -6,6 +6,9 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24g', data: '24/12/2026', itens: [
+    '🎵 Cada tema tem a sua própria música da dancinha: samba no Brasil, valsa no Jardim, videogame no Arcade… Troque o tema e dê dois cliques na Kai.',
+  ] },
   { id: '2026-12-24f', data: '24/12/2026', itens: [
     '✨ Visual mais limpo: Ajustes, menus, botões e avisos agora usam ícones de linha no lugar dos emojis. Os ícones que você escolheu para páginas e projetos continuam iguais.',
   ] },

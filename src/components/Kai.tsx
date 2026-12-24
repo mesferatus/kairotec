@@ -343,8 +343,17 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
     return () => { clearTimeout(t); window.removeEventListener('pointermove', bump); window.removeEventListener('keydown', bump) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // gestos pedidos pelo app
+  const espera = useRef(0)
+  useEffect(() => () => clearInterval(espera.current), [])
   useEffect(() => {
-    const h = (e: Event) => doAct((e as CustomEvent<KaiAct>).detail)
+    const h = (e: Event) => {
+      const a = (e as CustomEvent<KaiAct>).detail
+      if (a !== 'dance' || act === 'dance') return void doAct(a)
+      // você pediu a dança: se ela está chegando ou no meio de outro gesto, dança assim que terminar
+      clearInterval(espera.current); let n = 0
+      const tenta = () => { const livre = !busy.current && stateRef.current === 'idle'; if (livre || ++n > 20) clearInterval(espera.current); if (livre) doAct(a) }
+      espera.current = window.setInterval(tenta, 250); tenta()
+    }
     window.addEventListener('kairotec:kai', h); return () => window.removeEventListener('kairotec:kai', h)
   })  
 
