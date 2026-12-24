@@ -1,3 +1,4 @@
+import { MenuMais } from '../components/MenuMais'
 import { climaGuardado } from '../lib/clima'
 import { corDoEvento } from '../lib/eventoTipo'
 import { eventsOn } from '../lib/recur'
@@ -77,13 +78,14 @@ export default function Dashboard() {
   // "continuar de onde parei": a última página e a última tarefa abertas
   const ultNota = (() => { try { const id = localStorage.getItem('kairotec:ultimaNota'); return data.notes.find(n => n.id === id && !n.trashed) } catch { return undefined } })()
   const ultTarefa = (() => { try { const id = localStorage.getItem('kairotec:ultimaTarefa'); return data.tasks.find(x => x.id === id && x.status !== 'done') } catch { return undefined } })()
+  // a última página aberta vem primeiro, depois as editadas há pouco (sem repetir)
+  const paginas = [...(ultNota && !ultNota.privada ? [ultNota] : []), ...recentes.filter(n => n.id !== ultNota?.id)].slice(0, mob ? 4 : 6)
+  // celular: listas curtas, com o resto a um toque em Entregas
+  const MAX_CEL = 5
+  const verTodas = (n: number) => mob && n > MAX_CEL && <button className="btn ghost sm ver-todas" onClick={() => ir('entregas')}>Ver todas ({n})</button>
+  const atencao = [...m.overdueList.map(x => ({ x, k: 'late' })), ...m.atRisk.map(x => ({ x, k: 'risk' }))]
   const tam = data.settings.tamanhoCartao ?? {}
   const cartoes: [string, boolean, ReactNode][] = [
-    ['continuar', !!(ultNota || ultTarefa), <Card title="↩ Continuar de onde parei" sub="o que você abriu por último" delay={.06}>
-      <div className="continuar">
-        {ultNota && <button className="cont-b" onClick={() => abrirNota(ultNota.id)}><span className="cont-ic">{iconePagina(ultNota.icon)}</span><span><small className="muted">Página</small><b>{ultNota.title || 'Sem título'}</b></span></button>}
-        {ultTarefa && <button className="cont-b" onClick={() => editTask(ultTarefa)}><span className="cont-ic">◆</span><span><small className="muted">Tarefa{ultTarefa.due ? ` · prazo ${fmt(ultTarefa.due)}` : ''}</small><b>{ultTarefa.title}</b></span></button>}
-      </div></Card>],
     ['contagem', contagens.length > 0, <Card title="⏳ Contagem regressiva" sub="eventos marcados" delay={.08}>
       <div className="contagem">{contagens.map(e => { const n = daysBetween(t, e.date); return <div key={e.id} className="cont-i" {...clicavel(() => editEvent(e))}>
         <b className="cont-n">{n === 0 ? 'Hoje!' : n}</b><span>{n === 0 ? '' : n === 1 ? 'dia para' : 'dias para'} <b>{e.title}</b><small className="muted">{fmt(e.date)}</small></span></div> })}</div></Card>],
@@ -95,9 +97,10 @@ export default function Dashboard() {
     ['proximas', true, <Card title="Próximas entregas" sub="14 dias" delay={.22}>
         <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           {upcoming.length === 0 ? <Empty icon="check" text="Nenhuma entrega nos próximos dias" action="Tarefa" onAction={() => quick({ kind: 'task' })} /> :
-            upcoming.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}>
+            (mob ? upcoming.slice(0, MAX_CEL) : upcoming).map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}>
               <span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--accent)' }} />
               <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title}</span><span className="mono muted">{fmt(x.due)}</span></div>)}
+          {verTodas(upcoming.length)}
         </div>
       </Card>],
     ['atencao', ([...m.overdueList, ...m.atRisk].length > 0 || dep.riscos.length > 0 || adiadas.length > 0 || !mob), <Card title="Atenção" sub="atrasadas e em risco" delay={.26}>
@@ -108,46 +111,44 @@ export default function Dashboard() {
           {adiadas.slice(0, 2).map(x => <div key={'a' + x.id} className="list-row">
             <span className="chip" style={{ color: 'var(--info)' }}>↻ {x.adiamentos}× adiada</span><span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title}</span>
             <button className="btn sm ghost" title="A Kai quebra em passos pequenos" onClick={() => { upsertTask({ id: x.id, checklist: splitSteps(x.title).map(text => ({ id: uid(), text, done: false })), adiamentos: 0 }); toast('🧩 Quebrei em passos menores — comece pelo primeiro!') }}><Ic n="puzzle" /> Quebrar</button></div>)}
-          {[...m.overdueList.map(x => ({ x, k: 'late' })), ...m.atRisk.map(x => ({ x, k: 'risk' }))].map(({ x, k }) =>
+          {(mob ? atencao.slice(0, MAX_CEL) : atencao).map(({ x, k }) =>
             <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}>
               <span className="chip" style={{ color: k === 'late' ? 'var(--bad)' : 'var(--warn)' }}>{k === 'late' ? `${daysBetween(x.due!, t)}d atraso` : 'risco'}</span>
               <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title}</span><span className="mono muted">{fmt(x.due)}</span></div>)}
+          {verTodas(atencao.length)}
         </div>
       </Card>],
-    ['projetos', m.byProject.length > 0, <Card title="Projetos" sub="progresso" delay={.3}>
+    ['projetos', m.byProject.length > 0, <Card title="Projetos" sub="progresso e risco" delay={.3}>
         <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
-          {m.byProject.map((p, i) => <div key={p.id} style={{ marginBottom: 12 }}>
-            <div className="row" style={{ fontSize: 13, marginBottom: 5 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600 }}>{p.name}</b><span className="muted" style={{ marginLeft: 'auto' }}>{p.done}/{p.total}{p.late ? ` · ${p.late} atrasada` : ''}</span></div>
+          {m.byProject.map((p, i) => { const risco = riscos.find(x => x.id === p.id); return <div key={p.id} style={{ marginBottom: 12 }}>
+            <div className="row" style={{ fontSize: 13, marginBottom: 5 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600 }}>{p.name}</b><span className="muted" style={{ marginLeft: 'auto' }}>{p.done}/{p.total}</span></div>
             <div className="bar"><motion.i style={{ background: p.color }} initial={{ width: 0 }} animate={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} transition={{ delay: .3 + i * .06, duration: .8, ease: [.2, .8, .2, 1] }} /></div>
-          </div>)}
+            {risco && <small className="muted" style={{ display: 'block', marginTop: 4 }}><span aria-hidden style={{ color: risco.nivel === 'risco' ? 'var(--bad)' : risco.nivel === 'atencao' ? 'var(--warn)' : 'var(--ok)' }}>●</span> {risco.motivo}{risco.prazo ? ` · até ${fmt(risco.prazo)}` : ''}</small>}
+          </div> })}
         </div>
       </Card>],
-    ['risco', riscos.length > 0, <Card title="Risco de atraso" sub="por projeto, no seu ritmo" delay={.32}>
+    ['notas', true, <Card title="Continuar de onde parei" sub="" delay={.36}>
         <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
-          {riscos.map(r => <div key={r.id} className="list-row" style={{ fontSize: 13 }}>
-            <span aria-hidden style={{ color: r.nivel === 'risco' ? 'var(--bad)' : r.nivel === 'atencao' ? 'var(--warn)' : 'var(--ok)' }}>●</span><span className="dot" style={{ background: r.cor }} /><b style={{ fontWeight: 600, flex: 1 }}>{r.nome}</b>
-            <span className="muted">{r.motivo}{r.prazo ? ` · até ${fmt(r.prazo)}` : ''}</span></div>)}
-        </div>
-      </Card>],
-    ['notas', true, <Card title="Notas recentes" sub="caderno" delay={.36}>
-        <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
-          {recentes.length === 0 ? <Empty icon="note" text="Nenhuma nota ainda" action="Nota" onAction={() => quick({ kind: 'note' })} /> :
-            recentes.map(n => <div key={n.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => abrirNota(n.id))}>
+          {ultTarefa && <div className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(ultTarefa))}>
+            <span><Ic n="square-check" /></span><span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ultTarefa.title}</span><span className="mono muted">{ultTarefa.due ? fmt(ultTarefa.due) : ''}</span></div>}
+          {paginas.length === 0 && !ultTarefa ? <Empty icon="note" text="Nenhuma nota ainda" action="Nota" onAction={() => quick({ kind: 'note' })} /> :
+            paginas.map(n => <div key={n.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => abrirNota(n.id))}>
               <span>{iconePagina(n.icon)}</span><span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title || 'Sem título'}</span><span className="mono muted">{fmt(n.updatedAt.slice(0, 10))}</span></div>)}
         </div>
       </Card>],
-    ['habitos', true, <Card title="Hábitos de hoje" sub={habitos.length ? `${habitos.filter(h => h.days.includes(t)).length}/${habitos.length} feitos` : 'bem-estar'} delay={.38}>
-        {habitos.length === 0 ? <Empty icon="heart" text="Crie hábitos em Bem-estar e marque aqui todo dia" action="Bem-estar" onAction={() => ir('bemestar')} /> :
-          <div className="hab-hoje">{habitos.map(h => { const feito = h.days.includes(t)
+    ['habitos', habitos.length > 0, <Card title="Hábitos de hoje" sub={`${habitos.filter(h => h.days.includes(t)).length}/${habitos.length} feitos`} delay={.38}>
+        <div className="hab-hoje">{habitos.map(h => { const feito = h.days.includes(t)
             return <motion.button key={h.id} className={`hab-b ${feito ? 'on' : ''}`} whileTap={{ scale: .94 }} onClick={() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, days: feito ? x.days.filter(d => d !== t) : [...x.days, t] } : x) })}>
-              <span className="hab-i">{comIcones(h.icon)}</span><span className="hab-n">{h.name}</span><span className="hab-c">{comIcones(feito ? '✓' : '')}</span></motion.button> })}</div>}
+              <span className="hab-i">{comIcones(h.icon)}</span><span className="hab-n">{h.name}</span><span className="hab-c">{comIcones(feito ? '✓' : '')}</span></motion.button> })}</div>
       </Card>],
     ['semana', true, <Card title="Semana" sub="a Kai planeja e relata" delay={.34}>
         <div className="semana-bts">
           <button className="btn sm" onClick={() => setPlano(planWeek(data))}><Ic n="calendar-days" /> Planejar semana</button>
-          <button className="btn sm ghost" onClick={() => printMd(rel().title, rel().body)}><Ic n="download" /> Relatório PDF</button>
-          <button className="btn sm ghost" onClick={copiar}><Ic n="clipboard-list" /> Copiar</button>
-          <button className="btn sm ghost" onClick={email}><Ic n="mail" /> E-mail</button>
+          <MenuMais rotulo="Relatório da semana" texto={<><Ic n="clipboard-list" /> Relatório</>}>
+            <button onClick={() => printMd(rel().title, rel().body)}><Ic n="download" /> Baixar em PDF</button>
+            <button onClick={copiar}><Ic n="clipboard-list" /> Copiar</button>
+            <button onClick={email}><Ic n="mail" /> Mandar por e-mail</button>
+          </MenuMais>
         </div>
         {plano && <div style={{ marginTop: 10 }}>
           <div style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{planText(plano)}</div>
@@ -158,19 +159,19 @@ export default function Dashboard() {
       </Card>],
   ]
   const fechados = data.settings.inicioFechados ?? []
-  const PADRAO = ['contagem', 'continuar', 'proximas', 'atencao', 'ritmo', 'status', 'notas', 'semana', 'habitos', 'projetos', 'risco', 'burn']
+  const PADRAO = ['contagem', 'proximas', 'atencao', 'projetos', 'notas', 'habitos', 'semana', ...GRAFICOS]
+  // os gráficos começam desligados (Insights já mostra o ritmo); quem já organizou os cartões fica como deixou
   // a ordem que você escolheu vale no PC e no celular; sem escolha, o PC usa a ordem de importância
-  const minha = data.settings.ordemInicio, ocultos = data.settings.inicioOcultos ?? []
+  const minha = data.settings.ordemInicio?.filter(k => PADRAO.includes(k)), ocultos = data.settings.inicioOcultos ?? (minha ? [] : GRAFICOS)
   const ordem = minha ? [...minha, ...PADRAO.filter(k => !minha.includes(k))] : PADRAO
-  const visiveis = cartoes.filter(c => c[1] && !ocultos.includes(c[0])).sort((x, y) => mob && !minha ? 0 : ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
+  const visiveis = cartoes.filter(c => c[1] && !ocultos.includes(c[0])).sort((x, y) => ordem.indexOf(x[0]) - ordem.indexOf(y[0])).slice(0, mob ? 99 : 6)
   const [organizar, setOrganizar] = useState(false)
   const clima = climaGuardado()
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
     <div className="head home"><div><h1>{hello()}{data.settings.userName ? `, ${data.settings.userName}` : ''}</h1>
       <p>{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}{clima && <> · {comIcones(iconeClima(clima.codigo))} {clima.min}°–{clima.max}°{clima.chuva >= 40 ? ` · ${clima.chuva}% de chuva` : ''}</>}</p>
-      <p className="frase-dia">“{fraseDoDia()}”</p></div><div className="sp" />
-      <button className="btn sm ghost no-print" title="Salvar o painel inteiro em PDF" onClick={() => { document.documentElement.classList.add('print-panel'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-panel') }, 80) }}><Ic n="download" /> PDF do painel</button></div>
+      <p className="frase-dia">“{fraseDoDia()}”</p></div></div>
     <div className="dash-top">
       <motion.div className="card planner" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }}>
         <div className="wk-strip">{week.map((d, i) => {
@@ -222,12 +223,13 @@ export default function Dashboard() {
             <div><span className="k">Precisam de atenção</span><b style={{ color: m.overdue ? 'var(--bad)' : undefined }}>{m.overdue} atrasada{m.overdue === 1 ? '' : 's'}{m.atRisk.length ? ` · ${m.atRisk.length} em risco` : ''}</b></div>
           </div>
         </motion.div>
-        <div className="actions">
+        {/* no celular o ＋ da barra de baixo já cria tarefa, evento, nota e foto */}
+        {!mob && <div className="actions">
           {[{ l: 'Tarefa', i: 'check', k: 'task' as const, c: 'var(--c1)' }, { l: 'Evento', i: 'cal', k: 'event' as const, c: 'var(--c4)' }, { l: 'Nota', i: 'note', k: 'note' as const, c: 'var(--c3)' }].map((a, i) =>
             <motion.button key={a.l} className="action" onClick={() => quick({ kind: a.k, ...(a.k === 'note' ? {} : { date: sel }) })} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .3 + i * .05, type: 'spring', stiffness: 300, damping: 24 }} whileHover={{ y: -3 }} whileTap={{ scale: .95 }}>
               <span className="circ" style={{ background: `color-mix(in srgb, ${a.c} 18%, transparent)`, color: a.c }}><Icon n={a.i} s={18} /></span>{a.l}
             </motion.button>)}
-        </div>
+        </div>}
       </div>
     </div>
 
@@ -241,19 +243,21 @@ export default function Dashboard() {
         <button className="dob-b" aria-expanded={!fechados.includes(k)} aria-label={fechados.includes(k) ? 'Abrir cartão' : 'Recolher cartão'} onClick={() => setSettings({ inicioFechados: fechados.includes(k) ? fechados.filter(x => x !== k) : [...fechados, k] })}>›</button></div>
         : <div key={k} className={`dsz dsz-${tam[k] ?? 'm'}`}>{el}</div>)}
     </div>
-    <div className="dash-org"><button className="btn ghost sm" onClick={() => setOrganizar(true)}><Ic n="arrow-down-up" /> Organizar cartões</button></div>
+    <div className="dash-org"><button className="btn sm ghost no-print" title="Salvar o painel inteiro em PDF" onClick={() => { document.documentElement.classList.add('print-panel'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-panel') }, 80) }}><Ic n="download" /> PDF do painel</button><button className="btn ghost sm" onClick={() => setOrganizar(true)}><Ic n="arrow-down-up" /> Organizar cartões</button></div>
     <Modal open={organizar} onClose={() => setOrganizar(false)} title="⇅ Cartões do Início">
       <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Escolha a ordem e quais aparecem.{mob ? '' : ' No PC cabem os 6 primeiros que tiverem conteúdo; um cartão grande ocupa duas colunas (aí cabem menos).'}</p>
       <div className="org-l">{ordem.map((k, i) => <div key={k} className="org-i">
         <input type="checkbox" checked={!ocultos.includes(k)} aria-label={`Mostrar ${semEmoji(NOMES_CARTAO[k] ?? k)}`} onChange={e => setSettings({ inicioOcultos: e.target.checked ? ocultos.filter(x => x !== k) : [...ocultos, k] })} />
         <span style={{ flex: 1 }}>{comIcones(NOMES_CARTAO[k] ?? k)}</span>
         <select className="input sm" aria-label={`Tamanho de ${semEmoji(NOMES_CARTAO[k] ?? k)}`} value={tam[k] ?? 'm'} style={{ width: 'auto' }} onChange={e => setSettings({ tamanhoCartao: { ...tam, [k]: e.target.value as 'p' | 'm' | 'g' } })}><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select>
-        <button className="btn ghost sm icon" disabled={i === 0} aria-label="Subir" onClick={() => { const o = [...ordem]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setSettings({ ordemInicio: o }) }}>↑</button>
-        <button className="btn ghost sm icon" disabled={i === ordem.length - 1} aria-label="Descer" onClick={() => { const o = [...ordem]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setSettings({ ordemInicio: o }) }}>↓</button>
+        <button className="btn ghost sm icon" disabled={i === 0} aria-label="Subir" onClick={() => { const o = [...ordem]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setSettings({ ordemInicio: o, inicioOcultos: ocultos }) }}>↑</button>
+        <button className="btn ghost sm icon" disabled={i === ordem.length - 1} aria-label="Descer" onClick={() => { const o = [...ordem]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setSettings({ ordemInicio: o, inicioOcultos: ocultos }) }}>↓</button>
       </div>)}</div>
       <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSettings({ ordemInicio: undefined, inicioOcultos: undefined })}>Voltar ao padrão</button>
     </Modal>
   </Page>
 }
 
-const NOMES_CARTAO: Record<string, string> = { contagem: '⏳ Contagem regressiva', continuar: '↩ Continuar de onde parei', proximas: 'Próximas entregas', atencao: 'Atenção', ritmo: 'Ritmo de entregas', status: 'Status', notas: 'Notas recentes', semana: 'Semana', habitos: 'Hábitos de hoje', projetos: 'Projetos', risco: 'Risco de atraso', burn: 'Burndown' }
+/** Cartões de gráfico: ficam desligados até você escolher em "Organizar cartões". */
+const GRAFICOS = ['ritmo', 'status', 'burn']
+const NOMES_CARTAO: Record<string, string> = { contagem: '⏳ Contagem regressiva', proximas: 'Próximas entregas', atencao: 'Atenção', ritmo: 'Gráfico: ritmo de entregas', status: 'Gráfico: status', notas: 'Continuar de onde parei', semana: 'Semana', habitos: 'Hábitos de hoje', projetos: 'Projetos e risco', burn: 'Gráfico: burndown' }

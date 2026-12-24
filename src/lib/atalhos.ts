@@ -1,4 +1,4 @@
-/** Atalhos de teclado que você escolhe (Ajustes → Atalhos). */
+/** Atalhos de teclado que você escolhe (Ajustes → Ajuda e app → Atalhos). */
 export type AcaoAtalho = 'busca' | 'menu' | 'apresentacao' | 'novaTarefa' | 'novoEvento' | 'novaPagina' | 'kai' | 'ajuda'
 export const ACOES_ATALHO: { id: AcaoAtalho; nome: string; padrao: string }[] = [
   { id: 'busca', nome: 'Buscar e comandos', padrao: 'ctrl+k' },

@@ -34,7 +34,7 @@ store (src/lib/store.tsx)
 | `src/lib/cloudsync.ts` | sincronização por Gist, criptografia opcional (AES-GCM), código de pareamento |
 | `src/lib/carimbo.ts` | `editadoEm` por item e regra "mais recente vence" |
 | `src/lib/segredo.ts` | tokens e chaves; no app de PC, cifrados com o cofre do Windows |
-| `src/lib/diag.ts` | registro de erros (Ajustes → Diagnóstico) |
+| `src/lib/diag.ts` | registro de erros (Ajustes → Ajuda e app → Diagnóstico) |
 | `src/lib/busca.ts` | filtros da busca (`Ctrl+K`) |
 | `src/lib/anexos.ts` | arquivos das tarefas no IndexedDB |
 | `src/lib/llm.ts` | "cérebro grande" da Kai: WebLLM no aparelho ou servidor local por URL (Ollama) |

@@ -69,6 +69,7 @@ const carregar = { Calendar: () => import('./views/Calendar'), Board: () => impo
 const Calendar = lazy(carregar.Calendar), Board = lazy(carregar.Board), Notes = lazy(carregar.Notes), Settings = lazy(carregar.Settings)
 const Routines = lazy(carregar.Routines), Insights = lazy(carregar.Insights), Assistant = lazy(carregar.Assistant), Ideas = lazy(carregar.Ideas), Wellbeing = lazy(carregar.Wellbeing), Widgets = lazy(carregar.Widgets)
 
+/** `dentro`: a tela mora dentro de outra (sem item próprio no menu); a tela-mãe tem o caminho até ela. */
 const NAV = [
   { id: 'inicio', l: 'Início', i: 'home', k: '1', C: Dashboard, mob: true },
   { id: 'calendario', l: 'Calendário', i: 'cal', k: '2', C: Calendar, mob: true },
@@ -78,8 +79,8 @@ const NAV = [
   { id: 'ideias', l: 'Ideias', i: 'bulb', k: '6', C: Ideas, mob: false },
   { id: 'bemestar', l: 'Bem-estar', i: 'heart', k: '0', C: Wellbeing, mob: false },
   { id: 'insights', l: 'Insights', i: 'chart', k: '7', C: Insights, mob: false },
-  { id: 'rotinas', l: 'Rotinas', i: 'bolt', k: '8', C: Routines, mob: false },
-  { id: 'widgets', l: 'Widgets', i: 'grid', k: '', C: Widgets, mob: false },
+  { id: 'rotinas', l: 'Rotinas', i: 'bolt', k: '8', C: Routines, mob: false, dentro: 'assistente' },
+  { id: 'widgets', l: 'Widgets', i: 'grid', k: '', C: Widgets, mob: false, dentro: 'ajustes' },
   { id: 'ajustes', l: 'Ajustes', i: 'gear', k: '9', C: Settings, mob: false },
 ]
 /** ícones alegres (opção em Ajustes → Aparência) */
@@ -336,7 +337,7 @@ function Shell() {
   useEffect(() => { if (voltando.current) { voltando.current = false; return } const h = hist.current; if (h[h.length - 1] !== view) { h.push(view); if (h.length > 20) h.shift() } }, [view])
   useEffect(() => onBackButton(() => {
     if (document.querySelector('.kai-janela')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true } // fecha a conversa flutuante
-    const ov = [...document.querySelectorAll<HTMLElement>('.overlay, .sheet-bg, .pal-bg, .rc-bg')].pop()
+    const ov = [...document.querySelectorAll<HTMLElement>('.mais-bg, .overlay, .sheet-bg, .pal-bg, .rc-bg')].pop()
     if (ov) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); ov.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); ov.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true }
     if (hist.current.length > 1) { hist.current.pop(); voltando.current = true; setView(hist.current[hist.current.length - 1] as typeof view); return true }
     if (viewRef.current !== 'inicio') { setView('inicio'); return true }
@@ -378,6 +379,7 @@ function Shell() {
   }, [quick])
   const cur = NAV.find(n => n.id === view) ?? NAV[0]
   const Cur = cur.C
+  const noMenu = cur.dentro ?? cur.id
   useEffect(() => { document.title = `${cur.l} · Kairotec` }, [cur.l])
   const overdue = data.tasks.filter(t => t.status !== 'done' && t.due && t.due < new Date().toISOString().slice(0, 10)).length
   const [more, setMore] = useState(false)
@@ -594,7 +596,7 @@ function Shell() {
         ['Esc', 'Fechar janela'], ['← → (no cartão)', 'Mudar a coluna da tarefa'], ['Espaço (no cartão)', 'Concluir'], ['Enter (no cartão)', 'Abrir'],
         ['/ (nas notas)', 'Inserir bloco'], ['Ctrl Alt K', 'Criação rápida (app de PC, de qualquer lugar)'],
       ].map(([k, l]) => <div key={k + l} className="key-row"><kbd>{k}</kbd><span>{l}</span></div>)}</div>
-      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Troque os atalhos em Ajustes → Atalhos.</p>
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Troque os atalhos em Ajustes → Ajuda e app → Atalhos.</p>
     </Modal>
     {!compact && <div className="side-puxa" role="separator" aria-orientation="vertical" aria-label="Largura do menu" style={{ left: larguraMenu }} onDoubleClick={() => setSettings({ larguraMenu: undefined })}
       onPointerDown={e => { e.preventDefault(); const el = e.currentTarget; el.classList.add('ativo'); const mv = (ev: PointerEvent) => { const w = Math.round(Math.min(380, Math.max(190, ev.clientX))); document.querySelector<HTMLElement>('.app')?.style.setProperty('--side-w', `${w}px`); el.style.left = `${w}px` }
@@ -605,8 +607,8 @@ function Shell() {
         <button className="nav search" onClick={() => setPal(true)}><span className="ico"><Icon n="search" /></span><span className="lbl">Buscar</span><kbd>Ctrl K</kbd></button>
         <motion.button whileTap={{ scale: .88, rotate: 90 }} className="brand-new" onClick={create} title={`${view === 'notas' ? 'Nova página' : view === 'calendario' ? 'Novo evento' : 'Nova tarefa'} (N)`} aria-label="Criar"><Icon n="plus" s={18} /></motion.button>
       </div>
-      {NAV.map((n, i) => <Fragment key={n.id}>{i === 2 && <motion.button className="nav-plus" whileTap={{ scale: .88, rotate: 90 }} aria-label="Criar" aria-haspopup="menu" onClick={() => isMob ? setLeque(true) : create()}><Icon n="plus" s={24} /></motion.button>}{i === 4 && <div className="side-sec">Ferramentas</div>}<motion.button whileTap={{ scale: .94 }} key={n.id} className={`nav ${view === n.id ? 'on' : ''} ${n.mob ? '' : 'more'}`} onClick={() => setView(n.id)} aria-label={n.l}>
-        {view === n.id && <motion.div layoutId="navpill" className="nav-pill" transition={spring} />}
+      {NAV.filter(n => !n.dentro).map((n, i) => <Fragment key={n.id}>{i === 2 && <motion.button className="nav-plus" whileTap={{ scale: .88, rotate: 90 }} aria-label="Criar" aria-haspopup="menu" onClick={() => isMob ? setLeque(true) : create()}><Icon n="plus" s={24} /></motion.button>}{i === 4 && <div className="side-sec">Ferramentas</div>}<motion.button whileTap={{ scale: .94 }} key={n.id} className={`nav ${noMenu === n.id ? 'on' : ''} ${n.mob ? '' : 'more'}`} onClick={() => setView(n.id)} aria-label={n.l}>
+        {noMenu === n.id && <motion.div layoutId="navpill" className="nav-pill" transition={spring} />}
         <span className="ico">{data.settings.iconesAlegres ? <span className="ico-emoji" aria-hidden>{EMOJI_TELA[n.id]}</span> : <Icon n={n.i} s={18} />}</span><span className="lbl">{n.l}</span>
         {n.id === 'entregas' && overdue > 0 ? <span className="chip" style={{ color: 'var(--bad)' }}>{overdue}</span> : n.k ? <kbd>Alt {n.k}</kbd> : null}
       </motion.button></Fragment>)}
@@ -642,11 +644,9 @@ const SLIDE = {
 const MORE = [
   { id: 'bemestar', l: 'Bem-estar', d: 'Humor e hábitos 🔥', icon: 'heart', bg: 'linear-gradient(135deg, #ffb3c7, #f06a8a)' },
   { id: 'ideias', l: 'Ideias', d: 'Fale e a Kai organiza', icon: 'bulb', bg: 'linear-gradient(135deg, #ffe08a, #f5a623)' },
-  { id: 'assistente', l: 'Kai', d: 'Sua assistente que aprende', icon: 'spark', bg: 'linear-gradient(135deg, #c9a7ff, #8a5cf6)' },
+  { id: 'assistente', l: 'Kai', d: 'Conversa e rotinas', icon: 'spark', bg: 'linear-gradient(135deg, #c9a7ff, #8a5cf6)' },
   { id: 'insights', l: 'Insights', d: 'Seu BI pessoal', icon: 'chart', bg: 'linear-gradient(135deg, #8fb8ff, #4f7fe8)' },
-  { id: 'rotinas', l: 'Rotinas', d: 'Hábitos e recorrências', icon: 'bolt', bg: 'linear-gradient(135deg, #ffc27a, #f0884a)' },
-  { id: 'widgets', l: 'Widgets', d: 'Monte a tela do PC', icon: 'grid', bg: 'linear-gradient(135deg, #9ee6d9, #3fb6a8)' },
-  { id: 'ajustes', l: 'Ajustes', d: 'Tema, conexões, dados', icon: 'gear', bg: 'linear-gradient(135deg, #b9b2ad, #7d726c)' },
+  { id: 'ajustes', l: 'Ajustes', d: 'Aparência, conexões, dados', icon: 'gear', bg: 'linear-gradient(135deg, #b9b2ad, #7d726c)' },
 ] as const
 
 export default function App() {

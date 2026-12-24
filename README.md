@@ -34,12 +34,12 @@ Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…0` trocar de aba · `N` nova ta
 - **Tarefas recorrentes** (todo dia / semana / mês — também por texto: *"Daily toda segunda"*) e **checklist** dentro da tarefa
 - **Desfazer** ao excluir · **boas-vindas** na primeira vez
 - **Celular:** deslize a tarefa → conclui, ← adia 1 dia; calendário com pontinhos; semana em lista
-- **Outlook:** Ajustes → Integrações → importar `.ics`
+- **Outlook:** Ajustes → Conexões e calendário → importar `.ics`
 - **Anexos** nas tarefas: arquivo, print (`Ctrl+V`) ou arrastar. O arquivo fica no aparelho; a tarefa guarda só a ficha.
 - **Seus modelos:** "Salvar como modelo" numa página ou num projeto; aparecem junto com os modelos prontos.
 - **Projeto compartilhado (só leitura):** no projeto, *Compartilhar andamento* gera um link com entregas, status, prazos e marcos (precisa da sincronização ligada).
 - **Busca com filtros** (`Ctrl+K`): `@projeto`, `#etiqueta`, `tipo:tarefa|evento|pagina|acao`, `status:aberta|fazendo|revisao|feita`, `prio:alta`, `prazo:hoje|semana|atrasada|sem`.
-- **Diagnóstico:** Ajustes → Diagnóstico mostra os erros guardados no aparelho, com botão para copiar.
+- **Diagnóstico:** Ajustes → Ajuda e app → Diagnóstico mostra os erros guardados no aparelho, com botão para copiar.
 - **Lembretes:** notificação 10 min antes dos eventos e resumo das entregas do dia
 
 ## Assistente (IA grátis)
@@ -62,7 +62,7 @@ Atalhos: `Ctrl+K` paleta de comandos · `Alt+1…0` trocar de aba · `N` nova ta
 
 ## Sincronizar PC e celular
 
-Ajustes → **Sincronizar entre aparelhos**: crie um token do GitHub só com permissão *gist* e cole em cada aparelho. Os dados ficam num Gist secreto da sua conta; o app envia ao salvar e busca ao abrir/voltar, juntando mudanças feitas em aparelhos diferentes. Antes de enviar, ele confere se outro aparelho mandou algo e junta as duas versões. Se a mesma tarefa, evento ou projeto mudou nos dois, vale a edição mais recente (cada item guarda `editadoEm`). No app de PC, o token e as senhas ficam no cofre do Windows.
+Ajustes → **Sincronizar e nuvem**: crie um token do GitHub só com permissão *gist* e cole em cada aparelho. Os dados ficam num Gist secreto da sua conta; o app envia ao salvar e busca ao abrir/voltar, juntando mudanças feitas em aparelhos diferentes. Antes de enviar, ele confere se outro aparelho mandou algo e junta as duas versões. Se a mesma tarefa, evento ou projeto mudou nos dois, vale a edição mais recente (cada item guarda `editadoEm`). No app de PC, o token e as senhas ficam no cofre do Windows.
 
 ## Insights e foco
 
@@ -91,7 +91,7 @@ No Edge/Chrome do PC: ícone de instalar na barra de endereço. No celular: menu
 
 ## Nuvem e Excel (arquivo único)
 
-Em **Ajustes → Nuvem & Excel**:
+Em **Ajustes → Sincronizar e nuvem → OneDrive e Excel**:
 
 1. **Arquivo de dados (.json)** — crie dentro de uma pasta do OneDrive/SharePoint. Cada alteração é gravada nele; o OneDrive sincroniza. Em outro PC, use *Abrir existente* para carregar.
 2. **Planilha Excel (.xlsx)** — escolha um arquivo uma vez; a partir daí o app reescreve essa planilha a cada mudança com as abas *Resumo*, *Planner* (3 meses, formatado como calendário), *Tarefas*, *Agenda* e *Notas*.

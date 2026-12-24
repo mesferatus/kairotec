@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { Page, Card, Btn, Icon } from '../components/ui'
 import { makeRoutines, takeReady, type Result } from '../lib/rotinas'
 import type { RotinaAgenda } from '../lib/types'
+import { AbasKai } from '../components/AbasKai'
 import { comIcones } from '../lib/comIcones'
 
 const DIAS = [['-1', 'Todo dia'], ['1', 'Segunda'], ['2', 'Terça'], ['3', 'Quarta'], ['4', 'Quinta'], ['5', 'Sexta'], ['6', 'Sábado'], ['0', 'Domingo']]
@@ -23,7 +24,7 @@ export default function Routines() {
   const setAg = (id: string, p: Partial<RotinaAgenda>) => store.setSettings({ rotinas: { ...data.settings.rotinas, [id]: { ...ag(id), ...p } } })
 
   return <Page>
-    <div className="head"><div><h1>Rotinas</h1><p>Atalhos prontos que olham suas tarefas e agenda e te dão uma resposta em 1 clique. Aperte <b>Rodar</b> para ver o resultado aqui; nada muda sem você confirmar. Marque <b>Rodar sozinha</b> para receber o resultado como aviso no dia e hora que escolher (ex.: relatório toda sexta às 17h).</p></div></div>
+    <div className="head"><div><h1>Rotinas</h1><p>Aperte <b>Rodar</b> e veja o resultado aqui. Nada muda sem você confirmar.</p></div><div className="sp" /><AbasKai aba="rotinas" /></div>
     <div className="routines">
       {routines.map((r, i) => <Card key={r.id} delay={i * .05}>
         <div className="agent" style={{ padding: 0 }}>

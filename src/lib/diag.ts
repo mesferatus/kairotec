@@ -1,5 +1,5 @@
 /*
- * Registro de erros (fica só neste aparelho, nos últimos 50). Aparece em Ajustes → Diagnóstico,
+ * Registro de erros (fica só neste aparelho, nos últimos 50). Aparece em Ajustes → Ajuda e app → Diagnóstico,
  * com botão para copiar e mandar: ajuda a achar bugs que só acontecem num PC (ex.: o da empresa).
  */
 const K = 'kairotec:erros', MAX = 50

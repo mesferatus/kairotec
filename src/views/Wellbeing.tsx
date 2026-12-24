@@ -64,9 +64,10 @@ export default function Wellbeing() {
   const add = (name: string, icon = '⭐') => { if (!name.trim()) return; replaceAll({ ...data, habitos: [...(data.habitos ?? []), { id: nid(), name: name.trim(), icon, days: [] }] }); setNovo(''); play('send') }
 
   return <Page>
-    <div className="head"><div><h1>Bem-estar</h1><p>Humor, hábitos, metas e gastos. A Kai cruza tudo com a sua produtividade.</p></div></div>
+    <div className="head"><div><h1>Bem-estar</h1><p>Humor, hábitos, metas e gastos</p></div><div className="sp" />
+      <button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:noite'))}><Ic n="moon" /> Rotina da noite</button><button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:jogo'))}><Ic n="star" /> Pausa de 1 min</button></div>
     <div className="wb">
-      <Card title={<span className="row" style={{ gap: 8 }}>Como você está hoje? <button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:noite'))}><Ic n="moon" /> Rotina da noite</button><button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:jogo'))}><Ic n="star" /> Pausa de 1 min</button></span>} sub={`${WD[new Date().getDay()]}, ${fmt(t)}`}>
+      <Card title="Como você está hoje?" sub={`${WD[new Date().getDay()]}, ${fmt(t)}`}>
         <div className="wb-moods">{MOODS.map(m => <motion.button key={m.v} className={`wb-mood ${hoje?.mood === m.v ? 'on' : ''}`} whileTap={{ scale: .85 }} whileHover={{ y: -3 }} onClick={() => setMood(m.v)}>
           <span>{m.e}</span><small>{m.l}</small></motion.button>)}</div>
         <AnimatePresence>{hoje && <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>

@@ -268,7 +268,7 @@ export const INTENTS: Intent[] = [
     run: ({ d, text, now }) => {
       const lg = lugarNoTexto(text, d.settings.lugares)
       if (lg.lugar) { const r = reminderFrom(d, lg.resto, now); return { acoes: [{ tipo: 'lembrete', texto: r.texto, at: LONGE, lugar: lg.lugar.id, lugarNome: lg.lugar.nome }], texto: `Combinado! Te aviso quando você chegar em ${lg.lugar.nome} 📍` } }
-      if (/\bquando (?:eu )?cheg/i.test(text) && !(d.settings.lugares ?? []).length) return { acoes: [], texto: 'Para lembrar por lugar, salve o lugar antes em Ajustes → 📍 Lugares (ex.: “Empresa”). Depois é só dizer “me lembra de X quando chegar na empresa”.' }
+      if (/\bquando (?:eu )?cheg/i.test(text) && !(d.settings.lugares ?? []).length) return { acoes: [], texto: 'Para lembrar por lugar, salve o lugar antes em Ajustes → Lembretes e foco → 📍 Lugares (ex.: “Empresa”). Depois é só dizer “me lembra de X quando chegar na empresa”.' }
       const r = reminderFrom(d, text, now)
       if (!r.texto) return { acoes: [], texto: 'Claro! Do que eu te lembro, e quando? Ex.: “me lembra de ligar pro fornecedor às 15h”.' }
       return { acoes: [{ tipo: 'lembrete', texto: r.texto, at: r.at }], texto: `Combinado! Te aviso ${r.quando} 🔔` }

@@ -1,3 +1,5 @@
+import { AbasKai } from '../components/AbasKai'
+import { pegarAbaKai } from '../lib/nav'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { semanticOn, setSemantic, indexNotes } from '../lib/rag'
 import { hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, pcBrain, PC_BRAIN, type LlmMode } from '../lib/llm'
@@ -6,7 +8,7 @@ import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
 import { nomeDaMusica } from '../lib/musicas'
-import { Btn, Card, Icon, Page, Seg } from '../components/ui'
+import { Btn, Card, Icon, Page } from '../components/ui'
 import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
 import { itensLigados, itensVisiveis, TROCADO_POR } from '../lib/niveis'
@@ -28,7 +30,7 @@ export default function Assistant() {
   const WDN = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
   const nextWd = (wd: number) => { const x = new Date(); x.setDate(x.getDate() + (((wd - x.getDay()) + 7) % 7 || 7)); return x.toISOString().slice(0, 10) }
   const [rc, setRc] = useState(false)
-  const [aba, setAba] = useState<'conversa' | 'config'>('conversa')
+  const [aba, setAba] = useState<'conversa' | 'config'>(pegarAbaKai)
   const taught = data.settings.kai ?? []
   const auto = data.settings.kaiAuto ?? []
   const memory = [...taught, ...auto.map(a => ({ ...a, peso: 1 }))]
@@ -62,9 +64,9 @@ export default function Assistant() {
 
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
-    <div className="head kai-head"><div><h1>Kai</h1><p>Sua assistente de bolso: entende pedidos do dia a dia, aprende com você e evolui com o uso.</p></div><div className="sp" />
+    <div className="head kai-head"><div><h1>Kai</h1><p>Peça do seu jeito: ela entende e faz.</p></div><div className="sp" />
       <button className="btn ghost sm" aria-label="Dançar" onClick={() => kaiDo('dance')} title={`A Kai dança “${nomeDaMusica(data.settings.theme)}”, a música deste tema (dois cliques nela também)`}>💃<span className="kai-danca-t"> Dançar</span></button>
-      <Seg value={aba} onChange={setAba} options={[{ v: 'conversa', l: '💬 Conversa' }, { v: 'config', l: '⚙️ Configurar a Kai' }]} /></div>
+      <AbasKai aba={aba} mudar={setAba} /></div>
     {aba === 'config' ? <div className="ai-conf">
         <Brain />
         <Card title="💬 Jeito de responder" sub={{ curto: 'curtinho', normal: 'normal', detalhado: 'detalhado' }[data.settings.kaiEstilo ?? 'normal']}>
