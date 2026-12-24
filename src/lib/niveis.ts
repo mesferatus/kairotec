@@ -45,5 +45,10 @@ const PESCOCO = new Set(['gravata', 'natal', 'cowboy', 'abelha', 'gatinho', 'med
 const COSTAS = new Set(['sereia', 'fada', 'abelha', 'anjo', 'heroina'])
 /** Quais lugares estão livres para os acessórios de nível com esta roupinha. */
 export const lugaresLivres = (roupa?: string) => ({ cabeca: !CABECA.has(roupa ?? ''), rosto: !ROSTO.has(roupa ?? ''), pescoco: !PESCOCO.has(roupa ?? ''), costas: !COSTAS.has(roupa ?? '') })
+/**
+ * A roupa que você escolheu vence o enfeite do tema quando os dois disputam o mesmo lugar
+ * (orelhinhas de gato com a rodela do tema Limão, óculos com o visor do Neon…).
+ */
+export const roupaVenceTema = (tema: string, roupa?: string) => !!roupa && (cobreAntena(roupa) || roupa === 'astronauta' || ROSTO.has(roupa) && (tema === 'neon' || tema === 'petroleo'))
 /** Chapéus e capuzes escondem a antena (senão a estrelinha aparece por trás deles). */
 export const cobreAntena = (roupa?: string) => !!roupa && CABECA.has(roupa) && roupa !== 'flor' && roupa !== 'astronauta'
