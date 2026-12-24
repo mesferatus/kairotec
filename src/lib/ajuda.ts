@@ -21,7 +21,7 @@ export const AJUDA: Ajuda[] = [
   { g: 'Kai', t: 'O que a Kai sabe fazer', r: 'Pergunte “o que você sabe fazer?”. Ela cria e muda tarefas, planeja o dia e a semana, faz relatórios, lembretes, fórmulas do Excel, responde sobre seus números com gráfico e muito mais.' },
   { g: 'Kai', t: 'Lembrete por hora ou por lugar', r: '“me lembra de ligar pro fornecedor às 15h”. Por lugar: salve o lugar em Ajustes → Lembretes → 📍 Lugares e diga “quando chegar na empresa”.' },
   { g: 'Kai', t: 'Cérebro da Kai (responder qualquer coisa)', r: 'Kai → Configurar. No PC ela baixa o cérebro uma vez do GitHub e responde sem internet.' },
-  { g: 'Kai', t: 'Roupas, temas e loja', r: 'Toque na Kai → loja. Cada roupa traz um tema. Estrelinhas vêm das tarefas concluídas.' },
+  { g: 'Kai', t: 'Roupas, temas e loja', r: 'Na tela da Kai, abra Acessórios, Guarda-roupa ou Lojinha. É tudo livre, e cada roupa traz um tema.' },
   { g: 'Foco', t: 'Cronômetro e foco em tela cheia', r: 'No cartão da tarefa, ▶ inicia. Na barra do cronômetro, ⛶ abre o foco em tela cheia com a Kai segurando o tempo.' },
   { g: 'Celular', t: 'Atalhos do ícone e bloco rápido', r: 'Segure o ícone do app para nova tarefa, Kai ou agenda. Na barra de cima do Android, adicione o bloco “Nova tarefa (Kai)”.' },
   { g: 'Celular', t: 'Modo uma mão e vibração', r: 'Ajustes → Aparência: “Modo uma mão” e “Vibrar de leve”.' },

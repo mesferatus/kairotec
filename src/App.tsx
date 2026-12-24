@@ -442,9 +442,9 @@ function Shell() {
   // densidade e tamanho do texto (Ajustes → Tema)
   useEffect(() => { document.documentElement.classList.toggle('densa', data.settings.densidade === 'compacta') }, [data.settings.densidade])
   useEffect(() => { window.kairotecDesktop?.zoom?.((data.settings.zoomPc ?? 100) / 100) }, [data.settings.zoomPc])
-  // acessórios de nível que você desligou (tela da Kai)
-  const itensOff = (data.settings.kaiItensOff ?? []).join(' ')
-  useEffect(() => { document.documentElement.dataset.kaiItensOff = itensOff }, [itensOff])
+  // acessórios que você desligou ou pôs antes do nível (tela da Kai)
+  const itensOff = (data.settings.kaiItensOff ?? []).join(' '), itensOn = (data.settings.kaiItensOn ?? []).join(' ')
+  useEffect(() => { document.documentElement.dataset.kaiItensOff = itensOff; document.documentElement.dataset.kaiItensOn = itensOn }, [itensOff, itensOn])
   // roupinha da estação (Natal, Ano-Novo, Halloween…) quando você não escolheu outra
   useEffect(() => { const o = data.settings.kaiOutfit; document.documentElement.dataset.kaiOutfit = !o ? season() ?? '' : o; document.documentElement.dataset.kaiOutfitAuto = !o ? '1' : ''; document.documentElement.dataset.season = season() ?? '' }, [data.settings.kaiOutfit])
   // relatório mensal automático: primeiro acesso do mês → página do mês anterior
@@ -479,7 +479,7 @@ function Shell() {
   useEffect(() => seguirFonteDoCelular(), [])
   useEffect(() => { window.kairotecDesktop?.teclasMidia?.(!!data.settings.teclasMidia) }, [data.settings.teclasMidia])
   const [partyIcon, setPartyIcon] = useState<string>()
-  useEffect(() => { setSomConcluir(itemEmUso(data, 'som')?.id.slice(4)) }, [data.settings.lojaUso?.som, data.settings.lojaItens]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setSomConcluir(itemEmUso(data, 'som')?.id.slice(4)) }, [data.settings.lojaUso?.som]) // eslint-disable-line react-hooks/exhaustive-deps
   // meta do mês batida (com pelo menos 5 entregas): festa uma vez por mês
   const metaMes = data.settings.metaPrazo ? metaDoMes(data, data.settings.metaPrazo) : null
   useEffect(() => { const mes = new Date().toISOString().slice(0, 7)
