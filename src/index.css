@@ -2700,7 +2700,13 @@ html.densa .titem { min-height: 26px; }
 .ko-tema-b { border: 1px dashed var(--line); background: transparent; color: var(--muted); border-radius: 10px; font: inherit; font-size: 10.5px; padding: 3px 2px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ko-tema-b:hover, .ko-tema-b.on { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
 .ko-sub { display: block; margin: 14px 0 8px; font-size: 13px; }
-/* trilha dos níveis da Kai */
+.dobra-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 20px; border: 0; border-radius: inherit; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.dobra-h:hover { background: var(--hover); }
+.dobra-h span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dobra-h b { font-family: var(--f-titulo); font-weight: 600; font-size: 16px; } .dobra-h small { color: var(--muted); font-size: 12px; }
+.dobra-h i { font-style: normal; font-size: 22px; color: var(--muted); transition: transform .2s; } .dobra-h[aria-expanded="true"] i { transform: rotate(90deg); }
+.dobra > .card-b { padding-top: 4px; }
+/* acessórios da Kai */
 .kai-trilha { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .kai-trilha li { border-radius: 12px; border: 1.5px dashed var(--line); font-size: 12.5px; }
 .kai-trilha li > * { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 6px; align-items: center; align-content: center; width: 100%; height: 100%; min-height: 48px; padding: 6px 8px; box-sizing: border-box; border: 0; border-radius: 11px; background: none; color: var(--text); font: inherit; text-align: left; }
@@ -2711,7 +2717,6 @@ html.densa .titem { min-height: 26px; }
 .kai-trilha li.ok { border-style: solid; border-color: var(--accent); background: var(--panel); }
 .kai-trilha li.off { border-style: solid; }
 .kai-trilha li.off span { filter: grayscale(1); opacity: .5; }
-.kai-trilha li.prox { border-color: var(--accent); background: var(--accent-soft); }
 /* loja da Kai */
 .loja-cat + .loja-cat { margin-top: 12px; }
 .loja-ct { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; }
@@ -2719,7 +2724,6 @@ html.densa .titem { min-height: 26px; }
 .loja-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .loja-i { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; text-align: center; }
 .loja-i.on { border-color: var(--accent); background: var(--accent-soft); }
-.loja-i.caro { opacity: .6; }
 .loja-i small { font-size: 11.5px; font-weight: 600; } .loja-i i { font-style: normal; font-size: 11px; color: var(--muted); }
 .loja-e { font-size: 26px; line-height: 1.2; }
 .kai-pet { position: absolute; right: -8px; bottom: -6px; font-size: 20px; pointer-events: none; animation: kai-pet 3.6s ease-in-out infinite; }

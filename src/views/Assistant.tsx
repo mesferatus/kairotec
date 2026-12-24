@@ -1,18 +1,18 @@
 import { erroAmigavel, logErro } from '../lib/diag'
 import { semanticOn, setSemantic, indexNotes } from '../lib/rag'
 import { hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, pcBrain, PC_BRAIN, type LlmMode } from '../lib/llm'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
 import { Btn, Card, Icon, Page, Seg } from '../components/ui'
 import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
-import { itensVisiveis, TROCADO_POR } from '../lib/niveis'
+import { itensLigados, itensVisiveis, TROCADO_POR } from '../lib/niveis'
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { TEMAS_ROUPA, temaDaRoupa } from '../lib/temasRoupa'
-import { itensDisponiveis, novidadeDoMes, NOMES_CAT, comprar, estrelinhas, itemEmUso, temItem, type CategoriaLoja } from '../lib/loja'
+import { ITENS_LOJA, NOMES_CAT, itemEmUso, type CategoriaLoja } from '../lib/loja'
 import { iso } from '../lib/date'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, vozesDoAparelho } from '../lib/speech'
@@ -41,7 +41,14 @@ export default function Assistant() {
     const t = setTimeout(() => void brainAccuracyAosPoucos(memory, () => parou).then(a => { if (a !== null) setAcc(a) }), aba === 'config' ? 600 : 6000); return () => { parou = true; clearTimeout(t) }
   }, [taught.length, auto.length, aba]) // eslint-disable-line react-hooks/exhaustive-deps
   const lv = kaiLevel(xp)
-  const itensOff = data.settings.kaiItensOff ?? [], visiveis = itensVisiveis(lv.n, itensOff)
+  const itensOff = data.settings.kaiItensOff ?? [], itensOn = data.settings.kaiItensOn ?? []
+  const ligados = itensLigados(lv.n, itensOff, itensOn), visiveis = itensVisiveis(lv.n, itensOff, itensOn)
+  const trocarItem = (id: string, ganhou: boolean) => {
+    const on = itensOn.filter(x => x !== id), off = itensOff.filter(x => x !== id)
+    setSettings(ligados.has(id) ? { kaiItensOn: on, kaiItensOff: ganhou ? [...off, id] : off } : { kaiItensOn: ganhou ? on : [...on, id], kaiItensOff: off }); play('pop')
+  }
+  const secoes = data.settings.kaiSecoes ?? []
+  const dobra = (id: string) => ({ aberta: secoes.includes(id), trocar: () => setSettings({ kaiSecoes: secoes.includes(id) ? secoes.filter(x => x !== id) : [...secoes, id] }) })
   const voz = data.settings.kaiVoz ?? 'off'
   const [key, setKey] = useState(elevenKey())
   const hist = data.settings.kaiHist ?? []
@@ -124,17 +131,18 @@ export default function Assistant() {
               <small className="muted">{lv.next ? `Faltam ${lv.next.xp - xp} XP para ${lv.next.name} (ganha ${lv.next.item})` : 'Nível máximo! 🌟'}</small>
             </div>
           </div>
-          <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, um acessório novo:</div>
-          {lv.n > 1 && <div className="row wrap" style={{ gap: 6, marginTop: 8, alignItems: 'center' }}><small className="muted" style={{ flex: '1 1 160px' }}>Toque num acessório para tirar ou colocar.</small>
-            <button className="btn sm ghost" onClick={() => setSettings({ kaiItensOff: itensOff.length ? [] : KAI_LEVELS.slice(1, lv.n).map(l => l.id) })}>{itensOff.length ? 'Colocar todos' : 'Tirar todos'}</button></div>}
-          <ol className="kai-trilha">{KAI_LEVELS.slice(1).map((l, i) => {
-            const ganhou = lv.n >= i + 2, off = itensOff.includes(l.id), novo = KAI_LEVELS.find(x => x.id === TROCADO_POR[l.id])
-            const corpo = <><span aria-hidden>{l.icone}</span><b>{i + 2}. {l.name.replace('Kai ', '')}</b><small>{l.item} · {!ganhou ? `${l.xp}\u00a0XP` : off ? 'desligado' : visiveis.has(l.id) ? 'ligado' : `trocado por ${novo?.item}`}</small></>
-            return <li key={l.id} className={ganhou ? (off ? 'off' : 'ok') : lv.n === i + 1 ? 'prox' : ''}>{ganhou
-              ? <button aria-pressed={!off} onClick={() => { setSettings({ kaiItensOff: off ? itensOff.filter(x => x !== l.id) : [...itensOff, l.id] }); play('pop') }}>{corpo}</button>
-              : <div>{corpo}</div>}</li> })}</ol>
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, ela põe um acessório novo sozinha.</div>
         </Card>
-        <Card title="👗 Guarda-roupa da Kai" sub="Tudo liberado ✨">
+        <Dobra titulo="🎀 Acessórios da Kai" sub={`${ligados.size} em uso · tudo livre`} {...dobra('itens')}>
+          <div className="row wrap" style={{ gap: 6, alignItems: 'center' }}><small className="muted" style={{ flex: '1 1 160px' }}>Toque para pôr ou tirar, em qualquer nível.</small>
+            {ligados.size > 0 ? <button className="btn sm ghost" onClick={() => setSettings({ kaiItensOn: [], kaiItensOff: KAI_LEVELS.slice(1, lv.n).map(l => l.id) })}>Tirar todos</button>
+              : lv.n > 1 && <button className="btn sm ghost" onClick={() => setSettings({ kaiItensOff: [] })}>Pôr os do nível</button>}</div>
+          <ol className="kai-trilha">{KAI_LEVELS.slice(1).map((l, i) => {
+            const on = ligados.has(l.id), novo = KAI_LEVELS.find(x => x.id === TROCADO_POR[l.id])
+            return <li key={l.id} className={on ? 'ok' : 'off'}><button aria-pressed={on} onClick={() => trocarItem(l.id, lv.n >= i + 2)}>
+              <span aria-hidden>{l.icone}</span><b>{l.item[0].toUpperCase() + l.item.slice(1)}</b><small>nível {i + 2} · {!on ? 'pôr' : visiveis.has(l.id) ? 'em uso' : `trocado por ${novo?.item}`}</small></button></li> })}</ol>
+        </Dobra>
+        <Dobra titulo="👗 Guarda-roupa da Kai" sub="roupas e fantasias · tudo livre" {...dobra('roupas')}>
           <div className="kai-ward">
             <button className={`kai-outfit ${data.settings.kaiOutfit === 'nenhuma' || (!data.settings.kaiOutfit && !season()) ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: 'nenhuma' })}><span className="ko-face"><OutfitPreview o="nenhuma" /></span><small>Sem roupa</small></button>
             {season() && <button className={`kai-outfit ${data.settings.kaiOutfit === season() || !data.settings.kaiOutfit ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: season() })} title="Roupinha da estação — só nesta época!"><span className="ko-face"><OutfitPreview o={season()!} /></span><small>{OUTFITS[season()!]}</small><i>da estação ✨</i></button>}
@@ -154,21 +162,23 @@ export default function Assistant() {
               <button className={`ko-tema-b ${data.settings.theme === t.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: t.id, kaiOutfit: t.roupa, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${t.name} (a Kai já vem vestida)`}>🎨 {t.name}</button>
             </div>)}
           </div>
-        </Card>
-        <Card title="🛍️ Loja da Kai" sub={`${estrelinhas(data)} ⭐ estrelinhas · ganhe conversando com a Kai e concluindo tarefas${novidadeDoMes() ? ` · novidade do mês: ${novidadeDoMes()!.icone} ${novidadeDoMes()!.nome}` : ''}`}>
-          {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => <div key={cat} className="loja-cat">
-            <div className="loja-ct"><b>{NOMES_CAT[cat]}</b>{itemEmUso(data, cat) && <button className="link" onClick={() => setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: undefined } })}>tirar</button>}</div>
-            <div className="loja-g">{itensDisponiveis().filter(i => i.cat === cat).map(i => { const tem = temItem(data, i.id), uso = data.settings.lojaUso?.[cat] === i.id, pode = estrelinhas(data) >= i.preco
-              return <button key={i.id} className={`loja-i ${uso ? 'on' : ''} ${!tem && !pode ? 'caro' : ''}`} title={i.desc}
-                onClick={() => { if (tem) { setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: uso ? undefined : i.id } }); play('pop'); return }
-                  const m = comprar(data, i.id); if (!m) { toast(`Faltam ${i.preco - estrelinhas(data)} ⭐ para ${i.nome}`); return }
-                  setSettings(m); play('fanfare'); toast(`${i.icone} ${i.nome} é seu!`) }}>
-                <span className="loja-e">{i.icone}</span><small>{i.nome}</small><i>{tem ? (uso ? 'usando' : 'usar') : `${i.preco} ⭐`}</i></button> })}</div>
-          </div>)}
-        </Card>
+        </Dobra>
+        <Dobra titulo="🛍️ Lojinha da Kai" sub="bichinhos, brilhos, sons e fundos · tudo livre" {...dobra('loja')}>
+          {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => { const emUso = itemEmUso(data, cat)?.id; return <div key={cat} className="loja-cat">
+            <div className="loja-ct"><b>{NOMES_CAT[cat]}</b>{emUso && <button className="link" onClick={() => setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: undefined } })}>tirar</button>}</div>
+            <div className="loja-g">{ITENS_LOJA.filter(i => i.cat === cat).map(i => <button key={i.id} className={`loja-i ${emUso === i.id ? 'on' : ''}`} aria-pressed={emUso === i.id} title={i.desc}
+              onClick={() => { setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: emUso === i.id ? undefined : i.id } }); play('pop') }}>
+              <span className="loja-e">{i.icone}</span><small>{i.nome}</small><i>{emUso === i.id ? 'usando' : 'usar'}</i></button>)}</div>
+          </div> })}
+        </Dobra>
       </div>
     </div>}
   </Page>
+}
+
+/** Cartão que abre e fecha (a escolha fica salva). Fechado, o conteúdo nem é desenhado. */
+function Dobra({ titulo, sub, aberta, trocar, children }: { titulo: string; sub: string; aberta: boolean; trocar: () => void; children: ReactNode }) {
+  return <section className="card dobra"><button className="dobra-h" aria-expanded={aberta} onClick={trocar}><span><b>{titulo}</b><small>{sub}</small></span><i aria-hidden>›</i></button>{aberta && <div className="card-b">{children}</div>}</section>
 }
 
 /** Cérebro rodando dentro do app do PC: baixa uma vez do GitHub (ou usa um arquivo já no PC). */

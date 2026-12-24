@@ -55,6 +55,8 @@ describe('níveis da Kai', () => {
     expect(itensVisiveis(5).has('lacinho')).toBe(false)
     expect(itensVisiveis(5, ['coroa']).has('lacinho')).toBe(true)
     expect(itensVisiveis(16, KAI_LEVELS.map(l => l.id)).size).toBe(0)
+    expect([...itensVisiveis(1, [], ['varinha'])]).toEqual(['varinha'])
+    expect(itensVisiveis(16, ['varinha']).has('varinha')).toBe(false)
     expect(new Set(KAI_LEVELS.map(l => l.id)).size).toBe(KAI_LEVELS.length)
   })
   it('acessório de nível dá lugar à roupa que ocupa o mesmo lugar', () => {

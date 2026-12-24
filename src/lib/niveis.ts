@@ -25,9 +25,12 @@ export const kaiLevel = (xp = 0) => {
 
 /** Acessório que dá lugar a outro mais novo no mesmo ponto; volta se o mais novo for desligado. */
 export const TROCADO_POR: Record<string, string> = { lacinho: 'coroa', capa: 'asas', broche: 'medalha' }
-/** Acessórios à mostra: os já ganhos, menos os que você desligou (settings.kaiItensOff) e os trocados por um mais novo. */
-export function itensVisiveis(lv: number, desligados: string[] = []) {
-  const ligados = new Set(KAI_LEVELS.slice(1, lv).map(l => l.id).filter(id => !desligados.includes(id)))
+/** Acessórios ligados: os do nível (entram sozinhos) menos os desligados, mais os que você pôs antes da hora. */
+export const itensLigados = (lv: number, desligados: string[] = [], postos: string[] = []) =>
+  new Set(KAI_LEVELS.slice(1).filter((l, i) => postos.includes(l.id) || i + 1 < lv && !desligados.includes(l.id)).map(l => l.id))
+/** Acessórios à mostra: os ligados, menos os trocados por um mais novo. */
+export function itensVisiveis(lv: number, desligados: string[] = [], postos: string[] = []) {
+  const ligados = itensLigados(lv, desligados, postos)
   return new Set([...ligados].filter(id => !ligados.has(TROCADO_POR[id])))
 }
 

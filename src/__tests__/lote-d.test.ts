@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { entradaDoDia, paginaDiarioKai, tituloDiarioKai } from '../lib/diarioKai'
 import { anoEmNumeros } from '../lib/anoEmNumeros'
 import { mapaFoco } from '../lib/insights'
-import { itensDisponiveis } from '../lib/loja'
 import { passosSugeridos, cargaDoDia, foraDoExpediente } from '../lib/tarefasExtra'
 import { temaDoLink, temaParaLink } from '../lib/tema'
 import { reacaoClima } from '../lib/clima'
@@ -30,10 +29,6 @@ describe('Lote D', () => {
     const d = base(), a = new Date(2026, 11, 21, 9, 30), b = new Date(2026, 11, 21, 10, 30)
     d.tasks = [{ id: 't', title: 'A', status: 'todo', priority: 'media', createdAt: '', timeLog: [{ start: a.toISOString(), end: b.toISOString() }] } as unknown as Data['tasks'][number]]
     const m = mapaFoco(d, 30, new Date(2026, 11, 22)); expect(m.flat().reduce((x, y) => x + y, 0)).toBeCloseTo(1, 1)
-  })
-  it('loja libera um item por mês', () => {
-    expect(itensDisponiveis(new Date(2026, 11, 1)).some(i => i.mes)).toBe(false)
-    expect(itensDisponiveis(new Date(2027, 1, 1)).filter(i => i.mes).length).toBe(2)
   })
   it('passos, carga, expediente, tema e clima', () => {
     expect(passosSugeridos('Montar apresentação do trimestre')[0]).toMatch(/mensagem/)
