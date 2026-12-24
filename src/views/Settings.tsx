@@ -29,13 +29,20 @@ import { pastaBackupDisponivel, escolherPastaBackup, pastaBackupAtual, esquecerP
 import { THEMES, LIGHT } from '../lib/temas'
 /** Pastas do seletor de temas. */
 const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
-  { id: 'roupas', nome: '👗 Roupas da Kai', temas: TEMAS_ROUPA.map(t => t.id) },
+  { id: 'roupas', nome: '👗 Roupas da Kai', temas: TEMAS_ROUPA.filter(t => !t.fantasia).map(t => t.id) },
+  { id: 'fantasias', nome: '🎭 Fantasias da Kai', temas: TEMAS_ROUPA.filter(t => t.fantasia).map(t => t.id) },
   { id: 'classicos', nome: '🌙 Clássicos', temas: ['kai', 'cafe', 'vinho', 'oliva', 'noite', 'grafite', 'creme', 'papel'] },
   { id: 'escuros', nome: '🌌 Escuros', temas: ['meianoite', 'aurora', 'galaxia', 'neon', 'oceano', 'floresta', 'petroleo', 'cereja', 'ambar', 'vulcao', 'uva', 'chocolate'] },
   { id: 'claros', nome: '🌸 Claros', temas: ['morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'matcha'] },
   { id: 'misticos', nome: '🔮 Místicos', temas: ['bruxinha', 'gotico', 'abobora'] },
   { id: 'acess', nome: '♿ Acessibilidade', temas: ['contraste'] },
 ]
+
+/** Uma pasta do seletor: os temas (cada um com a Kai desenhada) só entram na tela quando a pasta abre. */
+function PastaTema({ aberta, titulo, children }: { aberta: boolean; titulo: ReactNode; children: ReactNode }) {
+  const [abriu, setAbriu] = useState(aberta)
+  return <details className="pasta-tema" open={aberta} onToggle={e => { if (e.currentTarget.open) setAbriu(true) }}><summary>{titulo}</summary>{(abriu || aberta) && children}</details>
+}
 
 /** Busca nos Ajustes: onde fica cada opção e o que muda se ligar. */
 const BUSCA_AJ: [string, string, string][] = [
@@ -221,11 +228,10 @@ export default function Settings() {
         </div>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
-          <div className="pastas-tema">{PASTAS_TEMA.map(pa => <details key={pa.id} className="pasta-tema" open={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))}>
-            <summary><b>{pa.nome}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></summary>
+          <div className="pastas-tema">{PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{pa.nome}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
             <div className="themes">{pa.temas.map(id => THEMES.find(x => x.id === id)!).map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
           <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div></div>
-          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}</div></details>)}
+          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}</div></PastaTema>)}
             <details className="pasta-tema" open={s.theme === 'meu'}><summary><b>🎨 Feito por você</b><small className="muted">1 tema</small></summary>
             <div className="themes">
             <button className={`tsw ${s.theme === 'meu' ? 'on' : ''}`} onClick={() => setSettings({ theme: 'meu', temaAuto: undefined, temaProprio: s.temaProprio ?? TEMA_PADRAO })}>

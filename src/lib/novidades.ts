@@ -6,6 +6,12 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24a', data: '24/12/2026', itens: [
+    '🎭 20 fantasias novas para a Kai: pirata, sereia, fada, ninja, dinossauro, sapinho, unicórnio, panda e mais. Todas liberadas no guarda-roupa.',
+    '🎨 20 temas novos, um para cada fantasia (Ajustes → Tema → Fantasias da Kai).',
+    '⭐ A Kai agora vai até o nível 16, com um acessório novo em cada nível: asinhas de luz, varinha mágica, anel de planeta, aura dourada…',
+    '🌙 Os temas Noite, Grafite, Papel, Floresta e Areia não voltam mais sozinhos para o Café quando o app reabre.',
+  ] },
   { id: '2026-12-23h', data: '23/12/2026', itens: [
     '🗓️ Agenda: mini mês ao lado da semana, criar evento arrastando no espaço vazio, copiar e colar eventos (clique direito) e busca por nome.',
     '📊 Caderno: colar do Excel vira tabela de verdade, imagem muda de tamanho com a pinça no celular, alça de arrastar maior, 🔒 cadeado visível no topo e comparação de versões com “só o que mudou”.',

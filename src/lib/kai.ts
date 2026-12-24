@@ -14,6 +14,7 @@ import { buscarAjuda } from './ajuda'
 import type { Data, Task } from './types'
 import type { Action } from './ai'
 import { parseQuick } from './parse'
+import { TEMAS_ROUPA } from './temasRoupa'
 import { metrics } from './metrics'
 import { eventsOn } from './recur'
 import { addDays, fmt, iso, startOfWeek, WD } from './date'
@@ -329,7 +330,7 @@ export const INTENTS: Intent[] = [
     run: () => ({ acoes: [], jogo: true, texto: 'Bora uma pausa de 1 minuto! ⭐ Pega as estrelas e foge da chuva.' }) },
   { id: 'tema', label: 'Trocar o tema', exemplo: 'muda o tema para morango', regras: [/\b(tema|cor do app|visual)\b/],
     run: ({ n }) => {
-      const T: Record<string, string> = { cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura', meianoite: 'meianoite', aurora: 'aurora', grafite: 'grafite', floresta: 'floresta', cereja: 'cereja', ambar: 'ambar', galaxia: 'galaxia', neon: 'neon', chocolate: 'chocolate', petroleo: 'petroleo', vulcao: 'vulcao', uva: 'uva', pessego: 'pessego', limao: 'limao', ceu: 'ceu', areia: 'areia', algodao: 'algodao', coral: 'coral', papel: 'papel', matcha: 'matcha', contraste: 'contraste', 'alto contraste': 'contraste', show: 'show', praia: 'praia', festa: 'festa', escritorio: 'escritorio', 'escritório': 'escritorio', realeza: 'realeza', espaco: 'espaco', 'espaço': 'espaco', primavera: 'primavera', cozinha: 'cozinha', magia: 'magia', atelie: 'atelie', 'ateliê': 'atelie', 'meia-noite': 'meianoite', 'âmbar': 'ambar', 'galáxia': 'galaxia', 'petróleo': 'petroleo', 'vulcão': 'vulcao', 'pêssego': 'pessego', 'limão': 'limao', 'céu': 'ceu', 'algodão': 'algodao' }
+      const T: Record<string, string> = { ...Object.fromEntries(TEMAS_ROUPA.map(x => [x.id, x.id])), cafe: 'cafe', vinho: 'vinho', oliva: 'oliva', noite: 'noite', creme: 'creme', morango: 'morango', nuvem: 'nuvem', jardim: 'jardim', lavanda: 'lavanda', bruxinha: 'bruxinha', gotico: 'gotico', abobora: 'abobora', menta: 'menta', oceano: 'oceano', sakura: 'sakura', meianoite: 'meianoite', aurora: 'aurora', grafite: 'grafite', floresta: 'floresta', cereja: 'cereja', ambar: 'ambar', galaxia: 'galaxia', neon: 'neon', chocolate: 'chocolate', petroleo: 'petroleo', vulcao: 'vulcao', uva: 'uva', pessego: 'pessego', limao: 'limao', ceu: 'ceu', areia: 'areia', algodao: 'algodao', coral: 'coral', papel: 'papel', matcha: 'matcha', contraste: 'contraste', 'alto contraste': 'contraste', show: 'show', praia: 'praia', festa: 'festa', escritorio: 'escritorio', 'escritório': 'escritorio', realeza: 'realeza', espaco: 'espaco', 'espaço': 'espaco', primavera: 'primavera', cozinha: 'cozinha', magia: 'magia', atelie: 'atelie', 'ateliê': 'atelie', 'meia-noite': 'meianoite', 'âmbar': 'ambar', 'galáxia': 'galaxia', 'petróleo': 'petroleo', 'vulcão': 'vulcao', 'pêssego': 'pessego', 'limão': 'limao', 'céu': 'ceu', 'algodão': 'algodao' }
       const t = Object.keys(T).find(k => n.includes(k))
       return t ? { acoes: [], tema: T[t], texto: `Prontinho, tema ${t} ✨` } : { acoes: [], texto: `Qual tema? ${Object.keys(T).join(', ')}.` }
     } },

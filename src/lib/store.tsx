@@ -13,6 +13,7 @@ import { nextDate } from './recur'
 import { syncAll, loadHandles, type SyncState } from './sync'
 import { juntarJanelas, mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
+import { temaExiste } from './temas'
 import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
@@ -76,10 +77,10 @@ Ctrl+K abre a busca · N cria tarefa · Alt+1…6 troca de aba
   }
 }
 
-/** dados gravados → Data (completa campos novos com o padrão e troca temas que não existem mais) */
+/** dados gravados → Data (completa campos novos com o padrão e troca o tema se ele não existe mais) */
 export function fromJson(raw: string): Data {
   const d = { ...seed(), ...JSON.parse(raw) }
-  if (['grafite', 'papel', 'floresta', 'noite', 'areia'].includes(d.settings.theme)) d.settings = { ...d.settings, theme: 'cafe' }
+  if (!temaExiste(d.settings.theme)) d.settings = { ...d.settings, theme: 'cafe' }
   return d
 }
 

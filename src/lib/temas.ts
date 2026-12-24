@@ -41,3 +41,5 @@ export const THEMES = [
   { id: 'matcha', name: 'Matcha 🍵', c: ['#f3f7ee', '#8fbf6a', '#4a7a2a'] },
   ...TEMAS_ROUPA.map(t => ({ id: t.id, name: t.name, c: t.c as string[] })),
 ]
+/** O tema existe (ou é o "Meu tema")? */
+export const temaExiste = (id: string) => id === 'meu' || THEMES.some(t => t.id === id)

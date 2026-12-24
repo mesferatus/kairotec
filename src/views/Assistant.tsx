@@ -10,7 +10,7 @@ import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
-import { temaDaRoupa } from '../lib/temasRoupa'
+import { TEMAS_ROUPA, temaDaRoupa } from '../lib/temasRoupa'
 import { itensDisponiveis, novidadeDoMes, NOMES_CAT, comprar, estrelinhas, itemEmUso, temItem, type CategoriaLoja } from '../lib/loja'
 import { season } from '../lib/life'
 import { ELEVEN_VOICES, elevenKey, setElevenKey, speak, stopSpeaking, vozesDoAparelho } from '../lib/speech'
@@ -115,7 +115,8 @@ export default function Assistant() {
               <small className="muted">{lv.next ? `Faltam ${lv.next.xp - xp} XP para ${lv.next.name} (ganha ${lv.next.item})` : 'Nível máximo! 🌟'}</small>
             </div>
           </div>
-          <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, um acessório novo: {KAI_LEVELS.slice(1).map(l => l.item).join(', ')}.</div>
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, um acessório novo:</div>
+          <ol className="kai-trilha">{KAI_LEVELS.slice(1).map((l, i) => <li key={l.xp} className={lv.n >= i + 2 ? 'ok' : lv.n === i + 1 ? 'prox' : ''}><span aria-hidden>{l.icone}</span><b>{i + 2}. {l.name.replace('Kai ', '')}</b><small>{l.item} · {lv.n >= i + 2 ? <span title="já ganhou">✓</span> : `${l.xp}\u00a0XP`}</small></li>)}</ol>
         </Card>
         <Card title="👗 Guarda-roupa da Kai" sub="Tudo liberado ✨">
           <div className="kai-ward">
@@ -128,6 +129,14 @@ export default function Assistant() {
                 <small>{OUTFITS[a.outfit].replace(/ \S+$/, '')}</small><i>{a.got ? '🏆' : a.icon} {a.title}</i></button>
               {tm && <button className={`ko-tema-b ${data.settings.theme === tm.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: tm.id, kaiOutfit: a.outfit, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${tm.name} (a Kai já vem vestida)`}>🎨 {tm.name}</button>}
             </div> })}
+          </div>
+          <b className="ko-sub">🎭 Fantasias</b>
+          <div className="kai-ward">
+            {TEMAS_ROUPA.filter(t => t.fantasia).map(t => <div key={t.id} className="ko-wrap">
+              <button title={OUTFITS[t.roupa]} className={`kai-outfit ${data.settings.kaiOutfit === t.roupa ? 'on' : ''}`} onClick={() => { setSettings({ kaiOutfit: t.roupa }); play('pop') }}>
+                <span className="ko-face"><OutfitPreview o={t.roupa} /></span><small>{OUTFITS[t.roupa].replace(/ \S+$/, '')}</small></button>
+              <button className={`ko-tema-b ${data.settings.theme === t.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: t.id, kaiOutfit: t.roupa, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${t.name} (a Kai já vem vestida)`}>🎨 {t.name}</button>
+            </div>)}
           </div>
         </Card>
         <Card title="🛍️ Loja da Kai" sub={`${estrelinhas(data)} ⭐ estrelinhas · ganhe conversando com a Kai e concluindo tarefas${novidadeDoMes() ? ` · novidade do mês: ${novidadeDoMes()!.icone} ${novidadeDoMes()!.nome}` : ''}`}>
