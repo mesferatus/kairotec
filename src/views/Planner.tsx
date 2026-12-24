@@ -1,10 +1,11 @@
+import { MenuMais } from '../components/MenuMais'
 import { eventsOn } from '../lib/recur'
 import type { ReactNode } from 'react'
 import { feriado } from '../lib/feriados'
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../lib/store'
-import { Page, Btn, Icon, Seg, Empty, useIsMobile } from '../components/ui'
+import { Page, Btn, Icon, Empty, useIsMobile } from '../components/ui'
 import { useEditors } from '../components/editors'
 import { MONTHS, WD, iso, monthGrid, today, parse } from '../lib/date'
 import { buildWorkbook } from '../lib/excel'
@@ -13,7 +14,7 @@ import { clicavel } from '../lib/clicavel'
 import { Ic } from '../components/Ic'
 import { comIcones } from '../lib/comIcones'
 
-export default function Planner({ switcher, inicio }: { switcher?: ReactNode; inicio?: { y: number; m: number } }) {
+export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNode; mais?: ReactNode; inicio?: { y: number; m: number } }) {
   const { data, upsertTask, upsertEvent, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
   const [cur, setCur] = useState(() => { if (inicio) return inicio; const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [show, setShow] = useState<'tudo' | 'tarefas' | 'eventos'>('tudo')
@@ -41,7 +42,7 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
     const tks = data.tasks.filter(x => x.due === sel)
     return <Page>
       <div className="head"><div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1>{data.settings.feriadosDE && <HoraAlemanha />}</div>
-        {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn></div></div>
+        {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn><MenuMais rotulo="Mais do calendário">{mais}</MenuMais></div></div>
       <div className="card mcal">
         <div className="mcal-h">{order.map(i => <span key={i}>{WD[i][0]}</span>)}</div>
         <motion.div key={`${cur.y}-${cur.m}`} className="mcal-g" initial={{ opacity: 0, x: dir * 20 }} animate={{ opacity: 1, x: 0 }}>
@@ -64,16 +65,20 @@ export default function Planner({ switcher, inicio }: { switcher?: ReactNode; in
   }
   return <Page wide>
     <div className="head">
-      <div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1><p>{data.settings.feriadosDE && <><HoraAlemanha /> · </>}Arraste itens entre os dias · duplo clique cria evento</p></div>
+      <div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1><p>{data.settings.feriadosDE && <><HoraAlemanha /> · </>}Duplo clique cria evento</p></div>
       <div className="sp" />
       {switcher}
-      <Seg value={show} onChange={setShow} options={[{ v: 'tudo', l: 'Tudo' }, { v: 'tarefas', l: 'Entregas' }, { v: 'eventos', l: 'Eventos' }]} />
+      {show !== 'tudo' && <button className="chip on" title="Mostrar tudo de novo" onClick={() => setShow('tudo')}>só {show === 'tarefas' ? 'entregas' : 'eventos'} ✕</button>}
       <div className="row" style={{ gap: 4 }}>
         <Btn variant="icon" onClick={() => go(-1)} aria-label="Anterior"><Icon n="left" /></Btn>
         <Btn onClick={() => { const d = new Date(); setDir(0); setCur({ y: d.getFullYear(), m: d.getMonth() }) }}>Hoje</Btn>
         <Btn variant="icon" onClick={() => go(1)} aria-label="Próximo"><Icon n="right" /></Btn>
       </div>
-      <Btn onClick={async () => { download(await buildWorkbook(data), `Kairotec-${MONTHS[cur.m]}-${cur.y}.xlsx`); toast('Planilha gerada') }}><Icon n="sheet" /> Exportar .xlsx</Btn>
+      <MenuMais rotulo="Mais do calendário" ativo={show !== 'tudo'}>
+        <select className="input" aria-label="O que mostrar" value={show} onChange={e => setShow(e.target.value as typeof show)} style={{ width: '100%' }}><option value="tudo">Mostrar tudo</option><option value="tarefas">Só entregas</option><option value="eventos">Só eventos</option></select>
+        {mais}
+        <button onClick={async () => { download(await buildWorkbook(data), `Kairotec-${MONTHS[cur.m]}-${cur.y}.xlsx`); toast('Planilha gerada') }}><Ic n="download" /> Exportar em Excel</button>
+      </MenuMais>
     </div>
     <div className="card planner-card" style={{ overflow: 'hidden' }} onTouchStart={e => { const p = e.touches[0]; toque.current = { x: p.clientX, y: p.clientY, t: Date.now() } }}
       onTouchEnd={e => { const s0 = toque.current; toque.current = null; if (!s0) return; const p = e.changedTouches[0], dx = p.clientX - s0.x, dy = p.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6 && Date.now() - s0.t < 600) go(dx < 0 ? 1 : -1) }}>

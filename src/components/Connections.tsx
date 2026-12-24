@@ -17,7 +17,7 @@ const ago = (iso?: string) => {
 }
 
 /** Conexões: Outlook, celular (QR), Notion e opções do app de desktop. */
-/** parte: 'celular' = só o cartão do celular (fica em Sincronizar aparelhos); 'resto' = Outlook, Notion e app de desktop */
+/** parte: 'celular' = só o cartão do celular (fica em Sincronizar e nuvem); 'resto' = Outlook, Notion e app de desktop */
 export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
   const { data, replaceAll, setSettings, toast } = useStore()
   const s = data.settings, desk = isDesktop()
@@ -39,7 +39,7 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
   const icsEvents = data.events.filter(e => e.source === 'ics').length
 
   return <>
-    <Card title="Outlook" sub={desk ? (s.outlookAuto ? `automático · ${ago(s.lastOutlookSync)}` : '') : 'no app de desktop'}>
+    {parte !== 'celular' && <><Card title="Outlook" sub={desk ? (s.outlookAuto ? `automático · ${ago(s.lastOutlookSync)}` : '') : 'no app de desktop'}>
       {desk ? <>
         <div className="list-row"><span className="cx-ic"><Ic n="calendar" /></span><div style={{ flex: 1 }}><b>Agenda do Outlook deste computador</b>
           <div className="muted" style={{ fontSize: 12 }}>Lê direto do Outlook instalado — sem senha e sem precisar da TI. Traz de 7 dias atrás até 90 dias à frente, incluindo reuniões que se repetem. {outlookEvents ? `${outlookEvents} compromissos sincronizados.` : ''}</div></div>
@@ -61,7 +61,7 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
           {s.googleIcs && <Btn variant="sm ghost" onClick={() => { replaceAll({ ...data, events: data.events.filter(e => e.source !== 'google'), settings: { ...s, googleIcs: undefined } }); setGIcs(''); toast('Google Agenda removida') }}>Remover</Btn>}
         </div></div></div>
     </Card>
-    <MsAccount />
+    <MsAccount /></>}
 
     {parte !== 'resto' && <Card title="Celular" sub={syncConnected() ? '● sincronização ligada' : ''}>
       {syncConnected() ? <>
@@ -70,7 +70,7 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
           <Btn variant="sm primary" onClick={async () => { if (qr) { setQr(undefined); return } const c = pairCode(); if (!c) return; setCode(c); const QRCode = (await import('qrcode')).default; setQr(await QRCode.toDataURL(`${WEB_URL}#conectar=${c}`, { margin: 1, width: 260, color: { dark: '#1a120d', light: '#fffbff' } })) }}>{qr ? 'Esconder' : 'Gerar código'}</Btn></div>
         <AnimatePresence>{qr && <motion.div className="pair" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
           <img src={qr} alt="QR code para conectar o celular" width={200} height={200} />
-          <div><b>Ou digite no celular</b><div className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>Ajustes → Celular → "Tenho um código"</div>
+          <div><b>Ou digite no celular</b><div className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>Ajustes → Sincronizar e nuvem → "Tenho um código"</div>
             <code className="pair-code">{code}</code>
             <Btn variant="sm" onClick={() => { navigator.clipboard.writeText(code); toast('Código copiado') }}>Copiar código</Btn>
             <div className="muted" style={{ fontSize: 11, marginTop: 8 }}><Ic n="triangle-alert" /> O código dá acesso aos seus dados — mostre só nos seus aparelhos.</div></div>
@@ -113,7 +113,7 @@ function AgendaParaAssinar() {
   useEffect(() => { void import('../lib/icsAssinar').then(m => setLigado(m.icsLigado())) }, [])
   // com o link ligado, atualiza o arquivo de hora em hora enquanto o app está aberto
   useEffect(() => { if (!ligado) return; const vai = () => void import('../lib/icsAssinar').then(m => m.publicarIcs(data)).catch(() => {}); const i = setInterval(vai, 36e5); return () => clearInterval(i) }, [ligado]) // eslint-disable-line react-hooks/exhaustive-deps
-  const gerar = async () => { setOcupado(true); try { const m = await import('../lib/icsAssinar'); const l = await m.publicarIcs(data); if (!l) { toast('Ligue a sincronização com o GitHub primeiro (Sincronizar aparelhos)'); return } setLink(l); setLigado(true); try { await navigator.clipboard.writeText(l) } catch { /* mostra na tela */ } toast('📅 Link copiado: cole em “Adicionar calendário por URL” no celular ou no Outlook') } catch (e) { toast((e as Error).message) } finally { setOcupado(false) } }
+  const gerar = async () => { setOcupado(true); try { const m = await import('../lib/icsAssinar'); const l = await m.publicarIcs(data); if (!l) { toast('Ligue a sincronização com o GitHub primeiro (Ajustes → Sincronizar e nuvem)'); return } setLink(l); setLigado(true); try { await navigator.clipboard.writeText(l) } catch { /* mostra na tela */ } toast('📅 Link copiado: cole em “Adicionar calendário por URL” no celular ou no Outlook') } catch (e) { toast((e as Error).message) } finally { setOcupado(false) } }
   return <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic"><Ic n="upload" /></span><div style={{ flex: 1 }}><b>Sua agenda como link para assinar</b>
     <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Eventos e prazos do Kairotec num link .ics (só leitura) para o calendário do celular, Google Agenda ou Outlook. Fica num Gist secreto da sua conta e se atualiza sozinho com o app aberto.</div>
     {link && <input className="input" readOnly value={link} onFocus={e => e.target.select()} aria-label="Link da agenda" style={{ marginBottom: 6 }} />}

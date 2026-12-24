@@ -1,3 +1,4 @@
+import { MenuMais } from '../components/MenuMais'
 import { medirAtePintar } from '../lib/desempenho'
 import { guardarRascunho } from '../lib/rascunho'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -332,7 +333,9 @@ export default function Notes() {
   </>
 
   const favs = data.notes.filter(n => n.pinned && !n.trashed)
-  const recent = [...data.notes].filter(n => !n.trashed && !n.pinned).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3)
+  // com poucas páginas a lista inteira já cabe na tela: "Recentes" só repetiria os mesmos nomes
+  const vivas = data.notes.filter(n => !n.trashed)
+  const recent = vivas.length <= 8 ? [] : vivas.filter(n => !n.pinned).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3)
   const ago = (t: string) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 1 ? 'agora' : m < 60 ? `${m}min` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d` }
 
   const mapModal = <Modal open={mapa} onClose={() => setMapa(false)} title="🗺️ Mapa das páginas"><PageMap notes={data.notes} current={sel} open={id => { setMapa(false); open(id) }} /></Modal>
@@ -359,8 +362,13 @@ export default function Notes() {
     <aside className="nlist">
       <div className="row" style={{ marginBottom: 12 }}>
         <input className="input" placeholder="Buscar em tudo…" value={q} onChange={e => setQ(e.target.value)} />
-        <Btn variant="icon ghost" onClick={() => setMapa(true)} aria-label="Mapa das páginas" title="Mapa de como as páginas se ligam"><Ic n="map" /></Btn>
-        <Btn variant="icon ghost" onClick={() => pdfIn.current?.click()} aria-label="Ler PDF" title="Ler PDF ou foto com a Kai"><Ic n="file-text" /></Btn>
+        <MenuMais rotulo="Mais do caderno">
+          <button onClick={paginaDeHoje}><Ic n="notebook" /> Página de hoje (diário)</button>
+          <button onClick={() => { setPicker('tpl'); setListOpen(false) }}><Ic n="sparkles" /> Começar de um modelo</button>
+          <button onClick={() => newDatabase()}><Ic n="table" /> Novo banco de dados</button>
+          <button onClick={() => pdfIn.current?.click()}><Ic n="file-text" /> Ler PDF ou foto com a Kai</button>
+          <button onClick={() => setMapa(true)}><Ic n="map" /> Mapa das páginas</button>
+        </MenuMais>
         <Btn variant="icon primary desk-only" onClick={() => create()} aria-label="Nova página"><Icon n="plus" /></Btn>
         <Btn variant="icon ghost desk-only" onClick={togglePainel} aria-label="Recolher o painel de páginas" title="Recolher o painel (Ctrl+\\)">«</Btn>
         <input ref={pdfIn} type="file" accept="application/pdf,.pdf,image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readPdf(f) }} />
@@ -385,9 +393,6 @@ export default function Notes() {
           {pastas.length > 0 && drag && <div data-pasta="_raiz" className={`titem tpasta-raiz ${drag.pasta === '_raiz' ? 'drop-dentro' : ''}`}><span className="tcaret" /><span className="ticon">⌂</span><span className="tt">Solte aqui para tirar da pasta</span></div>}
           <Tree depth={0} />
         </>}
-        <button className="titem ghost" onClick={paginaDeHoje}><span className="tcaret" /><span className="ticon"><Ic n="notebook" /></span><span className="tt">Página de hoje (diário)</span></button>
-        <button className="titem ghost" onClick={() => { setPicker('tpl'); setListOpen(false) }}><span className="tcaret" /><span className="ticon"><Ic n="sparkles" /></span><span className="tt">Começar de um modelo</span></button>
-        <button className="titem ghost" onClick={() => newDatabase()}><span className="tcaret" /><span className="ticon"><Ic n="table" /></span><span className="tt">Novo banco de dados</span></button>
         <button className="titem ghost" onClick={() => setTrashOpen(o => !o)}><span className="tcaret" /><span className="ticon"><Ic n="trash-2" /></span><span className="tt">Lixeira {trash.length ? `(${trash.length})` : ''}</span></button>
         <AnimatePresence>{trashOpen && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden' }}>
           {!trash.length && <div className="muted" style={{ padding: '4px 34px', fontSize: 13 }}>Vazia</div>}
@@ -458,7 +463,7 @@ export default function Notes() {
                     <button onClick={() => { const l = linkNota(WEB_URL, note.shareId!); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)); setPicker(null) }}><Ic n="link" /> Copiar link público</button>
                     <button onClick={async () => { setPicker(null); if (!await confirmar('Parar de compartilhar esta página? O link deixa de funcionar.', { ok: 'Parar' })) return; pararNota(note.shareId!); save({ shareId: undefined }); toast('Link desativado') }}><Ic n="ban" /> Parar de compartilhar</button></>
                     : <button onClick={async () => { setPicker(null)
-                      if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar aparelhos para compartilhar'); return }
+                      if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar e nuvem para compartilhar'); return }
                       if (!await confirmar(`Quem tiver o link vai ler o título e o texto de “${note.title || 'Sem título'}” (só leitura, sem login). Subpáginas e anexos não vão. Quando você editar, o link se atualiza.`, { ok: 'Compartilhar' })) return
                       try { const id = await compartilharNota(note, data.settings.userName?.split(' ')[0]); save({ shareId: id }); const l = linkNota(WEB_URL, id); navigator.clipboard?.writeText(l).then(() => toast('🔗 Link copiado · quem abrir só lê'), () => toast(l)) }
                       catch (e) { toast(`Não deu: ${e instanceof Error ? e.message : e}`) } }}><Ic n="globe" /> Compartilhar por link (só leitura)</button>}

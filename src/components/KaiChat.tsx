@@ -304,7 +304,6 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     <div className="ai-topo"><span className="ai-topo-kai"><KaiBuddy size={50} chegaVoando mood={typing ? 'think' : mood} level={xp} label="Brincar com a Kai" onTap={() => kaiDo(BRINCAR[Math.floor(Math.random() * BRINCAR.length)])} /></span><div style={{ flex: 1 }}><b>Kai</b><small>{typing ? 'digitando…' : `online · nível ${lv.n}`}</small></div>
       {msgs.length > 0 && <button className="btn ghost icon sm" onClick={novaConversa} aria-label="Nova conversa" title="Nova conversa (a Kai guarda um resumo desta)"><Ic n="brush-cleaning" /></button>}
       {onExpandir && <button className="btn ghost icon sm" onClick={onExpandir} aria-label="Abrir a tela da Kai" title="Abrir a tela da Kai">⤢</button>}
-      {onConfig && <button className="btn ghost icon sm" onClick={onConfig} aria-label="Configurar a Kai" title="Configurar a Kai"><Ic n="settings" /></button>}
       {onFechar && <button className="btn ghost icon sm" onClick={onFechar} aria-label="Fechar conversa" title="Fechar (Esc)">✕</button>}</div>
     <div className="ai-msgs scroll" ref={caixa}>
       {!msgs.length && <div className="ai-hello">

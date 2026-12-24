@@ -43,7 +43,7 @@ export default function Insights() {
   const best = r.weekday.reduce((a, b) => b.n > a.n ? b : a, r.weekday[0])
 
   return <Page>
-    <div className="head"><div><h1>Insights</h1><p>Seu BI pessoal — como você entrega, onde vai seu tempo.</p></div><div className="sp" />
+    <div className="head"><div><h1>Insights</h1><p>Como você entrega e onde vai seu tempo</p></div><div className="sp" />
       <Seg value={days} onChange={setDays} options={[{ v: '7', l: '7 dias' }, { v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
       <button className={`btn sm ghost ${escolher ? 'on' : ''}`} title="Escolher quais gráficos aparecem" onClick={() => setEscolher(v => !v)}><Ic n="settings" />︎ Gráficos</button>
       <details className="ins-baixar"><summary className="btn sm ghost"><Ic n="download" /> Relatórios</summary><div className="ins-baixar-m">
@@ -73,7 +73,7 @@ export default function Insights() {
           </button>}</Card>)}
       </div>}
 
-      {ve('ritmo') && <Card title="Ritmo semanal" sub={<>entregas · horas de foco · atrasos · <Explica f={() => explicaRitmo(r)} /></>} delay={.1}>
+      {ve('ritmo') && <Card title="Ritmo semanal" sub={<Explica f={() => explicaRitmo(r)} />} delay={.1}>
         {!r.weeks.some(w => w.done || w.hours || w.late) && <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Nada no período ainda: conclua entregas ou use <Ic n="play" /> Foco e as barras aparecem aqui.</div>}
         <div className="ins-weeks">{r.weeks.map((w, i) => <div key={i} className="ins-w" title={`${w.done} entregas · ${w.hours}h · ${w.late} com atraso`}>
           <div className="ins-bars">
@@ -85,7 +85,7 @@ export default function Insights() {
         <div className="row" style={{ gap: 14, fontSize: 12, marginTop: 8 }}><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--accent)' }} />entregas</span><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--c4)' }} />horas de foco</span><span className="row" style={{ gap: 6 }}><span className="ins-late" style={{ position: 'static' }}>n</span>com atraso</span></div>
       </Card>}
 
-      {ve('projeto') && <Card title="Por projeto" sub={<><Explica f={() => explicaProjetos(r)} /> · {mam ? `${mam.mes} × ${mam.mesAnt} · ` : 'horas · entregas · prazo · '}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
+      {ve('projeto') && <Card title="Por projeto" sub={<><Explica f={() => explicaProjetos(r)} /> · {mam ? `${mam.mes} × ${mam.mesAnt} · ` : ''}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
         {mam ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           <div className="mam-tot"><span><b>{mam.total.agora.h}h</b> de foco {dl(mam.total.agora.h, mam.total.antes.h)}</span><span><b>{mam.total.agora.n}</b> {mam.total.agora.n === 1 ? 'entrega' : 'entregas'} {dl(mam.total.agora.n, mam.total.antes.n)}</span><small className="muted">em {mam.mesAnt}: {mam.total.antes.h}h · {mam.total.antes.n}</small></div>
           {!mam.linhas.length && <Empty icon="board" text="Sem horas nem entregas nestes dois meses" />}
@@ -122,5 +122,5 @@ export default function Insights() {
 /** 💬 A Kai explica o gráfico numa frase (aparece no aviso e é lida em voz alta se a voz estiver ligada). */
 function Explica({ f }: { f: () => string }) {
   const { toast } = useStore()
-  return <button className="link-btn" title="A Kai explica este gráfico" onClick={() => toast('💬 ' + f())}><Ic n="message-circle" /> Kai explica</button>
+  return <button className="link-btn" title="A Kai explica este gráfico" onClick={() => toast('💬 ' + f())}><Ic n="message-circle" /> Explicar</button>
 }

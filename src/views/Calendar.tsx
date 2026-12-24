@@ -1,3 +1,4 @@
+import { MenuMais } from '../components/MenuMais'
 import { useEffect, useRef, useState } from 'react'
 import { Seg, useIsMobile, Page, Empty } from '../components/ui'
 import { useEditors } from '../components/editors'
@@ -26,9 +27,10 @@ export default function Calendar() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'minha-semana.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
   }
   const imprimirSemana = () => { const h = new Date(); h.setHours(12, 0, 0, 0); const ini = new Date(h); ini.setDate(h.getDate() - ((h.getDay() - (data.settings.weekStart ?? 1) + 7) % 7)); void import('../lib/printreport').then(m => m.printSemana(data, ini, eventsOn)) }
-  const sw = <><Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
-    <button className="btn icon desk-only" title="Imprimir a semana numa folha" aria-label="Imprimir a semana" onClick={imprimirSemana}><Ic n="printer" /></button>
-    <button className="btn icon" title="Mandar a agenda da semana como imagem" aria-label="Agenda da semana como imagem" onClick={imagemSemana}><Ic n="image" /></button></>
+  const sw = <Seg value={mode} onChange={set} options={[{ v: 'mes', l: 'Mês' }, { v: 'semana', l: 'Semana' }, { v: 'lista', l: 'Lista' }, { v: 'ano', l: 'Ano' }]} />
+  const mais = <>
+    <button className="desk-only" onClick={imprimirSemana}><Ic n="printer" /> Imprimir a semana</button>
+    <button onClick={imagemSemana}><Ic n="image" /> Semana como imagem</button></>
   const [inicio, setInicio] = useState<{ y: number; m: number }>()
   const mobile = useIsMobile()
   // pinça com dois dedos: abrir = aproxima (ano → mês → semana), fechar = afasta
@@ -46,9 +48,9 @@ export default function Calendar() {
     document.addEventListener('touchstart', ini, { passive: true }); document.addEventListener('touchmove', mov, { passive: true })
     return () => { document.removeEventListener('touchstart', ini); document.removeEventListener('touchmove', mov) }
   }, [])
-  if (mode === 'lista') return <Lista switcher={sw} />
-  if (mode === 'ano') return <Ano switcher={sw} abrirMes={(y, m) => { setInicio({ y, m }); set('mes') }} />
-  return <>{mode === 'mes' ? <Planner switcher={sw} inicio={inicio} /> : <Agenda switcher={sw} />}{!mobile && <Bandeja />}</>
+  if (mode === 'lista') return <Lista switcher={<>{sw}<MenuMais rotulo="Mais do calendário">{mais}</MenuMais></>} />
+  if (mode === 'ano') return <Ano switcher={<>{sw}<MenuMais rotulo="Mais do calendário">{mais}</MenuMais></>} abrirMes={(y, m) => { setInicio({ y, m }); set('mes') }} />
+  return <>{mode === 'mes' ? <Planner switcher={sw} mais={mais} inicio={inicio} /> : <Agenda switcher={sw} mais={mais} />}{!mobile && <Bandeja />}</>
 }
 
 /** PC: bandeja de tarefas para arrastar até um dia do calendário (o prazo muda para aquele dia). */

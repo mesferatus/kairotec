@@ -6,6 +6,12 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24i', data: '24/12/2026', itens: [
+    '🧹 App mais simples, sem perder nada: Rotinas agora é uma aba da Kai, e Widgets fica em Ajustes.',
+    '🏡 Início mais curto: projetos e risco num cartão só, páginas e última tarefa em “Continuar de onde parei”. Os gráficos voltam em “Organizar cartões”.',
+    '⋯ Em Entregas, Calendário e Notas, as funções menos usadas ficam no menu ⋯ (filtros salvos, imprimir, importar, modelos…).',
+    '⚙️ Ajustes com 8 seções no lugar de 11 e sem opções repetidas. Não achou algo? Use a busca lá em cima.',
+  ] },
   { id: '2026-12-24h', data: '24/12/2026', itens: [
     '🎨 Trocou de tema, a Kai troca junto: a roupa de gato (ou outra) não fica mais presa em todos os temas. Para usar outra roupa, escolha no guarda-roupa depois do tema.',
   ] },

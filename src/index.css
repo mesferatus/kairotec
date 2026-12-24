@@ -3259,3 +3259,17 @@ textarea.ntitle { display: block; resize: none; field-sizing: content; overflow:
 .modal-h > span:first-child { min-width: 0; }
 .modal-h .ic-l, .aj-tit .ic-l, .card-h .ic-l, .sec-i .ic-l, .cx-ic .ic-l, .list-row .ic-l, .nov-e .ic-l, .leque-b .ic-l { color: var(--accent); }
 .btn .ic-l, .toast .ic-l, .on .ic-l, .mt-del .ic-l, .danger .ic-l { color: inherit; }
+
+/* Menu "⋯": ações menos usadas de cada tela */
+.mais-bg { position: fixed; inset: 0; z-index: 130; }
+.mais-m { position: fixed; width: 264px; overflow: auto; display: grid; gap: 2px; padding: 6px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+.mais-m > button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.mais-m > button:hover, .mais-m > button:focus-visible { background: var(--hover); }
+.mais-m > button[aria-pressed="true"] { color: var(--accent); }
+.mais-m > .input { margin-bottom: 4px; }
+.mais-b.on { border-color: var(--accent); color: var(--accent); }
+.ver-todas { width: 100%; margin-top: 6px; }
+.aj-mais { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.aj-mais > summary { cursor: pointer; padding: 10px 2px; font-size: 14px; font-weight: 600; }
+.aj-mais > summary small { font-weight: 400; margin-left: 6px; }
+.aj-mais > .row.wrap { gap: 8px; padding: 4px 0 8px; }

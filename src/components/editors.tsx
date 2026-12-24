@@ -178,7 +178,7 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
       {!!f.checklist?.length && <span className="row" style={{ gap: 4 }}>
         <button type="button" className="btn ghost sm" onClick={async () => { const r = await shareList(f.title || 'Lista', f.checklist!); if (r === 'copied') toast('Lista copiada — cole no WhatsApp/Teams 📋') }}><Ic n="upload" /> Texto</button>
         <button type="button" className="btn ghost sm" title="Link que se atualiza sozinho" onClick={async () => {
-          if (!canShareLive()) { toast('Para link ao vivo, ligue a sincronização em Ajustes → Conexões'); return }
+          if (!canShareLive()) { toast('Para link ao vivo, ligue a sincronização em Ajustes → Conexões e calendário'); return }
           try {
             let id = f.shareId
             if (!id) { id = await createShared({ ...(f as Task), title: f.title || 'Lista' }, data.settings.userName?.split(' ')[0]); s({ shareId: id }); if (f.id) upsertTask({ id: f.id, shareId: id }) }

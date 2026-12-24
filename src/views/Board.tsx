@@ -1,3 +1,4 @@
+import { MenuMais } from '../components/MenuMais'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { medirAtePintar } from '../lib/desempenho'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -119,28 +120,31 @@ export default function Board() {
   }
 
   return <Page wide>
-    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : 'Arraste entre colunas · ou pelo teclado: Tab seleciona, ← → move, Espaço conclui'}</p></div><div className="sp" />
+    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : 'Arraste entre as colunas'}</p></div><div className="sp" />
       <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
-      <select className="input" aria-label="Filtros salvos" value="" style={{ width: 'auto', maxWidth: 160 }} onChange={async e => {
+      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
+        <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
+        <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>
+      {etq && <button className="chip on" title="Tirar o filtro de etiqueta" onClick={() => setEtq('')}>{textoEtiqueta(etq)} ✕</button>}
+      <MenuMais rotulo="Mais de Entregas">
+      <select className="input" aria-label="Filtros salvos" value="" style={{ width: '100%' }} onChange={async e => {
         const v = e.target.value
         if (v === '+') { const nome = await perguntar('Nome deste filtro (ex.: Doca 2 atrasadas)', { ok: 'Salvar' }); if (nome?.trim()) { setSettings({ filtrosSalvos: [...filtros.filter(f => f.nome !== nome.trim()), { nome: nome.trim(), q, proj: pf }] }); toast('🔖 Filtro salvo') } }
         else if (v.startsWith('x:')) { setSettings({ filtrosSalvos: filtros.filter(f => f.nome !== v.slice(2)) }); toast('Filtro apagado') }
         else { const f = filtros.find(f => f.nome === v); if (f) { setQ(f.q); setPf(f.proj) } } }}>
-        <option value="">Filtros</option>
+        <option value="">Filtros salvos</option>
         {filtros.map(f => <option key={f.nome} value={f.nome}>{f.nome}</option>)}
         {(q || pf !== 'all') && <option value="+">＋ Salvar o filtro atual…</option>}
         {filtros.map(f => <option key={'x' + f.nome} value={'x:' + f.nome}>Apagar “{f.nome}”</option>)}
       </select>
-      {(() => { const gr = etiquetasPorGrupo(data.tasks); return Object.keys(gr).length > 0 && <select className="input" aria-label="Filtrar por etiqueta" value={etq} onChange={e => setEtq(e.target.value)} style={{ width: 150 }}>
+      {(() => { const gr = etiquetasPorGrupo(data.tasks); return Object.keys(gr).length > 0 && <select className="input" aria-label="Filtrar por etiqueta" value={etq} onChange={e => setEtq(e.target.value)} style={{ width: '100%' }}>
         <option value="">Todas as etiquetas</option>{Object.entries(gr).map(([k, l]) => <optgroup key={k} label={k}>{l.map(g => <option key={g} value={g}>{textoEtiqueta(g)}</option>)}</optgroup>)}</select> })()}
-      <button className="btn icon ghost" title="Registrar ocorrência (atraso, avaria…) com tarefa de ação" aria-label="Registrar ocorrência" onClick={() => window.dispatchEvent(new Event('kairotec:ocorrencia'))}><Ic n="triangle-alert" /></button>
-      <button className="btn icon ghost" title="Pessoas e follow-up (quem está com o quê, o que você espera de quem)" aria-label="Pessoas" onClick={() => window.dispatchEvent(new Event('kairotec:pessoas'))}><Ic n="users" /></button>
-      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
-        <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
-        <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>
-      <button className="btn icon" title="Importar planilha (Excel/CSV/Power BI)" aria-label="Importar planilha" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /></button>
-      {!mobile && <button className="btn icon" title="Imprimir esta lista numa folha" aria-label="Imprimir lista de tarefas" onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}><Ic n="printer" /></button>}
-      {view === 'quadro' && !mobile && <button className={`btn sm ${data.settings.raias ? 'on' : 'ghost'}`} title="Dividir o quadro em raias por projeto" aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}><Ic n="list" /> Raias</button>}
+        <button onClick={() => window.dispatchEvent(new Event('kairotec:pessoas'))} title="Quem está com o quê, o que você espera de quem"><Ic n="users" /> Pessoas e follow-up</button>
+        <button onClick={() => window.dispatchEvent(new Event('kairotec:ocorrencia'))} title="Atraso, avaria… com tarefa de ação"><Ic n="triangle-alert" /> Registrar ocorrência</button>
+        {view === 'quadro' && !mobile && <button aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}><Ic n="list" /> {data.settings.raias ? 'Tirar as raias por projeto' : 'Dividir em raias por projeto'}</button>}
+        <button onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /> Importar planilha</button>
+        {!mobile && <button onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}><Ic n="printer" /> Imprimir esta lista</button>}
+      </MenuMais>
       <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Tabela' }, { v: 'matriz', l: 'Matriz' }, { v: 'linha', l: 'Linha' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 

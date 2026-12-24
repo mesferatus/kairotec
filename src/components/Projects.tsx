@@ -159,7 +159,7 @@ function CompartilharProjeto({ p }: { p: Project }) {
     <button type="button" className="btn ghost sm" onClick={async () => { if (!await confirmar('Parar de compartilhar? O link deixa de funcionar.', { ok: 'Parar' })) return; pararProjeto(p.shareId!); upsertProject({ id: p.id, shareId: undefined }); toast('Link desativado') }}>Parar</button>
   </div>
   return <button className="db-new" onClick={async () => {
-    if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar aparelhos para compartilhar'); return }
+    if (!canShareLive()) { toast('Ligue a sincronização em Ajustes → Sincronizar e nuvem para compartilhar'); return }
     if (!await confirmar(`Quem tiver o link vai ver o nome, a descrição, as entregas (título, status e prazo) e os marcos de “${p.name}”. Notas e anexos não vão.`, { ok: 'Compartilhar' })) return
     try { const id = await compartilharProjeto(data, p, data.settings.userName?.split(' ')[0]); upsertProject({ id: p.id, shareId: id }); copiar(id) }
     catch (e) { logErro('compartilhar projeto', e); toast(`Não deu: ${e instanceof Error ? e.message : e}`) }

@@ -32,7 +32,7 @@ export default function Widgets() {
   const escolherFotos = async () => { if (cur && desk?.fotosArquivos) avisoFotos(await desk.fotosArquivos(cur.id)) }
 
   return <Page>
-    <div className="head"><div><h1>Widgets</h1><p>Monte a sua área de trabalho do PC. Os widgets ficam na área de trabalho, atrás das janelas (não cobrem os outros apps). Arraste o widget para mudar de lugar, puxe o canto ◢ para mudar o tamanho e use <Ic n="lock" /> para travar no lugar.</p></div></div>
+    <div className="head"><div><h1>Widgets</h1><p>Eles ficam na área de trabalho do PC, atrás das janelas. Arraste para mudar de lugar e puxe o canto ◢ para o tamanho.</p></div><div className="sp" /><button className="btn sm ghost" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'ajustes' }))}><Icon n="left" s={14} /> Ajustes</button></div>
     {!desk && <div className="wd-aviso"><Ic n="monitor" /> Os widgets aparecem na área de trabalho só no app do PC (.exe). Aqui você monta e vê a prévia; a configuração vai junto pela sincronização.</div>}
 
     <div className="wd-grade">

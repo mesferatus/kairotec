@@ -1,3 +1,4 @@
+import { MenuMais } from '../components/MenuMais'
 import { corDoEvento } from '../lib/eventoTipo'
 import { eventsOn } from '../lib/recur'
 import { linkReuniao, nomeReuniao } from '../lib/outlook'
@@ -35,7 +36,7 @@ const FUSOS: [string, string][] = [['', 'Sem 2º fuso'], ['Europe/Berlin', '🇩
 /** Diferença em horas entre o fuso dado e o do aparelho, agora. */
 const difFuso = (tz: string) => { const n = new Date(); const l = new Date(n.toLocaleString('en-US', { timeZone: tz })); return Math.round((l.getTime() - new Date(n.toLocaleString('en-US')).getTime()) / 36e5) }
 
-export default function Agenda({ switcher }: { switcher?: ReactNode }) {
+export default function Agenda({ switcher, mais }: { switcher?: ReactNode; mais?: ReactNode }) {
   const { data, upsertEvent, upsertTask, removeEvent, toast, setSettings } = useStore(); const { editEvent, editTask, quick } = useEditors()
   const [anchor, setAnchor] = useState(new Date())
   const [now, setNow] = useState(new Date())
@@ -127,7 +128,7 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
   if (mobile && !tres) return <Page>
     {drag && <div className="wd-ghost" style={{ left: drag.x, top: drag.y }}>{drag.title}</div>}
     <div className="head"><div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1></div>
-      {switcher}{alternar3}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn></div></div>
+      {switcher}{alternar3}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -7))} aria-label="Semana anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => setAnchor(addDays(anchor, 7))} aria-label="Próxima semana"><Icon n="right" /></Btn><MenuMais rotulo="Mais do calendário">{mais}</MenuMais></div></div>
     <div className="wlist" onTouchStart={e => { sx.current = { x: e.touches[0].clientX, t: Date.now() } }} onTouchEnd={e => { const a = sx.current; sx.current = undefined; if (!a || drag) return; const dx = e.changedTouches[0].clientX - a.x; if (Math.abs(dx) > 70 && Date.now() - a.t < 600) setAnchor(x => addDays(x, dx < 0 ? 7 : -7)) }}>{days.map((d, i) => {
       const ds = iso(d), evs = eventsOn(data.events, ds).sort((a, b) => a.start.localeCompare(b.start)), tks = data.tasks.filter(x => x.due === ds && x.status !== 'done')
       return <motion.div key={ds} data-day={ds} className={`wday ${ds === t ? 'today' : ''} ${drag?.over === ds ? 'drop' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .03 }}>
@@ -143,14 +144,17 @@ export default function Agenda({ switcher }: { switcher?: ReactNode }) {
     <div className="head agenda-head">
       <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar · arraste para mover</p></div><div className="sp" />
       {switcher}{mobile && alternar3}
-      {!mobile && <select className="input" aria-label="Segundo fuso horário" style={{ width: 'auto' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
       {!mobile && <div className="ev-busca"><input className="input" placeholder="Buscar evento" aria-label="Buscar evento por nome" value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBusca('') }} style={{ width: 130 }} />
         {busca.trim().length >= 2 && <div className="pmenu ev-busca-l" role="listbox">{achados.length ? achados.map(({ e, ds }) => <button key={e.id + ds} role="option" onClick={() => { setAnchor(parse(ds)); setBusca(''); editEvent(e) }}><b>{e.title}</b><span className="muted">{WD[parse(ds).getDay()]} {fmt(ds)} · {e.start}</span></button>) : <span className="muted" style={{ padding: 8 }}>Nenhum evento com esse nome</span>}</div>}</div>}
-      {!mobile && <Btn onClick={() => setLivres(true)}><Ic n="search" /> Horário livre</Btn>}
-      {!mobile && <Btn variant="icon" onClick={trocaMini} aria-pressed={miniMes} aria-label="Mini mês" title={miniMes ? 'Esconder o mini mês' : 'Mostrar o mini mês ao lado'}><Ic n="calendar-days" /></Btn>}
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, -passo))} aria-label={modo3 ? 'Dias anteriores' : 'Semana anterior'}><Icon n="left" /></Btn>
       <Btn onClick={() => setAnchor(new Date())}>Hoje</Btn>
       <Btn variant="icon" onClick={() => setAnchor(addDays(anchor, passo))} aria-label={modo3 ? 'Próximos dias' : 'Próxima semana'}><Icon n="right" /></Btn>
+      <MenuMais rotulo="Mais do calendário">
+        {!mobile && <select className="input" aria-label="Segundo fuso horário" style={{ width: '100%' }} value={fuso ?? ''} onChange={e => setSettings({ fusoExtra: e.target.value || undefined })}>{FUSOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+        {!mobile && <button onClick={() => setLivres(true)}><Ic n="search" /> Achar horário livre</button>}
+        {!mobile && <button aria-pressed={miniMes} onClick={trocaMini}><Ic n="calendar-days" /> {miniMes ? 'Esconder o mini mês' : 'Mostrar o mini mês'}</button>}
+        {mais}
+      </MenuMais>
     </div>
     <div className="row" style={{ flex: 1, minHeight: 0, gap: 12, alignItems: 'stretch' }}>
     {!mobile && miniMes && <MiniMes ancora={anchor} semana={days.map(iso)} ir={d => setAnchor(d)} />}

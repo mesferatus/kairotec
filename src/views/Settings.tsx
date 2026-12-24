@@ -52,15 +52,15 @@ function PastaTema({ aberta, titulo, children }: { aberta: boolean; titulo: Reac
 const BUSCA_AJ: [string, string, string][] = [
   ['voce', 'Seu nome', 'nome usuário saudação'], ['voce', 'Seu aniversário', 'aniversário festa kai'], ['voce', 'Semana começa', 'segunda domingo calendário'],
   ['voce', 'Sons fofinhos', 'som barulho silêncio áudio'], ['voce', 'PIN para abrir', 'senha pin bloqueio digital segurança'], ['voce', 'Travar sozinho sem uso', 'bloqueio automático tempo'],
-  ['tema', 'Tema', 'cor cores visual aparência escuro claro'], ['tema', 'Monte seu tema', 'meu tema personalizar cores'], ['tema', 'Trocar sozinho pelo horário', 'tema automático noite dia sistema'],
-  ['tema', 'Não perturbe durante reuniões', 'silêncio reunião lembrete'], ['tema', 'Cores para daltonismo', 'daltônico acessibilidade cores'], ['tema', 'Modo uma mão no celular', 'celular polegar'],
+  ['tema', 'Aparência', 'cor cores visual aparência escuro claro'], ['tema', 'Monte seu tema', 'meu tema personalizar cores'], ['tema', 'Trocar sozinho pelo horário', 'tema automático noite dia sistema'],
+  ['avisos', 'Não perturbe durante reuniões', 'silêncio reunião lembrete'], ['tema', 'Cores para daltonismo', 'daltônico acessibilidade cores'], ['tema', 'Modo uma mão no celular', 'celular polegar'],
   ['tema', 'Vibrar de leve', 'vibração celular'], ['tema', 'Fundo animado do tema', 'estrelas folhas neve animação'], ['tema', 'Ícones coloridos no menu', 'emoji ícones'],
-  ['tema', 'Kai reage ao clima do dia', 'clima tempo chuva previsão'], ['tema', 'Diário da Kai', 'diário página mês'], ['tema', 'Menos animação', 'leve pc fraco movimento animação'],
-  ['tema', 'Fonte para dislexia', 'dislexia fonte leitura acessibilidade'], ['tema', 'Cantos', 'cantos retos bordas arredondado'], ['tema', 'Pomodoro', 'foco tempo pausa ciclos'], ['tema', 'Fim do expediente', 'descanso trabalho horário'],
-  ['atalhos', 'Atalhos', 'teclas teclado ctrl'], ['diag', 'Diagnóstico', 'erros problemas relatório'], ['instalar', 'Instalar como app', 'instalar edge chrome atalho'],
-  ['conexoes', 'Conexões', 'outlook google agenda ics assinar'], ['sync', 'Sincronizar aparelhos e celular', 'sincronizar gist celular senha nuvem'],
-  ['nuvem', 'Nuvem & Excel', 'onedrive excel planilha json arquivo salvar automaticamente power bi'], ['nuvem', 'Backups na nuvem', 'backup gist diário'],
-  ['projetos', 'Projetos', 'projeto cor arquivar'], ['avisos', 'Lembretes e calendário', 'lembrete notificação aviso ics feriados alemanha'], ['avisos', 'Aviso para outro serviço (webhook)', 'webhook zapier n8n teams'],
+  ['voce', 'Kai reage ao clima do dia', 'clima tempo chuva previsão'], ['voce', 'Diário da Kai', 'diário página mês'], ['tema', 'Menos animação', 'leve pc fraco movimento animação'],
+  ['tema', 'Fonte para dislexia', 'dislexia fonte leitura acessibilidade'], ['tema', 'Cantos', 'cantos retos bordas arredondado'], ['avisos', 'Pomodoro', 'foco tempo pausa ciclos'], ['avisos', 'Fim de expediente', 'descanso trabalho horário'],
+  ['ajuda', 'Atalhos', 'teclas teclado ctrl'], ['ajuda', 'Diagnóstico', 'erros problemas relatório'], ['ajuda', 'Instalar como app', 'instalar edge chrome atalho'],
+  ['conexoes', 'Conexões e calendário', 'outlook google agenda ics assinar'], ['sync', 'Sincronizar e nuvem', 'sincronizar gist celular senha nuvem'],
+  ['sync', 'OneDrive e Excel', 'onedrive excel planilha json arquivo salvar automaticamente power bi'], ['dados', 'Backup automático', 'backup gist diário'],
+  ['projetos', 'Projetos', 'projeto cor arquivar'], ['avisos', 'Lembretes', 'lembrete notificação aviso'], ['avisos', 'Lugares', 'lugar chegar empresa localização'], ['conexoes', 'Feriados e horário da Alemanha', 'feriados alemanha'], ['conexoes', 'Importar um arquivo de calendário', 'ics importar outlook'], ['avisos', 'Aviso para outro serviço (webhook)', 'webhook zapier n8n teams'],
   ['dados', 'Dados', 'exportar backup importar restaurar apagar começar do zero obsidian todoist'], ['dados', 'Restaurar só uma parte', 'restaurar parte notas tarefas agenda backup'],
   ['dados', 'Modo convidado', 'convidado mostrar alguém exemplo'], ['dados', 'Liberar espaço', 'espaço memória limpar'],
 ]
@@ -199,26 +199,27 @@ export default function Settings() {
   const [parcial, setParcial] = useState<Data>()
   const [bq, setBq] = useState('')
   const achadosAj = bq.trim().length < 2 ? [] : BUSCA_AJ.filter(([, r, w]) => semAcento(r + ' ' + w).includes(semAcento(bq.trim()))).slice(0, 8)
-  const NOME_SEC: Record<string, string> = { voce: 'Você', tema: 'Tema', atalhos: 'Atalhos', diag: 'Diagnóstico', instalar: 'Instalar como app', conexoes: 'Conexões', sync: 'Sincronizar', nuvem: 'Nuvem & Excel', projetos: 'Projetos', avisos: 'Lembretes e calendário', dados: 'Dados' }
+  const NOME_SEC: Record<string, string> = { voce: 'Você', tema: 'Aparência', conexoes: 'Conexões e calendário', sync: 'Sincronizar e nuvem', projetos: 'Projetos', avisos: 'Lembretes e foco', dados: 'Dados', ajuda: 'Ajuda e app' }
   const irPara = ([sec, rotulo]: [string, string, string]) => {
     setBq(''); setOpen(sec)
     // acha a opção na seção aberta e pisca ela
     const chave = semAcento(rotulo.split(' (')[0])
     ;[250, 600].forEach(ms => setTimeout(() => {
-      const els = [...document.querySelectorAll<HTMLElement>('.sec-in label, .sec-in b, .sec-in summary, .sec-in .field, .sec-in h2, .sec-in h3')]
+      const els = [...document.querySelectorAll<HTMLElement>('.sec-in label, .sec-in b, .sec-in summary, .sec-in .btn, .sec-in .field, .sec-in h2, .sec-in h3')]
       const el = els.find(x => semAcento(x.textContent ?? '').includes(chave)); if (!el || el.classList.contains('aj-achado')) return
+      for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true // opção guardada numa parte recolhida
       el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('aj-achado'); setTimeout(() => el.classList.remove('aj-achado'), 2200)
     }, ms))
   }
   return <Page>
-    <div className="head"><div><h1>Ajustes</h1><p>{mobile ? 'Toque numa seção para abrir' : 'Escolha uma aba à esquerda'}</p></div><div className="sp" />
+    <div className="head"><div><h1>Ajustes</h1></div><div className="sp" />
       <div className="aj-busca"><input className="input" placeholder="Buscar nos ajustes" aria-label="Buscar nos ajustes" value={bq} onChange={e => setBq(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBq(''); if (e.key === 'Enter' && achadosAj[0]) irPara(achadosAj[0]) }} />
         {bq.trim().length >= 2 && <div className="pmenu aj-busca-l" role="listbox">{achadosAj.length ? achadosAj.map(a => <button key={a[1]} role="option" onClick={() => irPara(a)}>{a[1]}<small className="muted">em {NOME_SEC[a[0]] ?? a[0]}</small></button>) : <span className="muted" style={{ padding: 8, fontSize: 13 }}>Nada com esse nome</span>}</div>}</div>
       <Atualizar /></div>
     <div className={mobile ? '' : 'aj'}>
     <div className="settings-list" role={mobile ? undefined : 'tablist'} aria-orientation={mobile ? undefined : 'vertical'}>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.00 }}>
-        <Sec id="voce" {...p} icon="👤" title="Você" sub={`${s.userName || 'Sem nome'} · semana começa ${s.weekStart ? 'segunda' : 'domingo'} · sons ${s.sounds === false ? 'desligados' : 'ligados'}`}>
+        <Sec id="voce" {...p} icon="👤" title="Você" sub={s.userName ? `${s.userName} · sons e PIN` : 'nome, sons e PIN'}>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <div className="field"><label>Seu nome</label><input className="input" value={s.userName} onChange={e => setSettings({ userName: e.target.value })} placeholder="Como quer ser chamada?" /></div>
           <div className="field"><label><Ic n="cake" /> Seu aniversário</label><input type="date" aria-label="Seu aniversário" className="input" value={s.aniversario ? `2000-${s.aniversario}` : ''} onChange={e => setSettings({ aniversario: e.target.value ? e.target.value.slice(5) : undefined })} /></div>
@@ -230,8 +231,12 @@ export default function Settings() {
           {s.pinHash && <div className="field"><label><Ic n="timer" /> Travar sozinho sem uso</label><small className="aj-dica">Depois desse tempo parado, o app pede o PIN de novo.</small><select className="input" value={s.bloqueioMin ?? 0} onChange={e => setSettings({ bloqueioMin: Number(e.target.value) || undefined })}>
             <option value={0}>Só ao voltar de 5 min em segundo plano</option>{[2, 5, 10, 15, 30].map(m => <option key={m} value={m}>Depois de {m} min parado</option>)}</select></div>}
         </div>
+          <details className="aj-mais"><summary><Ic n="heart" /> A Kai no seu dia</summary>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> <Ic n="umbrella" /> Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> <Ic n="heart" /> Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
+          </details>
         </Sec>
-        <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
+        <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Aparência" sub={`tema ${semEmoji(cur.name).trim()}`}>
           <div className="pastas-tema">{PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{comIcones(pa.nome)}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
             <div className="themes">{pa.temas.map(id => THEMES.find(x => x.id === id)!).map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
           <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div><span className="pv-e" aria-hidden>{t.name.slice(nomeTema(t.name).length).trim()}</span></div>
@@ -270,29 +275,35 @@ export default function Settings() {
               <Seg value={String(s.zoomPc ?? 100)} onChange={v => setSettings({ zoomPc: v === '100' ? undefined : Number(v) })} options={['90', '100', '110', '125'].map(v => ({ v, l: `${v}%` }))} /></>}
             {!window.kairotecDesktop && <small className="muted">Tamanho do texto: Ctrl + / Ctrl − no navegador (no celular segue o tamanho de fonte do aparelho).</small>}
           </div>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.naoPerturbeReuniao} onChange={e => setSettings({ naoPerturbeReuniao: e.target.checked || undefined })} /> <Ic n="bell-off" /> Não perturbe durante reuniões (os lembretes esperam o compromisso acabar)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.daltonico} onChange={e => setSettings({ daltonico: e.target.checked || undefined })} /> <Ic n="palette" /> Cores para daltonismo (azul e laranja no lugar de verde e vermelho)</label>
-          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!s.umaMao} onChange={e => setSettings({ umaMao: e.target.checked || undefined })} /> <Ic n="thumbs-up" /> Modo uma mão no celular (tudo começa mais embaixo, perto do polegar)</label>
-          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={s.vibrar !== false} onChange={e => setSettings({ vibrar: e.target.checked ? undefined : false })} /> <Ic n="vibrate" /> Vibrar de leve ao concluir e arrastar (celular)</label>
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fundoTema} onChange={e => setSettings({ fundoTema: e.target.checked || undefined })} /> <Ic n="sparkles" /> Fundo animado do tema (estrelas, folhas, bolhas ou neve, conforme o tema)</label>
-          <FontePorTela />
           <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.iconesAlegres} onChange={e => setSettings({ iconesAlegres: e.target.checked || undefined })} /> <Ic n="house" /> Ícones coloridos no menu (no estilo da Kai)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fonteDislexia} onChange={e => setSettings({ fonteDislexia: e.target.checked || undefined })} /> <Ic n="type" /> Fonte para dislexia (OpenDyslexic)</label>
-          <small className="aj-dica" style={{ marginLeft: 24 }}>Letras com a base mais pesada, que não “giram” nem se confundem (b/d, p/q). Vale para o app todo.</small>
           <div className="row" style={{ gap: 6, marginTop: 10, fontSize: 13 }}>Cantos: {([[undefined, '◖ Arredondados'], ['retos', '▮ Retos']] as const).map(([k, l]) => <button key={l} className={`chip ${s.cantos === k ? 'on' : ''}`} onClick={() => setSettings({ cantos: k })}>{l}</button>)}</div>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.clima !== false} onChange={e => setSettings({ clima: e.target.checked ? undefined : false })} /> <Ic n="umbrella" /> Kai reage ao clima do dia (busca a previsão no Open-Meteo pela posição aproximada)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={s.diarioKai !== false} onChange={e => setSettings({ diarioKai: e.target.checked ? undefined : false })} /> <Ic n="heart" /> Diário da Kai (ela escreve sobre seus dias numa página do mês, na pasta Diário)</label>
-          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> <Ic n="snail" /> Menos animação (deixa mais leve em PC fraco)</label>
           {!mobile && <div className="row wrap" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}><span className="muted" style={{ fontSize: 13 }}>Abrir tarefa</span>
             <Seg value={s.tarefaJanela ? 'janela' : 'lado'} onChange={v => setSettings({ tarefaJanela: v === 'janela' || undefined })} options={[{ v: 'lado', l: 'Painel do lado' }, { v: 'janela', l: 'Janela no meio' }]} /></div>}
+          <details className="aj-mais"><summary><Ic n="accessibility" /> Leitura e conforto</summary>
+          <FontePorTela />
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.fonteDislexia} onChange={e => setSettings({ fonteDislexia: e.target.checked || undefined })} /> <Ic n="type" /> Fonte para dislexia (OpenDyslexic)</label>
+          <small className="aj-dica" style={{ marginLeft: 24 }}>Letras com a base mais pesada, que não “giram” nem se confundem (b/d, p/q). Vale para o app todo.</small>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.daltonico} onChange={e => setSettings({ daltonico: e.target.checked || undefined })} /> <Ic n="palette" /> Cores para daltonismo (azul e laranja no lugar de verde e vermelho)</label>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.menosAnimacao} onChange={e => setSettings({ menosAnimacao: e.target.checked || undefined })} /> <Ic n="snail" /> Menos animação (deixa mais leve em PC fraco)</label>
+          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={!!s.umaMao} onChange={e => setSettings({ umaMao: e.target.checked || undefined })} /> <Ic n="thumbs-up" /> Modo uma mão no celular (tudo começa mais embaixo, perto do polegar)</label>
+          <label className="row" style={{ gap: 8, marginTop: 6, fontSize: 13 }}><input type="checkbox" checked={s.vibrar !== false} onChange={e => setSettings({ vibrar: e.target.checked ? undefined : false })} /> <Ic n="vibrate" /> Vibrar de leve ao concluir e arrastar (celular)</label>
+          </details>
         </Sec>
-        {!mobile && <Sec id="atalhos" {...p} icon="⌨️" title="Atalhos" sub="escolha as teclas"><Atalhos /></Sec>}
-        <Sec id="diag" {...p} icon="🩺" title="Diagnóstico" sub="erros guardados neste aparelho"><Diagnostico /></Sec>
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.06 }}>
-        {!window.kairotecDesktop && <Sec id="instalar" {...p} icon="💻" title="Instalar como app" sub="sem instalador · bom para PC da empresa"><Instalar /></Sec>}
-        <Sec id="conexoes" {...p} icon="🔗" title="Conexões" sub={window.kairotecDesktop ? 'Outlook, Google Agenda e app de desktop' : 'Outlook e Google Agenda'}><Connections parte="resto" /></Sec>
-        <Sec id="sync" {...p} icon="🔄" title="Sincronizar aparelhos e celular" sub={syncConnected() ? (sync.cloudSync === 'erro' ? '⚠ erro' : '● ligado') : 'desligado'}>
+        <Sec id="conexoes" {...p} icon="🔗" title="Conexões e calendário" sub="Outlook, Google Agenda, feriados"><Connections parte="resto" />
+          <div className="list-row"><Icon n="cal" /><div style={{ flex: 1 }}><b>Importar um arquivo de calendário (.ics)</b><div className="muted" style={{ fontSize: 12 }}>No Outlook: Arquivo → Salvar calendário (.ics). Eventos repetidos não são duplicados.</div></div>
+          <label className="btn sm">Importar<input type="file" accept=".ics,text/calendar" hidden onChange={async e => {
+            const f = e.target.files?.[0]; if (!f) return
+            const evs = parseIcs(await f.text()), have = new Set(data.events.map(icsKey))
+            const fresh = evs.filter(x => !have.has(icsKey(x)))
+            fresh.forEach(x => upsertEvent(x)); toast(`${fresh.length} evento(s) importado(s)${evs.length - fresh.length ? ` · ${evs.length - fresh.length} já existiam` : ''}`); e.target.value = ''
+          }} /></label></div>
+          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.feriadosDE} onChange={e => setSettings({ feriadosDE: e.target.checked || undefined })} />
+            <div style={{ flex: 1 }}><b>🇩🇪 Feriados e horário da Alemanha</b><div className="muted" style={{ fontSize: 12 }}>Mostra os feriados nacionais alemães no calendário e a hora de lá no topo do Calendário (bom para falar com a matriz).</div></div></label>
+        </Sec>
+        <Sec id="sync" {...p} icon="🔄" title="Sincronizar e nuvem" sub={syncConnected() ? (sync.cloudSync === 'erro' ? '⚠ erro' : '● ligado') : 'celular, OneDrive e Excel'}>
           <SyncPass />
           {syncConnected() ? <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="refresh-cw" /></span><div style={{ flex: 1 }}><b>Sincronização ligada</b><div className="muted" style={{ fontSize: 12 }}>PC, celular e o app instalado ficam iguais sozinhos (envia ao salvar, busca ao abrir).</div></div>
           <Btn variant="sm ghost" onClick={() => { disconnectSync(); setSync({ cloudSync: undefined }); toast('Sincronização desligada neste aparelho') }}>Desligar</Btn></div> : <>
@@ -307,8 +318,7 @@ export default function Settings() {
           <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>O Gist secreto não aparece no seu perfil nem em buscas, mas quem tiver o link consegue abrir — não guarde senhas nas notas.</div>
         </>}
         <div style={{ marginTop: 14 }}><Connections parte="celular" /></div>
-        </Sec>
-        <Sec id="nuvem" {...p} icon={<Icon n="cloud" />} title="Nuvem & Excel" sub={sync.excelName ? `● ${sync.excelName}` : sync.lastSaved ? `salvo às ${sync.lastSaved}` : fs ? 'OneDrive e planilha' : 'disponível no PC'}>
+          <details className="aj-mais" open={!!sync.error || undefined}><summary><Ic n="cloud" /> OneDrive e Excel <small className="muted">{sync.excelName ? `● ${sync.excelName}` : sync.lastSaved ? `salvo às ${sync.lastSaved}` : fs ? 'OneDrive e planilha' : 'disponível no PC'}</small></summary>
           {!fs && <div className="out" style={{ marginTop: 0, marginBottom: 12, color: 'var(--warn)' }}>Seu navegador não permite gravar direto em arquivos. Use Microsoft Edge ou Google Chrome — ou use os botões de exportar abaixo.</div>}
         {sync.error && <div className="out" style={{ marginTop: 0, marginBottom: 12, color: 'var(--bad)' }}>{sync.error} <Btn variant="sm" onClick={async () => { await regrant(); const r = await syncAll(data); setSync({ error: r.error, status: r.error ? 'error' : 'saved' }) }}>Tentar de novo</Btn></div>}
         <div className="list-row"><Icon n="cloud" /><div style={{ flex: 1 }}><b>Arquivo de dados (.json)</b><div className="muted" style={{ fontSize: 12 }}>Salve numa pasta do OneDrive/SharePoint: vira seu backup na nuvem e permite abrir em outro PC.</div>
@@ -325,9 +335,12 @@ export default function Settings() {
           <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.autoExcel} onChange={e => setSettings({ autoExcel: e.target.checked })} /> Atualizar planilha automaticamente</label><small className="aj-dica">A planilha Excel é refeita sozinha quando você muda algo (para Power BI ou para mandar ao gestor).</small>
         </div>
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Dica: se a planilha estiver aberta no Excel o Windows bloqueia a gravação; o app avisa e tenta de novo na próxima alteração.</div>
+          </details>
         </Sec>
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.12 }}>
+        <div className={`sec ${mobile ? '' : 'aba'}`}><button className="sec-h" role={mobile ? undefined : 'tab'} aria-selected={mobile ? undefined : false} onClick={() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'widgets' }))}>
+          <span className="sec-i"><Icon n="grid" /></span><span className="sec-t"><b>Widgets do PC</b><small>relógio, fotos, agenda na área de trabalho</small></span>{mobile && <span className="sec-c">›</span>}</button></div>
         <Sec id="projetos" {...p} icon="📁" title="Projetos" sub={`${data.projects.length} ${data.projects.length === 1 ? 'projeto' : 'projetos'}`}>
           {data.projects.map(p => <div key={p.id} className="list-row">
           <input type="color" value={p.color} onChange={e => upsertProject({ id: p.id, color: e.target.value })} style={{ width: 28, height: 28, border: 0, background: 'none', padding: 0 }} />
@@ -341,28 +354,14 @@ export default function Settings() {
             <div className="row wrap" style={{ gap: 8, marginTop: 6 }}>{tags.map(g => <label key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, s.coresEtiquetas), cursor: 'pointer' } as React.CSSProperties}>
               <input type="color" value={corEtiqueta(g, s.coresEtiquetas)} onChange={e => setSettings({ coresEtiquetas: { ...s.coresEtiquetas, [g]: e.target.value } })} aria-label={`Cor da etiqueta ${g}`} style={{ width: 18, height: 18, border: 0, padding: 0, background: 'none' }} />#{g}</label>)}</div></div> })()}
 </Sec>
-        <Sec id="avisos" {...p} icon="🔔" title="Lembretes e calendário" sub={s.reminders ? 'lembretes ligados' : 'importar .ics, lembretes'}>
-          <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.feriadosDE} onChange={e => setSettings({ feriadosDE: e.target.checked || undefined })} />
-            <div style={{ flex: 1 }}><b>🇩🇪 Feriados e horário da Alemanha</b><div className="muted" style={{ fontSize: 12 }}>Mostra os feriados nacionais alemães no calendário e a hora de lá no topo do Calendário (bom para falar com a matriz).</div></div></label>
-          <div className="list-row"><Icon n="cal" /><div style={{ flex: 1 }}><b>Calendário do Outlook (.ics)</b><div className="muted" style={{ fontSize: 12 }}>No Outlook: Arquivo → Salvar calendário (.ics). Eventos repetidos não são duplicados.</div></div>
-          <label className="btn sm">Importar<input type="file" accept=".ics,text/calendar" hidden onChange={async e => {
-            const f = e.target.files?.[0]; if (!f) return
-            const evs = parseIcs(await f.text()), have = new Set(data.events.map(icsKey))
-            const fresh = evs.filter(x => !have.has(icsKey(x)))
-            fresh.forEach(x => upsertEvent(x)); toast(`${fresh.length} evento(s) importado(s)${evs.length - fresh.length ? ` · ${evs.length - fresh.length} já existiam` : ''}`); e.target.value = ''
-          }} /></label></div>
+        <Sec id="avisos" {...p} icon="🔔" title="Lembretes e foco" sub={s.reminders ? 'avisos ligados' : 'avisos, lugares, pomodoro'}>
         <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="bell" /></span><div style={{ flex: 1 }}><b>Lembretes</b><div className="muted" style={{ fontSize: 12 }}>Aviso 10 min antes de cada evento e um resumo das entregas do dia (com o app aberto ou instalado).</div></div>
           <Btn variant={s.reminders ? 'sm primary' : 'sm'} onClick={async () => {
             if (s.reminders) return setSettings({ reminders: false })
             if (!('Notification' in window)) return toast('Este navegador não suporta notificações')
             const p = await Notification.requestPermission(); if (p === 'granted') { setSettings({ reminders: true }); toast('Lembretes ligados 🔔') } else toast('Permissão negada no navegador')
           }}>{s.reminders ? 'Ligados' : 'Ligar'}</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="hand" /></span><div style={{ flex: 1 }}><b>Boas-vindas</b><div className="muted" style={{ fontSize: 12 }}>Ver de novo a configuração inicial.</div></div>
-          <Btn variant="sm" onClick={() => setSettings({ onboarded: false })}>Rever</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="compass" /></span><div style={{ flex: 1 }}><b>Tour com a Kai</b><div className="muted" style={{ fontSize: 12 }}>Ela mostra onde fica cada coisa.</div></div>
-          <Btn variant="sm" onClick={() => setSettings({ tourKai: false })}>Começar</Btn></div>
-        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="keyboard" /></span><div style={{ flex: 1 }}><b>Atalhos de teclado</b><div className="muted" style={{ fontSize: 12 }}>Aperte ? em qualquer tela.{window.kairotecDesktop && " No PC: Ctrl+Alt+K nova tarefa · Ctrl+Alt+J conversa com a Kai por cima de qualquer tela · Ctrl+Alt+M janela flutuante."}</div></div>
-          <Btn variant="sm" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Ver</Btn></div>
+          <label className="row" style={{ gap: 8, marginTop: 10, fontSize: 13 }}><input type="checkbox" checked={!!s.naoPerturbeReuniao} onChange={e => setSettings({ naoPerturbeReuniao: e.target.checked || undefined })} /> <Ic n="bell-off" /> Não perturbe durante reuniões (os lembretes esperam o compromisso acabar)</label>
           <Lugares />
           <FimExpediente />
           <Pomodoro />
@@ -371,29 +370,41 @@ export default function Settings() {
             <input className="input" type="url" placeholder="https://…" defaultValue={data.settings.webhookConcluir ?? ''} onBlur={e => { const v = e.target.value.trim(); setSettings({ webhookConcluir: /^https:\/\//.test(v) ? v : undefined }); if (v && !/^https:\/\//.test(v)) toast('O endereço precisa começar com https://') }} aria-label="Endereço do webhook" />
           </details>
         </Sec>
-        <Sec id="dados" {...p} icon="💾" title="Dados" sub="exportar, backup, começar do zero">
+        <Sec id="dados" {...p} icon="💾" title="Dados" sub="backup, exportar, importar">
           <Backups />
-          <OndeEsta />
-          <a className="btn sm ghost" style={{ marginTop: 8 }} href="https://mesferatus.github.io/kairotec/privacidade.html" target="_blank" rel="noreferrer"><Ic n="shield" /> Política de privacidade</a>
-          <Lixeira />
-          <div className="row wrap" style={{ marginBottom: 8 }}>
+          <details className="aj-mais"><summary><Ic n="upload" /> Exportar</summary><div className="row wrap">
+            <Btn variant="sm ghost" onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
+            <Btn variant="sm ghost" onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
+            <Btn variant="sm ghost" onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}><Ic n="download" /> Tudo em Markdown</Btn>
+            <Btn variant="sm ghost" title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}><Ic n="archive" /> Obsidian (.zip)</Btn>
+            <Btn variant="sm ghost" title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}><Ic n="check" /> Todoist (.csv)</Btn>
+          </div></details>
+          <details className="aj-mais"><summary><Ic n="inbox" /> Importar ou restaurar uma parte</summary><div className="row wrap">
+            <Btn variant="sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /> Importar planilha</Btn>
             <label className="btn sm ghost" title="Abre um arquivo de projeto exportado por alguém ( no projeto)"><Ic n="package" /> Importar projeto<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const { importarPacote } = await import('../lib/pacoteProjeto'); const r = importarPacote(data, await f.text()); replaceAll(r.data); toast(`📦 Projeto ${r.nome} importado com ${r.n} tarefas`) } catch (er) { toast((er as Error).message.includes('Kairotec') ? (er as Error).message : 'Não consegui ler esse arquivo') } }} /></label>
-            <Btn variant="sm ghost" title="Abre o app com dados de exemplo, para mostrar a alguém sem expor os seus" onClick={() => { const u = `${location.pathname}?convidado=1`; if (window.kairotecDesktop) location.href = u; else window.open(u, '_blank') }}><Ic n="eye" /> Modo convidado</Btn>
+            <label className="btn sm ghost" title="Escolha um backup e traga só as notas, só as tarefas ou só a agenda, sem mexer no resto"><Icon n="cloud" /> Restaurar só uma parte<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setParcial(JSON.parse(await f.text()) as Data) } catch { toast('Arquivo inválido') } }} /></label>
+          </div></details>
+          <Lixeira />
+          <OndeEsta />
+          <details className="aj-mais"><summary><Ic n="stethoscope" /> Cuidar e limpar</summary><div className="row wrap">
             <Btn variant="sm ghost" title="Procura itens quebrados (duplicados, apontando para coisa apagada…) e conserta" onClick={async () => { const { verificarSaude } = await import('../lib/saude'); const r = verificarSaude(data); if (!r.problemas.length) { toast('🩺 Tudo certo com seus dados'); return } replaceAll(r.data); toast(`🩺 Consertei: ${r.problemas.join('; ')}`) }}><Ic n="stethoscope" /> Verificar dados</Btn>
             <Btn variant="sm ghost" title="Apaga de vez a lixeira com mais de 30 dias e versões antigas das páginas (fica só as 10 últimas)" onClick={async () => { const { liberarEspaco } = await import('../lib/saude'); const r = liberarEspaco(data); if (!r.kb && !r.removidos) { toast('Nada antigo para apagar 🧹'); return } if (!await confirmar(`Apagar de vez ${r.removidos} item(ns) da lixeira com mais de 30 dias e versões antigas das páginas? Libera ~${r.kb} KB.`, { ok: 'Liberar espaço', perigo: true })) return; replaceAll(r.data); toast(`🧹 ${r.kb} KB liberados`) }}><Ic n="brush-cleaning" /> Liberar espaço</Btn>
-          </div>
-          <div className="row wrap">
-          <Btn onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
-          <Btn onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /> Importar planilha</Btn>
-          <Btn onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
-          <Btn title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}><Ic n="check" /> Todoist (.csv)</Btn>
-          <Btn title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}><Ic n="archive" /> Obsidian (.zip)</Btn>
-          <Btn onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}><Ic n="download" /> Tudo em Markdown</Btn>
-          <label className="btn" title="Escolha um backup e traga só as notas, só as tarefas ou só a agenda, sem mexer no resto"><Icon n="cloud" /> Restaurar só uma parte<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setParcial(JSON.parse(await f.text()) as Data) } catch { toast('Arquivo inválido') } }} /></label>
-          <label className="btn"><Icon n="cloud" /> Importar .json<input type="file" accept=".json" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (await confirmar('Substituir todos os dados atuais?', { ok: 'Substituir', perigo: true })) { replaceAll(d); toast('Dados importados') } } catch { toast('Arquivo inválido') } }} /></label>
-          <Btn variant="ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}><Ic n="sparkles" /> Começar do zero</Btn>
-          <Btn variant="ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={async () => { if (await confirmar('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)', { ok: 'Apagar tudo', perigo: true })) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
-        </div>
+            <Btn variant="sm ghost" title="Abre o app com dados de exemplo, para mostrar a alguém sem expor os seus" onClick={() => { const u = `${location.pathname}?convidado=1`; if (window.kairotecDesktop) location.href = u; else window.open(u, '_blank') }}><Ic n="eye" /> Modo convidado</Btn>
+            <Btn variant="sm ghost" onClick={async () => { if (await confirmar('Apagar todas as tarefas, eventos, notas e projetos de exemplo (e os seus)? Tema, nome e conexões ficam. Dá para desfazer logo em seguida.', { ok: 'Começar do zero', perigo: true })) startFresh() }}><Ic n="sparkles" /> Começar do zero</Btn>
+            <Btn variant="sm ghost" style={{ color: 'var(--bad)', marginLeft: 'auto' }} onClick={async () => { if (await confirmar('Apagar TODOS os dados locais? (o arquivo de nuvem não é apagado)', { ok: 'Apagar tudo', perigo: true })) { clearData().then(() => location.reload()) } }}>Resetar app</Btn>
+          </div></details>
+        </Sec>
+        <Sec id="ajuda" {...p} icon="❓" title="Ajuda e app" sub={mobile ? 'dicas, instalar, problemas' : 'atalhos, dicas, problemas'}>
+          <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="search" /></span><div style={{ flex: 1 }}><b>Como faço…</b><div className="muted" style={{ fontSize: 12 }}>Busque uma dúvida e veja onde fica cada coisa.</div></div>
+            <Btn variant="sm" onClick={() => window.dispatchEvent(new Event('kairotec:ajuda'))}>Abrir</Btn></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="compass" /></span><div style={{ flex: 1 }}><b>Tour com a Kai</b><div className="muted" style={{ fontSize: 12 }}>Ela mostra onde fica cada coisa.</div></div>
+          <Btn variant="sm" onClick={() => setSettings({ tourKai: false })}>Começar</Btn></div>
+        <div className="list-row"><span style={{ fontSize: 18 }}><Ic n="hand" /></span><div style={{ flex: 1 }}><b>Boas-vindas</b><div className="muted" style={{ fontSize: 12 }}>Ver de novo a configuração inicial.</div></div>
+          <Btn variant="sm" onClick={() => setSettings({ onboarded: false })}>Rever</Btn></div>
+          {!mobile && <details className="aj-mais"><summary><Ic n="keyboard" /> Atalhos</summary><Atalhos /></details>}
+          {!window.kairotecDesktop && <details className="aj-mais"><summary><Ic n="monitor" /> Instalar como app</summary><Instalar /></details>}
+          <details className="aj-mais"><summary><Ic n="stethoscope" /> Diagnóstico</summary><Diagnostico /></details>
+          <a className="btn sm ghost" style={{ marginTop: 8 }} href="https://mesferatus.github.io/kairotec/privacidade.html" target="_blank" rel="noreferrer"><Ic n="shield" /> Política de privacidade</a>
         </Sec>
       </motion.div>
       <RestaurarParte backup={parcial} fechar={() => setParcial(undefined)} />
