@@ -257,9 +257,9 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 
 /* temas / rotinas / ajustes */
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
-.tsw { border-radius: 18px; border: 2px solid var(--line); padding: 10px; cursor: pointer; background: var(--panel); text-align: left; color: var(--text); }
+.tsw { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; border-radius: 18px; border: 2px solid var(--line); padding: 10px; cursor: pointer; background: var(--panel); text-align: left; color: var(--text); }
 .tsw.on { border-color: var(--accent); }
-.tsw .pv { height: 56px; border-radius: 12px; display: grid; grid-template-columns: 30% 1fr; overflow: hidden; margin-bottom: 8px; }
+.tsw .pv { position: relative; flex: none; height: 56px; border-radius: 12px; display: grid; grid-template-columns: 30% 1fr; overflow: hidden; margin-bottom: 8px; }
 .agent { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: start; }
 .agent .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 18px; }
 .out { margin-top: 12px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; white-space: pre-wrap; }
@@ -1211,7 +1211,10 @@ body {
 [data-theme="noite"] { --kai-body: #dfe4ff; --kai-ink: #1a2050; --kai-acc: #5b67d6; --kai-cheek: #f0a6ca; }
 [data-theme="oliva"] { --kai-body: #e6efc2; --kai-ink: #2d3a1f; --kai-cheek: #f0b48a; }
 [data-theme="creme"] { --kai-body: #f3d9b8; --kai-ink: #362417; --kai-cheek: #f2a6a0; }
-.tsw-n { display: flex; align-items: center; gap: 6px; background: none !important; color: inherit; }
+.tsw-n { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; background: none !important; color: inherit; }
+.tsw-n > svg { flex: none; } .tsw-n b { font-size: 13px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tsw .pv-e { position: absolute; right: 7px; bottom: 5px; font-size: 16px; line-height: 1; }
+@media (max-width: 380px) { .tsw { padding: 8px; } .tsw-n { gap: 4px; } .tsw-n b { font-size: 12px; letter-spacing: -.02em; } }
 .settings-list { grid-auto-rows: max-content; align-content: start; } .sec-group { flex: none; }
 
 /* ---------- Projetos (entregas, marcos, pastas) ---------- */

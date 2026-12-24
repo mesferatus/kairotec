@@ -6,6 +6,9 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24e', data: '24/12/2026', itens: [
+    '🎨 Temas alinhados em Ajustes, cada um com a Kai do próprio tema. A fantasia escolhida não briga mais com o enfeite do tema.',
+  ] },
   { id: '2026-12-24d', data: '24/12/2026', itens: [
     '🛍️ Lojinha da Kai toda livre: bichinhos, brilhos, sons, comemorações e fundos sem preço, inclusive os que só chegariam em 2027.',
     '🎀 Todos os acessórios da Kai podem ser usados em qualquer nível.',

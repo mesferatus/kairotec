@@ -38,6 +38,8 @@ const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
   { id: 'acess', nome: '♿ Acessibilidade', temas: ['contraste'] },
 ]
 
+/** "Algodão-doce 🍭" → "Algodão-doce" (o emoji vai na prévia, para o nome caber numa linha). */
+const semEmoji = (n: string) => n.replace(/\s+[^\p{L}\p{N}\s]+$/u, '')
 /** Uma pasta do seletor: os temas (cada um com a Kai desenhada) só entram na tela quando a pasta abre. */
 function PastaTema({ aberta, titulo, children }: { aberta: boolean; titulo: ReactNode; children: ReactNode }) {
   const [abriu, setAbriu] = useState(aberta)
@@ -230,13 +232,13 @@ export default function Settings() {
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Tema" sub={cur.name}>
           <div className="pastas-tema">{PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{pa.nome}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
             <div className="themes">{pa.temas.map(id => THEMES.find(x => x.id === id)!).map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
-          <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div></div>
-          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} /><b style={{ fontSize: 13 }}>{t.name}</b></span></button>)}</div></PastaTema>)}
+          <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div><span className="pv-e" aria-hidden>{t.name.slice(semEmoji(t.name).length).trim()}</span></div>
+          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} pura /><b>{semEmoji(t.name)}</b></span></button>)}</div></PastaTema>)}
             <details className="pasta-tema" open={s.theme === 'meu'}><summary><b>🎨 Feito por você</b><small className="muted">1 tema</small></summary>
             <div className="themes">
             <button className={`tsw ${s.theme === 'meu' ? 'on' : ''}`} onClick={() => setSettings({ theme: 'meu', temaAuto: undefined, temaProprio: s.temaProprio ?? TEMA_PADRAO })}>
               <div className="pv" style={{ background: meu.fundo }}><div style={{ background: mix(meu.fundo, meu.destaque, .3) }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: meu.destaque }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: meu.texto, opacity: .5 }} /></div></div>
-              <span className="tsw-n"><span style={{ fontSize: 20 }}>🎨</span><b style={{ fontSize: 13 }}>Meu tema</b></span></button></div></details></div>
+              <span className="tsw-n"><span style={{ fontSize: 20 }}>🎨</span><b>Meu tema</b></span></button></div></details></div>
           {s.theme === 'meu' && <div className="auto-theme">
             <b>🎨 Monte seu tema</b>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
