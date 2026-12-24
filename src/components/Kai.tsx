@@ -34,10 +34,10 @@ const outfitStore = {
   sub: (cb: () => void) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kai-outfit'] }); return () => o.disconnect() },
 }
 const itensStore = {
-  get: () => (typeof document === 'undefined' ? '' : document.documentElement.dataset.kaiItensOff ?? ''),
-  sub: (cb: () => void) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kai-itens-off'] }); return () => o.disconnect() },
+  get: () => (typeof document === 'undefined' ? '' : `${document.documentElement.dataset.kaiItensOff ?? ''}|${document.documentElement.dataset.kaiItensOn ?? ''}`),
+  sub: (cb: () => void) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kai-itens-off', 'data-kai-itens-on'] }); return () => o.disconnect() },
 }
-const useItensOff = () => useSyncExternalStore(itensStore.sub, itensStore.get, () => '')
+const useItens = () => useSyncExternalStore(itensStore.sub, itensStore.get, () => '|').split('|').map(x => x.split(' '))
 const useOutfit = () => useSyncExternalStore(outfitStore.sub, outfitStore.get, () => '')
 
 /** Prévia da Kai com uma roupinha (para o guarda-roupa). */
@@ -122,7 +122,7 @@ const HAS_OWN_TOP = new Set(['cafe', 'nuvem', 'morango', 'abobora', 'bruxinha', 
 const NO_CELULAR = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 899px)').matches
 
 export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = { x: 0, y: 0 }, level = 0, form: forced, act }: { size?: number; mood?: Mood; look?: { x: number; y: number }; level?: number; form?: string; act?: KaiAct }) {
-  const itens = itensVisiveis(kaiLevel(level).n, useItensOff().split(' '))
+  const [itensOff, itensOn] = useItens(), itens = itensVisiveis(kaiLevel(level).n, itensOff, itensOn)
   const themeForm = useKaiForm(), form = forced ?? themeForm, outfit = useOutfit()
   const ritmo: RitmoKai = size < 40 ? 'parada' : NO_CELULAR ? 'calma' : 'viva'
   const roupa = roupaDoTema(form) ?? (outfit && outfit !== 'nenhuma' && !(HAS_OWN_TOP.has(form) && document.documentElement.dataset.kaiOutfitAuto === '1') ? outfit : undefined)

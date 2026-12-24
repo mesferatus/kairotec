@@ -6,6 +6,11 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24d', data: '24/12/2026', itens: [
+    '🛍️ Lojinha da Kai toda livre: bichinhos, brilhos, sons, comemorações e fundos sem preço, inclusive os que só chegariam em 2027.',
+    '🎀 Todos os acessórios da Kai podem ser usados em qualquer nível.',
+    '📂 Acessórios, guarda-roupa e lojinha agora abrem e fecham, e o app lembra como você deixou.',
+  ] },
   { id: '2026-12-24c', data: '24/12/2026', itens: [
     '🎀 Dá para tirar e colocar cada acessório da Kai (lacinho, cachecol, óculos, coroa…): na tela da Kai, toque no acessório na lista de níveis.',
   ] },
