@@ -3276,6 +3276,12 @@ textarea.ntitle { display: block; resize: none; field-sizing: content; overflow:
 
 /* Diário: calendário do mês de um lado, os dias do outro (no PC só os dias rolam) */
 .rc-open { flex: none; } .rc-open .rc-l { white-space: nowrap; } .rc-open.di-open { gap: 6px; } .di-open + .rc-open { margin-left: 0; } .di-open .ic-l { color: var(--accent); }
+/* Diário e Recibo: mesma altura; no celular, uma linha só deles, metade para cada */
+.pl-atalhos { display: flex; gap: 10px; margin-left: auto; align-self: center; } .pl-atalhos .rc-open { margin: 0; height: 34px; padding: 0 12px; justify-content: center; }
+@media (max-width: 899px) {
+  .pl-h:has(.pl-atalhos) { flex-wrap: wrap; row-gap: 12px; }
+  .pl-atalhos { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .pl-atalhos .rc-open { height: 44px; font-size: 14px; border-radius: 14px; }
+}
 .di { display: grid; gap: 14px; }
 .di-lado { padding: 14px; display: grid; gap: 10px; align-content: start; }
 .di-mes { display: flex; align-items: center; justify-content: space-between; } .di-mes b { font-family: var(--f-titulo); font-size: 17px; }

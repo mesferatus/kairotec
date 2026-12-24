@@ -45,11 +45,15 @@ test('escreve, marca o humor, acha na busca e continua lá ao voltar', async ({ 
   await expect(page.locator('.di-dia')).toHaveCount(0)
 })
 
-test('os dias não ficam um por cima do outro e os botões do Início não quebram a palavra', async ({ page }) => {
+test('os dias não ficam um por cima do outro e os botões do Início ficam alinhados', async ({ page, isMobile }) => {
   const muitos = { ...dados, diarioDias: Array.from({ length: 20 }, (_, i) => ({ id: `2026-01-${String(i + 1).padStart(2, '0')}`, texto: 'Escrevi bastante neste dia. '.repeat(8), editadoEm: '1' })) }
   await page.addInitScript(d => { localStorage.setItem('kairotec:data', JSON.stringify(d)); sessionStorage.setItem('kairotec:splash', '1') }, muitos)
   await page.goto('/')
-  for (const b of await page.locator('.rc-open').all()) expect((await b.boundingBox())!.height).toBeLessThan(40)
+  // Diário e Recibo: alinhados, do mesmo tamanho no celular e com respiro entre eles
+  await expect(page.locator('.rc-open')).toHaveCount(2)
+  const [d, r] = await Promise.all((await page.locator('.rc-open').all()).map(async b => (await b.boundingBox())!))
+  expect(Math.abs(d.y - r.y)).toBeLessThan(2); expect(d.height).toBeLessThan(48); expect(r.x - d.x - d.width).toBeGreaterThan(8)
+  if (isMobile) expect(Math.abs(d.width - r.width)).toBeLessThan(2)
   await page.getByRole('button', { name: 'Diário', exact: true }).click()
   await page.getByLabel('Buscar no diário').fill('escrevi bastante')
   await expect(page.locator('.di-dia')).toHaveCount(20)
