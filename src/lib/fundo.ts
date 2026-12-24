@@ -26,7 +26,7 @@ export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
       const h = agora.getHours() + agora.getMinutes() / 60, de = sol?.nasce ?? a.de ?? 7, ate = sol?.poe ?? a.ate ?? 19
       const escuro = a.sistema ? matchMedia('(prefers-color-scheme: dark)').matches : !(de <= ate ? h >= de && h < ate : h >= de || h < ate)
       const want = escuro ? a.noite : a.dia
-      if (live.current.settings.theme !== want) setSettings({ theme: want }) }
+      if (live.current.settings.theme !== want) setSettings({ theme: want, kaiOutfit: live.current.settings.kaiOutfit }) } // troca sozinha: mantém a roupa
     tick(); const i = setInterval(tick, 60000)
     const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', tick)
     return () => { clearInterval(i); mq.removeEventListener?.('change', tick) }

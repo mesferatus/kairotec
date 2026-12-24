@@ -14,6 +14,7 @@ import { syncAll, loadHandles, type SyncState } from './sync'
 import { juntarJanelas, mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
 import { temaExiste } from './temas'
+import { aoTrocarTema, soltarRoupaPresa } from './temasRoupa'
 import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
@@ -73,7 +74,7 @@ Ctrl+K abre a busca · N cria tarefa · Alt+1…6 troca de aba
 - [x] Abrir o app pela primeira vez` },
       { id: uid(), title: 'Ideias de BI', icon: '📊', cover: 'cafe', parentId: 'n-welcome', folder: 'Trabalho', tags: ['bi'], updatedAt: now, body: '# Ideias de BI\n\n- Lead time por fornecedor\n- Curva ABC de peças\n- OTIF semanal #logistica' },
     ],
-    settings: { theme: 'cafe', userName: '', weekStart: 1, autoExcel: true, autoCloud: true },
+    settings: { theme: 'cafe', userName: '', weekStart: 1, autoExcel: true, autoCloud: true, kaiRoupaRevista: true },
   }
 }
 
@@ -81,6 +82,7 @@ Ctrl+K abre a busca · N cria tarefa · Alt+1…6 troca de aba
 export function fromJson(raw: string): Data {
   const d = { ...seed(), ...JSON.parse(raw) }
   if (!temaExiste(d.settings.theme)) d.settings = { ...d.settings, theme: 'cafe' }
+  d.settings = soltarRoupaPresa(d.settings)
   return d
 }
 
@@ -372,7 +374,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       mut(d => ({ ...d, timer: { taskId, start: new Date().toISOString(), mode }, tasks: d.tasks.map(t => t.id === taskId && (t.status === 'todo' || t.status === 'backlog') ? { ...t, status: 'doing' } : t) }))
     },
     stopTimer,
-    setSettings: (s) => mut(d => ({ ...d, settings: { ...d.settings, ...s } })),
+    setSettings: (s) => mut(d => ({ ...d, settings: { ...d.settings, ...aoTrocarTema(d.settings, s) } })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [])
 

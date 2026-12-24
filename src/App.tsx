@@ -19,7 +19,7 @@ import { Meeting } from './components/Meeting'
 import { updateWidget, lugaresParaAndroid, lugaresJaAvisados } from './lib/widget'
 import { monthlyReport, prevMonthKey } from './lib/monthly'
 import { achievements, OUTFITS } from './lib/wellbeing'
-import { temaDaRoupa } from './lib/temasRoupa'
+import { DO_TEMA, temaDaRoupa } from './lib/temasRoupa'
 import { itemEmUso } from './lib/loja'
 import { season } from './lib/life'
 import { logErro } from './lib/diag'
@@ -398,7 +398,7 @@ function Shell() {
   useEffect(() => {
     if (prevGot.current !== null && gotIds.length > prevGot.current.length) {
       const novo = achievements(live.current).filter(a => a.got && !prevGot.current!.split(',').includes(a.id))[0]
-      if (novo) { play('fanfare'); setPartyIcon(novo.icon); setParty(p => p + 1); kaiDo('loop'); { const tm = temaDaRoupa(novo.outfit); toast(`🏆 Conquista: ${novo.title}! ${OUTFITS[novo.outfit]}${tm ? ` + tema ${tm.name}` : ''}`, tm ? { label: 'Usar o tema', run: () => setSettings({ theme: tm.id, kaiOutfit: novo.outfit, temaAuto: undefined }) } : undefined) } }
+      if (novo) { play('fanfare'); setPartyIcon(novo.icon); setParty(p => p + 1); kaiDo('loop'); { const tm = temaDaRoupa(novo.outfit); toast(`🏆 Conquista: ${novo.title}! ${OUTFITS[novo.outfit]}${tm ? ` + tema ${tm.name}` : ''}`, tm ? { label: 'Usar o tema', run: () => setSettings({ theme: tm.id, kaiOutfit: DO_TEMA, temaAuto: undefined }) } : undefined) } }
     }
     prevGot.current = gotIds
   }, [gotIds]) // eslint-disable-line react-hooks/exhaustive-deps

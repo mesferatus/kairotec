@@ -12,7 +12,7 @@ import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../componen
 import { itensLigados, itensVisiveis, TROCADO_POR } from '../lib/niveis'
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
-import { TEMAS_ROUPA, temaDaRoupa } from '../lib/temasRoupa'
+import { DO_TEMA, TEMAS_ROUPA, roupaDaKai, temaDaRoupa } from '../lib/temasRoupa'
 import { ITENS_LOJA, NOMES_CAT, itemEmUso, type CategoriaLoja } from '../lib/loja'
 import { iso } from '../lib/date'
 import { season } from '../lib/life'
@@ -57,6 +57,7 @@ export default function Assistant() {
   useEffect(() => { if (typeof acc === 'number' && hist[hist.length - 1]?.a !== acc) setSettings({ kaiHist: pushAccuracy(hist, acc) }) }, [acc]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopSpeaking(), [])
   const achs = achievements(data)
+  const vestida = roupaDaKai(data.settings.theme, data.settings.kaiOutfit ?? season() ?? undefined, !data.settings.kaiOutfit)
   const perfil = data.settings.kaiImitar !== false ? styleProfile(data.settings.kaiFrases ?? []) : null
 
   return <Page>
@@ -145,22 +146,22 @@ export default function Assistant() {
         </Dobra>
         <Dobra titulo="👗 Guarda-roupa da Kai" sub="roupas e fantasias · tudo livre" {...dobra('roupas')}>
           <div className="kai-ward">
-            <button className={`kai-outfit ${data.settings.kaiOutfit === 'nenhuma' || (!data.settings.kaiOutfit && !season()) ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: 'nenhuma' })}><span className="ko-face"><OutfitPreview o="nenhuma" /></span><small>Sem roupa</small></button>
-            {season() && <button className={`kai-outfit ${data.settings.kaiOutfit === season() || !data.settings.kaiOutfit ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: season() })} title="Roupinha da estação — só nesta época!"><span className="ko-face"><OutfitPreview o={season()!} /></span><small>{OUTFITS[season()!]}</small><i>da estação ✨</i></button>}
+            <button className={`kai-outfit ${!vestida ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: 'nenhuma' })}><span className="ko-face"><OutfitPreview o="nenhuma" /></span><small>Sem roupa</small></button>
+            {season() && <button className={`kai-outfit ${vestida === season() ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: season() })} title="Roupinha da estação — só nesta época!"><span className="ko-face"><OutfitPreview o={season()!} /></span><small>{OUTFITS[season()!]}</small><i>da estação ✨</i></button>}
             {achs.map(a => { const tm = temaDaRoupa(a.outfit); return <div key={a.id} className="ko-wrap">
-              <button title={`${OUTFITS[a.outfit]} · ${a.got ? 'conquista feita!' : `${a.desc} (${a.progress})`}`} className={`kai-outfit ${data.settings.kaiOutfit === a.outfit ? 'on' : ''}`}
+              <button title={`${OUTFITS[a.outfit]} · ${a.got ? 'conquista feita!' : `${a.desc} (${a.progress})`}`} className={`kai-outfit ${vestida === a.outfit ? 'on' : ''}`}
                 onClick={() => { setSettings({ kaiOutfit: a.outfit }); play('pop') }}>
                 <span className="ko-face"><OutfitPreview o={a.outfit} /></span>
                 <small>{OUTFITS[a.outfit].replace(/ \S+$/, '')}</small><i>{a.got ? '🏆' : a.icon} {a.title}</i></button>
-              {tm && <button className={`ko-tema-b ${data.settings.theme === tm.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: tm.id, kaiOutfit: a.outfit, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${tm.name} (a Kai já vem vestida)`}>🎨 {tm.name}</button>}
+              {tm && <button className={`ko-tema-b ${data.settings.theme === tm.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: tm.id, kaiOutfit: DO_TEMA, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${tm.name} (a Kai já vem vestida)`}>🎨 {tm.name}</button>}
             </div> })}
           </div>
           <b className="ko-sub">🎭 Fantasias</b>
           <div className="kai-ward">
             {TEMAS_ROUPA.filter(t => t.fantasia).map(t => <div key={t.id} className="ko-wrap">
-              <button title={OUTFITS[t.roupa]} className={`kai-outfit ${data.settings.kaiOutfit === t.roupa ? 'on' : ''}`} onClick={() => { setSettings({ kaiOutfit: t.roupa }); play('pop') }}>
+              <button title={OUTFITS[t.roupa]} className={`kai-outfit ${vestida === t.roupa ? 'on' : ''}`} onClick={() => { setSettings({ kaiOutfit: t.roupa }); play('pop') }}>
                 <span className="ko-face"><OutfitPreview o={t.roupa} /></span><small>{OUTFITS[t.roupa].replace(/ \S+$/, '')}</small></button>
-              <button className={`ko-tema-b ${data.settings.theme === t.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: t.id, kaiOutfit: t.roupa, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${t.name} (a Kai já vem vestida)`}>🎨 {t.name}</button>
+              <button className={`ko-tema-b ${data.settings.theme === t.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: t.id, kaiOutfit: DO_TEMA, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${t.name} (a Kai já vem vestida)`}>🎨 {t.name}</button>
             </div>)}
           </div>
         </Dobra>

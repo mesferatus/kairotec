@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { KAI_LEVELS, itensVisiveis, kaiLevel, lugaresLivres, roupaVenceTema } from '../lib/niveis'
-import { TEMAS_ROUPA, roupaDoTema } from '../lib/temasRoupa'
+import { DO_TEMA, TEMAS_ROUPA, aoTrocarTema, roupaDaKai, roupaDoTema, soltarRoupaPresa } from '../lib/temasRoupa'
 import { THEMES, LIGHT, temaExiste } from '../lib/temas'
 import { OUTFITS } from '../lib/wellbeing'
 import { DOODLES } from '../lib/art'
@@ -66,5 +66,27 @@ describe('níveis da Kai', () => {
   it('acessório de nível dá lugar à roupa que ocupa o mesmo lugar', () => {
     expect(lugaresLivres('pirata')).toEqual({ cabeca: false, rosto: false, pescoco: true, costas: true })
     expect(lugaresLivres()).toEqual({ cabeca: true, rosto: true, pescoco: true, costas: true })
+  })
+})
+
+describe('a roupa não fica presa ao trocar de tema', () => {
+  it('trocar de tema tira o gatinho; a roupa posta depois vale', () => {
+    let s: { theme: string; kaiOutfit?: string } = { theme: 'gatinho', kaiOutfit: 'gatinho' }
+    s = { ...s, ...aoTrocarTema(s, { theme: 'lavanda' }) }
+    expect(s.kaiOutfit).toBe(DO_TEMA); expect(roupaDaKai(s.theme, s.kaiOutfit)).toBeUndefined()
+    s = { ...s, ...aoTrocarTema(s, { theme: 'pirata' }) }; expect(roupaDaKai(s.theme, s.kaiOutfit)).toBe('pirata')
+    s = { ...s, ...aoTrocarTema(s, { kaiOutfit: 'fada' }) }; expect(roupaDaKai(s.theme, s.kaiOutfit)).toBe('fada')
+  })
+  it('a troca automática de dia e noite mantém a roupa', () => {
+    expect(aoTrocarTema({ kaiOutfit: 'fada' }, { theme: 'kai', kaiOutfit: 'fada' }).kaiOutfit).toBe('fada')
+  })
+  it('sem roupa vale em tema de fantasia, e a da estação só entra sozinha onde não há enfeite', () => {
+    expect(roupaDaKai('pirata', 'nenhuma')).toBeUndefined(); expect(roupaDaKai('kai', 'natal', true)).toBe('natal')
+    expect(roupaDaKai('lavanda', 'natal', true)).toBeUndefined(); expect(roupaDaKai('pirata', 'natal', true)).toBe('pirata')
+  })
+  it('quem já estava com a roupa presa é solto uma vez só', () => {
+    const s = soltarRoupaPresa({ theme: 'lavanda', kaiOutfit: 'gatinho' }); expect(s.kaiOutfit).toBe(DO_TEMA)
+    expect(soltarRoupaPresa({ ...s, kaiOutfit: 'gatinho' }).kaiOutfit).toBe('gatinho')
+    expect(soltarRoupaPresa({ theme: 'lavanda', kaiOutfit: 'nenhuma' }).kaiOutfit).toBe('nenhuma')
   })
 })

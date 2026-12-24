@@ -6,6 +6,9 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-24h', data: '24/12/2026', itens: [
+    '🎨 Trocou de tema, a Kai troca junto: a roupa de gato (ou outra) não fica mais presa em todos os temas. Para usar outra roupa, escolha no guarda-roupa depois do tema.',
+  ] },
   { id: '2026-12-24g', data: '24/12/2026', itens: [
     '🎵 Cada tema tem a sua própria música da dancinha: samba no Brasil, valsa no Jardim, videogame no Arcade… Troque o tema e dê dois cliques na Kai.',
   ] },
