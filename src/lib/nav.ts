@@ -10,3 +10,7 @@ export type AbaKai = 'conversa' | 'rotinas' | 'config'
 let abaKai: 'conversa' | 'config' = 'conversa'
 export const pedirAbaKai = (a: 'conversa' | 'config') => { abaKai = a }
 export const pegarAbaKai = () => { const a = abaKai; abaKai = 'conversa'; return a }
+/** Dia do Diário pedido pela busca (AAAA-MM-DD), consumido pela tela do Diário (mesmo se ela ainda não montou). */
+let dia: string | undefined
+export const pedirDia = (d: string) => { dia = d; window.dispatchEvent(new Event('kairotec:abrir-dia')) }
+export const pegarDia = () => { const d = dia; dia = undefined; return d }

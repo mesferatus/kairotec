@@ -17,7 +17,7 @@ export const AJUDA: Ajuda[] = [
   { g: 'Caderno', t: 'Comandos do editor', r: 'Digite / na página: títulos, listas, tabela, banco de dados, código, desenho, áudio, imagem e mais. [[ liga a outra página.' },
   { g: 'Caderno', t: 'Página com senha', r: 'Menu ⋯ da página → “🔐 Proteger com senha”. O conteúdo fica cifrado. Sem a senha, não há como recuperar.' },
   { g: 'Caderno', t: 'Abrir página em outra janela ou lado a lado', r: 'Menu ⋯ → “🪟 Abrir em outra janela” ou “◫ Abrir outra página ao lado” (PC). As janelas se atualizam juntas.' },
-  { g: 'Caderno', t: 'Página de hoje (diário)', r: 'No painel de páginas, menu ⋯ → “Página de hoje”: cria ou abre a página do dia na pasta Diário.' },
+  { g: 'Caderno', t: 'Diário', r: 'No Início, toque em “Diário”, ao lado do Recibo: todos os seus dias numa tela só, com o que a Kai escreveu, seu humor e suas anotações.' },
   { g: 'Kai', t: 'O que a Kai sabe fazer', r: 'Pergunte “o que você sabe fazer?”. Ela cria e muda tarefas, planeja o dia e a semana, faz relatórios, lembretes, fórmulas do Excel, responde sobre seus números com gráfico e muito mais.' },
   { g: 'Kai', t: 'Lembrete por hora ou por lugar', r: '“me lembra de ligar pro fornecedor às 15h”. Por lugar: salve o lugar em Ajustes → Lembretes e foco → 📍 Lugares e diga “quando chegar na empresa”.' },
   { g: 'Kai', t: 'Cérebro da Kai (responder qualquer coisa)', r: 'Kai → Configurar. No PC ela baixa o cérebro uma vez do GitHub e responde sem internet.' },

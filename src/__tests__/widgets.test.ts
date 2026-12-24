@@ -38,7 +38,7 @@ describe('widgets da área de trabalho', () => {
 import { makeRoutines } from '../lib/rotinas'
 import type { Data } from '../lib/types'
 describe('rotinas novas', () => {
-  const api = { upsertTask: () => undefined, upsertEvent: () => undefined, upsertNote: () => undefined, toast: () => undefined }
+  const api = { upsertTask: () => undefined, upsertEvent: () => undefined, upsertNote: () => undefined, guardarNoDiario: () => undefined, toast: () => undefined }
   const base = { version: 1, projects: [], notes: [], events: [], tasks: [], settings: { theme: 'cafe', userName: '', weekStart: 1, autoExcel: false, autoCloud: false } } as unknown as Data
   it('rodam com dados vazios sem quebrar', () => {
     for (const r of makeRoutines(api)) expect(typeof r.run(base).text).toBe('string')

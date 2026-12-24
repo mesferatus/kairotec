@@ -54,7 +54,7 @@ import { speak, setVozAparelho } from './lib/speech'
 import { iso } from './lib/date'
 import { temaDoLink } from './lib/tema'
 import { buscarClima, climaGuardado, reacaoClima, type Clima } from './lib/clima'
-import { paginaDiarioKai, tituloDiarioKai } from './lib/diarioKai'
+import { guardarPaginasNoDiario } from './lib/diario'
 import { Lock } from './components/Lock'
 import { Evening } from './components/Evening'
 import { applyPairCode, pullSync } from './lib/cloudsync'
@@ -65,9 +65,9 @@ import { useReminders, useKaiReminders, useLembretesLugar, notify, listenNotifAc
 import Dashboard from './views/Dashboard'
 import { Ic } from './components/Ic'
 // telas menos usadas carregam sob demanda (abre mais rápido); depois que o app abre, já busca em segundo plano
-const carregar = { Calendar: () => import('./views/Calendar'), Board: () => import('./views/Board'), Notes: () => import('./views/Notes'), Settings: () => import('./views/Settings'), Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets') }
+const carregar = { Calendar: () => import('./views/Calendar'), Board: () => import('./views/Board'), Notes: () => import('./views/Notes'), Settings: () => import('./views/Settings'), Routines: () => import('./views/Routines'), Insights: () => import('./views/Insights'), Assistant: () => import('./views/Assistant'), Ideas: () => import('./views/Ideas'), Wellbeing: () => import('./views/Wellbeing'), Widgets: () => import('./views/Widgets'), Diario: () => import('./views/Diario') }
 const Calendar = lazy(carregar.Calendar), Board = lazy(carregar.Board), Notes = lazy(carregar.Notes), Settings = lazy(carregar.Settings)
-const Routines = lazy(carregar.Routines), Insights = lazy(carregar.Insights), Assistant = lazy(carregar.Assistant), Ideas = lazy(carregar.Ideas), Wellbeing = lazy(carregar.Wellbeing), Widgets = lazy(carregar.Widgets)
+const Routines = lazy(carregar.Routines), Insights = lazy(carregar.Insights), Assistant = lazy(carregar.Assistant), Ideas = lazy(carregar.Ideas), Wellbeing = lazy(carregar.Wellbeing), Widgets = lazy(carregar.Widgets), Diario = lazy(carregar.Diario)
 
 /** `dentro`: a tela mora dentro de outra (sem item próprio no menu); a tela-mãe tem o caminho até ela. */
 const NAV = [
@@ -81,10 +81,11 @@ const NAV = [
   { id: 'insights', l: 'Insights', i: 'chart', k: '7', C: Insights, mob: false },
   { id: 'rotinas', l: 'Rotinas', i: 'bolt', k: '8', C: Routines, mob: false, dentro: 'assistente' },
   { id: 'widgets', l: 'Widgets', i: 'grid', k: '', C: Widgets, mob: false, dentro: 'ajustes' },
+  { id: 'diario', l: 'Diário', i: 'note', k: '', C: Diario, mob: false, dentro: 'inicio' },
   { id: 'ajustes', l: 'Ajustes', i: 'gear', k: '9', C: Settings, mob: false },
 ]
 /** ícones alegres (opção em Ajustes → Aparência) */
-const EMOJI_TELA: Record<string, string> = { inicio: '🏡', calendario: '📅', entregas: '🚚', notas: '📒', assistente: '💛', ideias: '💡', bemestar: '🌿', insights: '📊', rotinas: '⚡', widgets: '🧩', ajustes: '⚙️' }
+const EMOJI_TELA: Record<string, string> = { inicio: '🏡', calendario: '📅', entregas: '🚚', notas: '📒', assistente: '💛', ideias: '💡', bemestar: '🌿', insights: '📊', rotinas: '⚡', widgets: '🧩', diario: '📔', ajustes: '⚙️' }
 const NOMES_TELA: Record<string, string> = Object.fromEntries(NAV.map(n => [n.id, n.l]))
 const LEGACY: Record<string, string> = { painel: 'inicio', planner: 'calendario', agenda: 'calendario' }
 
@@ -183,17 +184,13 @@ function Shell() {
     go(); atalho(); arq(); foco(); fotos(); const v = () => { if (!document.hidden) { go(); atalho(); arq(); foco(); fotos() } }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // Diário da Kai: a página do mês no caderno (pasta Diário) se reescreve sozinha a cada 30 min
+  // o Diário tem tela própria: páginas de diário das versões antigas (ou de um aparelho ainda não atualizado) vão para lá
   useEffect(() => {
-    if (locked) return
-    const roda = () => { const d = live.current; if (d.settings.diarioKai === false || !d.settings.onboarded) return
-      const agora = new Date(), chave = iso(agora).slice(0, 7), md = paginaDiarioKai(d, agora.getFullYear(), agora.getMonth(), agora); if (!md) return
-      const ja = d.notes.find(n => n.diarioKai === chave && !n.trashed)
-      if (ja) { if (ja.body !== md) upsertNote({ id: ja.id, body: md, doc: undefined }); return }
-      let pasta = (d.settings.pastasNotas ?? []).find(p => p.nome === 'Diário')
-      if (!pasta) { pasta = { id: Math.random().toString(36).slice(2, 10), nome: 'Diário' }; setSettings({ pastasNotas: [...(d.settings.pastasNotas ?? []), pasta] }) }
-      upsertNote({ title: tituloDiarioKai(agora.getFullYear(), agora.getMonth()), icon: '💛', folder: 'Geral', pasta: pasta.id, diarioKai: chave, locked: true, body: md }) }
-    const t = setTimeout(roda, 8000), i = setInterval(roda, 30 * 60e3); return () => { clearTimeout(t); clearInterval(i) }
+    if (locked || CONVIDADO) return
+    const roda = (abrindo: boolean) => { if (!abrindo && viewRef.current === 'notas') return // não mexe na página que você pode estar editando
+      const r = guardarPaginasNoDiario(live.current); if (!r) return
+      replaceAll(r.data); toast(`📔 Seu diário agora fica num lugar só: juntei ${r.paginas === 1 ? 'uma página' : `${r.paginas} páginas`} do caderno`, { label: 'Abrir', run: () => setView('diario') }) }
+    const t = setTimeout(() => roda(true), 1500), i = setInterval(() => roda(false), 10 * 60e3); return () => { clearTimeout(t); clearInterval(i) }
   }, [locked]) // eslint-disable-line react-hooks/exhaustive-deps
   // resumo da manhã: uma vez por dia, mostra (e fala, se a voz estiver ligada)
   useEffect(() => {

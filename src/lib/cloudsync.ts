@@ -1,3 +1,4 @@
+import { juntarDias } from './diario'
 import type { Data } from './types'
 import { maisRecente } from './carimbo'
 import { lerSegredo, gravarSegredo } from './segredo'
@@ -105,7 +106,7 @@ export function mergeData(local: Data, remote: Data): Data {
     kpis: byId(local.kpis, remote.kpis, maisRecente),
     listas: byId(local.listas, remote.listas, maisRecente),
     cartoes: { ...remote.cartoes, ...local.cartoes },
-    habitos, diario: [...diario.values()], apagados,
+    habitos, diario: [...diario.values()], diarioDias: byId(local.diarioDias, remote.diarioDias, juntarDias), apagados,
     settings: { ...remote.settings, ...local.settings, kai: byId((local.settings.kai ?? []).map(k => ({ ...k, id: k.frase })), (remote.settings.kai ?? []).map(k => ({ ...k, id: k.frase }))).map(({ frase, intent }) => ({ frase, intent })), kaiXp: Math.max(local.settings.kaiXp ?? 0, remote.settings.kaiXp ?? 0), diasDeUso: [...new Set([...(local.settings.diasDeUso ?? []), ...(remote.settings.diasDeUso ?? [])])].sort().slice(-400) },
     updatedAt: new Date().toISOString(),
   }

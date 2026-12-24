@@ -10,8 +10,8 @@ const dados = { version: 1, updatedAt: '2026-01-01T00:00:00Z',
   events: [{ id: 'e1', title: 'Reunião de alinhamento semanal com fornecedores', date: hoje, start: '09:00', end: '10:00' }],
   notes: [{ id: 'n1', title: 'Página de teste', icon: '📄', body: 'Texto', folder: 'Geral', tags: [], updatedAt: '2026-01-01T00:00:00Z' }],
   settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999', noiteDia: hoje } }
-const TELAS = ['inicio', 'calendario', 'entregas', 'notas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'ajustes']
-const FIXAS = ['inicio', 'insights', 'widgets', 'ajustes']
+const TELAS = ['inicio', 'calendario', 'entregas', 'notas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'diario', 'ajustes']
+const FIXAS = ['inicio', 'insights', 'widgets', 'diario', 'ajustes']
 
 test('nenhuma tela vaza para os lados', async ({ page, isMobile }) => {
   const erros: string[] = []; page.on('pageerror', e => erros.push(e.message))

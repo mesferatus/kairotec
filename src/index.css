@@ -3273,3 +3273,31 @@ textarea.ntitle { display: block; resize: none; field-sizing: content; overflow:
 .aj-mais > summary { cursor: pointer; padding: 10px 2px; font-size: 14px; font-weight: 600; }
 .aj-mais > summary small { font-weight: 400; margin-left: 6px; }
 .aj-mais > .row.wrap { gap: 8px; padding: 4px 0 8px; }
+
+/* Diário: calendário do mês de um lado, os dias do outro (no PC só os dias rolam) */
+.rc-open { flex: none; } .rc-open .rc-l { white-space: nowrap; } .rc-open.di-open { gap: 6px; } .di-open + .rc-open { margin-left: 0; } .di-open .ic-l { color: var(--accent); }
+.di { display: grid; gap: 14px; }
+.di-lado { padding: 14px; display: grid; gap: 10px; align-content: start; }
+.di-mes { display: flex; align-items: center; justify-content: space-between; } .di-mes b { font-family: var(--f-titulo); font-size: 17px; }
+.di-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; } .di-cal small { font-size: 11px; color: var(--muted); }
+.di-d { height: 44px; padding: 0; display: grid; align-content: center; justify-items: center; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 13px; line-height: 1.1; cursor: pointer; }
+.di-d i { font-style: normal; font-size: 13px; height: 16px; line-height: 16px; color: var(--accent); }
+.di-d:hover:not(:disabled) { background: var(--hover); } .di-d:disabled { opacity: .4; cursor: default; }
+.di-d.cheio { background: var(--panel); color: var(--text); font-weight: 600; } .di-d.hoje { border-color: var(--accent); color: var(--text); } .di-d.on { background: var(--accent-soft); color: var(--text); }
+.di-res { margin: 0; font-size: 13px; }
+.di-dias { display: grid; grid-auto-rows: max-content; gap: 12px; align-content: start; min-width: 0; outline-offset: -2px; }
+.di-dia { padding: 14px 16px; gap: 10px; min-width: 0; scroll-margin-top: 12px; }
+.di-dia header { display: flex; align-items: center; gap: 8px; min-height: 34px; } .di-dia h2 { margin: 0; font-family: var(--f-titulo); font-size: 16px; min-width: 0; } .di-dia header .btn { margin-left: auto; } .di-humor { font-size: 20px; }
+.di-faces { display: flex; gap: 6px; } .di-faces button { width: 44px; height: 44px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); font-size: 22px; padding: 0; cursor: pointer; } .di-faces button.on { border-color: var(--accent); background: var(--accent-soft); }
+.di-kai { border-left: 3px solid var(--accent); padding-left: 12px; } .di-kai p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.di-dia small { color: var(--muted); font-size: 12px; } .di-dia small .ic-l { color: var(--accent); }
+.di-txt { width: 100%; min-height: 84px; height: auto; max-height: 50vh; resize: vertical; field-sizing: content; line-height: 1.5; }
+.di-meu, .di-fecha .md { font-size: 14.5px; overflow-wrap: anywhere; }
+.di-plano ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+.di-fecha summary { cursor: pointer; font-size: 13px; padding: 6px 0; color: var(--muted); }
+.di-pgs { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (min-width: 900px) {
+  .page > .di { flex: 1 1 auto; min-height: 0; grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
+  .di-lado { overflow-y: auto; align-self: start; max-height: 100%; }
+  .di-dias { overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { entradaDoDia, paginaDiarioKai, tituloDiarioKai } from '../lib/diarioKai'
+import { entradaDoDia } from '../lib/diarioKai'
 import { anoEmNumeros } from '../lib/anoEmNumeros'
 import { mapaFoco } from '../lib/insights'
 import { passosSugeridos, cargaDoDia, foraDoExpediente } from '../lib/tarefasExtra'
@@ -14,9 +14,6 @@ describe('Diário da Kai', () => {
     const d = base(); d.tasks = [{ id: 't', title: 'Fechar frete', status: 'done', priority: 'media', doneAt: '2026-12-10', due: '2026-12-11', createdAt: '2026-12-01' } as Data['tasks'][number]]
     expect(entradaDoDia(d, '2026-12-10')).toContain('Fechar frete')
     expect(entradaDoDia(d, '2026-12-09')).toBeNull()
-    const md = paginaDiarioKai(d, 2026, 11, new Date(2026, 11, 20, 12))!
-    expect(md).toContain('10'); expect(tituloDiarioKai(2026, 11)).toBe('Diário da Kai · Dezembro 2026')
-    expect(paginaDiarioKai(base(), 2026, 11, new Date(2026, 11, 20, 12))).toBeNull()
   })
 })
 

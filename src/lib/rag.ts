@@ -8,6 +8,7 @@
  *    Os vetores ficam guardados no aparelho (IndexedDB) e só são recalculados quando a nota muda.
  */
 import type { Data, Note } from './types'
+import { diarioComoNotas } from './diario'
 import { kvGet, kvSet } from './idb'
 
 export interface Chunk { id: string; noteId: string; title: string; text: string }
@@ -76,7 +77,7 @@ const cos = (a: number[], b: number[]) => { let s = 0; for (let i = 0; i < a.len
 
 /** Calcula (só o que mudou) e guarda os vetores das notas. */
 export async function indexNotes(d: Data, onProg?: (done: number, total: number) => void): Promise<number> {
-  const emb = await loadEmbedder(), chunks = chunksOf(d.notes)
+  const emb = await loadEmbedder(), chunks = chunksOf([...d.notes, ...diarioComoNotas(d)])
   const old = (await kvGet<Store>(KEY).catch(() => undefined)) ?? {}, store: Store = {}
   const todo = chunks.filter(c => { const h = hash(c.title + c.text), o = old[c.id]; if (o && o.h === h) { store[c.id] = o; return false } return true })
   for (let i = 0; i < todo.length; i += 8) {
@@ -90,7 +91,7 @@ export async function indexNotes(d: Data, onProg?: (done: number, total: number)
 
 /** Busca híbrida: palavras + significado (quando ligado), com fusão por posição (RRF). */
 export async function retrieve(d: Data, q: string, k = 4): Promise<Hit[]> {
-  const chunks = chunksOf(d.notes); if (!chunks.length) return []
+  const chunks = chunksOf([...d.notes, ...diarioComoNotas(d)]); if (!chunks.length) return []
   const kw = keywordSearch(chunks, q, 8)
   if (!semanticOn()) return kw.slice(0, k)
   try {

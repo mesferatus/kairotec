@@ -81,8 +81,10 @@ export interface Note {
   pasta?: string
   /** página de índice automático desta pasta (id da pasta) */
   indicePasta?: string
-  /** página mensal do Diário da Kai ('2026-12') */
+  /** página mensal do Diário da Kai ('2026-12'), de versões antigas: hoje o diário tem tela própria */
   diarioKai?: string
+  /** o texto desta página já foi para o Diário; se você tirar a página da lixeira, ela fica no caderno */
+  noDiario?: boolean
   trashed?: boolean; wide?: boolean
   /** compartilhada só leitura por link (id do Gist) */
   shareId?: string
@@ -119,6 +121,22 @@ export interface ModeloTarefa { id: string; nome: string; titulo: string; checkl
 /** modelo de projeto: tarefas com o dia relativo ao início */
 export interface ModeloProjeto { id: string; name: string; icon: string; color: string; tasks: { title: string; dia: number; horas?: number; prioridade?: Priority }[]; meu?: boolean }
 /** modelo de página feito por você (a partir de uma nota) */
+/** Um dia do Diário. O parágrafo da Kai e o humor não ficam aqui: são calculados (lib/diarioKai.ts) ou estão em `diario`. */
+export interface DiaDiario {
+  /** o dia (AAAA-MM-DD) */
+  id: string
+  /** o que você escreveu */
+  texto?: string
+  /** plano para o dia seguinte (rotina da noite) */
+  plano?: string[]
+  /** resumo da rotina "Fechamento do dia" */
+  fechamento?: string
+  /** texto das páginas antigas do caderno; '' = já juntado ao `texto` ou apagado por você */
+  antigo?: string
+  /** parágrafo antigo da Kai, quando as tarefas daquele dia não existem mais */
+  kai?: string
+  editadoEm?: string
+}
 interface ModeloNota { id: string; name: string; icon: string; cover?: string; body: string; doc?: unknown[] }
 export interface RotinaAgenda { on: boolean; dia: number; hora: string; ultimo?: string }
 export interface Settings { /** a roupa que ficava presa ao trocar de tema já foi revista (lib/temasRoupa.ts) */ kaiRoupaRevista?: boolean; /** acessórios de nível da Kai desligados (ids de lib/niveis.ts) */ kaiItensOff?: string[]; /** acessórios postos antes de chegar no nível deles */ kaiItensOn?: string[]; /** seções abertas na tela da Kai (começam recolhidas) */ kaiSecoes?: string[]; /** fonte OpenDyslexic no app todo */ fonteDislexia?: boolean; /** tamanho de cada cartão do Início */ tamanhoCartao?: Record<string, 'p' | 'm' | 'g'>; /** personalidade da Kai */ kaiPersona?: 'animada' | 'calma' | 'direta'; /** "Ei, Kai" com o app aberto */ eiKai?: boolean; /** deixa o cérebro local carregado quando o PC está parado */ manterCerebro?: boolean; /** "foco num projeto": o app mostra só ele até a hora */ focoProjeto?: { id: string; ate: string }; /** as 3 da semana escolhidas na revisão guiada */ tresDaSemana?: { semana: string; ids: string[] }; /** ciclos do pomodoro em minutos */ pomodoro?: { foco: number; pausa: number; longa: number; cada: number }; /** aviso para outro serviço quando concluir tarefa */ webhookConcluir?: string; /** metas de longo prazo (1 a 3 anos) */ metasLongas?: { id: string; titulo: string; ano: number }[]; /** ícones coloridos (emoji) no menu */ iconesAlegres?: boolean; /** cartões escondidos no Insights */ insightsOcultos?: string[]; /** false desliga o clima da Kai */ clima?: boolean; /** esconde tarefas do trabalho fora do horário */ fimExpediente?: { hora: string; projetos: string[]; fds?: boolean }; /** false desliga o Diário da Kai */ diarioKai?: boolean; /** voz do aparelho escolhida */ vozAparelho?: string; /** cantos retos em vez de arredondados */ cantos?: 'retos'; theme: string; userName: string; weekStart: 0 | 1; autoExcel: boolean; autoCloud: boolean; onboarded?: boolean; reminders?: boolean; outlookAuto?: boolean; icsUrl?: string; lastOutlookSync?: string; kai?: { frase: string; intent: string }[]; kaiXp?: number; sounds?: boolean; kaiDismissed?: string[]; kaiOutfit?: string; diasDeUso?: string[]; ultimoRelatorioMes?: string; ultimaRevisao?: string; tourKai?: boolean; kaiAuto?: { frase: string; intent: string }[]; kaiStats?: { ok: number; erro: number }; limites?: Record<string, number>; kaiVoz?: 'off' | 'navegador' | 'elevenlabs'; kaiVozId?: string; kaiHist?: { d: string; a: number }[]; msOutlook?: boolean; msExcel?: boolean; listas?: string[]; googleIcs?: string; temaAuto?: { dia: string; noite: string; de?: number; ate?: number; /** segue o claro/escuro do aparelho */ sistema?: boolean; /** escurece no pôr do sol e clareia no nascer (pelo primeiro lugar salvo, senão São Paulo) */ sol?: boolean }; briefDia?: string; briefVoz?: boolean; pausaMin?: number; pinHash?: string; ultimoBackup?: string; kaiEstilo?: 'curto' | 'normal' | 'detalhado'; noiteDia?: string; conquistas?: string[]; sincSenha?: boolean; kaiFatos?: string[]; kaiMemorias?: string[]; kaiMemoriaAte?: string; kaiJeito?: 'auto' | 'trabalho' | 'divertida'; /** meta do mês de entregas no prazo (%) */ metaPrazo?: number; kaiLembraPausa?: boolean; densidade?: 'compacta'; zoomPc?: number; bloqueioMin?: number; feriadosDE?: boolean; camposTarefa?: import('./tarefasExtra').CampoTarefa[]; filtrosSalvos?: import('./tarefasExtra').FiltroSalvo[]; /** MM-DD */ aniversario?: string; aniversarioFesta?: string; metaFesta?: string; inicioFechados?: string[]; coresEtiquetas?: Record<string, string>; colunasLista?: string[]; fusoExtra?: string; jogoRecorde?: number; metaFocoSemana?: number; fontePorTela?: Record<string, number>; daltonico?: boolean; naoPerturbeReuniao?: boolean; ordemInicio?: string[]; inicioOcultos?: string[]; buscasRecentes?: string[]; umaMao?: boolean; /** modelos de tarefa (com checklist pronta) */ modelosTarefa?: ModeloTarefa[]; /** PC: ▶/⏸ e ⏹ do teclado controlam o cronômetro de foco */ teclasMidia?: boolean; exemplosVistos?: boolean; lugares?: { id: string; nome: string; lat: number; lon: number; raio: number }[]; vibrar?: boolean; fundoTema?: boolean; raias?: boolean; okrs?: Okr[]; larguraMenu?: number; /** PC fraco: quase sem animação */ menosAnimacao?: boolean; /** PC: abrir tarefa em janela no meio (em vez do painel lateral) */ tarefaJanela?: boolean; atalhos?: Partial<Record<import('./atalhos').AcaoAtalho, string>>; lojaUso?: Partial<Record<'festa' | 'pet' | 'aura' | 'som' | 'fundo', string>>
@@ -139,6 +157,8 @@ export interface Data {
   lembretes?: { id: string; texto: string; at: string; done?: boolean; lugar?: string }[]
   /** diário: humor do dia (1 a 5) e uma frase */
   diario?: { date: string; mood: 1 | 2 | 3 | 4 | 5; text?: string }[]
+  /** Diário (views/Diario.tsx): o que foi escrito em cada dia */
+  diarioDias?: DiaDiario[]
   /** hábitos com sequência (datas em que foi feito) */
   habitos?: { id: string; name: string; icon: string; days: string[]; archived?: boolean }[]
   /** gastos do dia a dia ('gastei 35 no mercado') */

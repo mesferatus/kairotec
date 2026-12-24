@@ -23,7 +23,7 @@ describe('rotinas agendadas', () => {
     expect(slotDue({ on: true, dia: 0, hora: '08:00' }, seg8h30)).toBeNull()
   })
   it('as quatro rotinas rodam sobre dados vazios', () => {
-    const api = { upsertTask: () => 0, upsertEvent: () => 0, upsertNote: () => 0, toast: () => {} }
+    const api = { upsertTask: () => 0, upsertEvent: () => 0, upsertNote: () => 0, guardarNoDiario: () => {}, toast: () => {} }
     const d = { version: 1, updatedAt: '', projects: [], tasks: [], events: [], notes: [], settings: { theme: 'cafe', userName: '', weekStart: 1, autoExcel: false, autoCloud: false } } as never
     for (const r of makeRoutines(api)) expect(r.run(d).text.length).toBeGreaterThan(0)
   })

@@ -15,6 +15,7 @@ export type RoutineApi = {
   upsertTask: (t: Partial<Task> & { id?: string }) => unknown
   upsertEvent: (e: Partial<CalEvent> & { id?: string }) => unknown
   upsertNote: (n: Partial<Note> & { id?: string }) => unknown
+  guardarNoDiario: (dia: string, p: { fechamento: string }) => void
   toast: (m: string) => void
 }
 
@@ -98,7 +99,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'fechamento', icon: '🌙', name: 'Fechamento do dia', desc: 'No fim do expediente: o que você fez hoje, o que ficou e o que puxar para amanhã. Salva como nota de diário.',
+      id: 'fechamento', icon: '🌙', name: 'Fechamento do dia', desc: 'No fim do expediente: o que você fez hoje, o que ficou e o que puxar para amanhã. Guarda no Diário.',
       run: d => {
         const t = today(), amanha = iso(nextWorkday(new Date()))
         const feitas = d.tasks.filter(x => x.doneAt === t)
@@ -110,10 +111,10 @@ export function makeRoutines(store: RoutineApi): Routine[] {
           '', `## → Amanhã (${WD[new Date(amanha + 'T12:00').getDay()]} ${fmt(amanha)})`, ...evAm.map(e => `- ${e.start} ${e.title}`), ...amanhaT.map(x => `- [ ] ${x.title}`), ...(!evAm.length && !amanhaT.length ? ['- dia livre por enquanto'] : [])].join('\n')
         return {
           text: body,
-          action: { label: ficou.length ? `Salvar nota e passar ${ficou.length} para amanhã` : 'Salvar como nota', run: () => {
-            store.upsertNote({ title: `Fechamento ${fmt(t)}`, folder: 'Diário', body, tags: ['diario'] })
+          action: { label: ficou.length ? `Guardar no Diário e passar ${ficou.length} para amanhã` : 'Guardar no Diário', run: () => {
+            store.guardarNoDiario(t, { fechamento: body })
             ficou.forEach(x => store.upsertTask({ id: x.id, due: amanha }))
-            store.toast(ficou.length ? 'Nota salva e pendências passadas para amanhã' : 'Nota salva em Notas')
+            store.toast(ficou.length ? 'Guardado no Diário e pendências passadas para amanhã' : 'Guardado no Diário')
           } },
         }
       },
