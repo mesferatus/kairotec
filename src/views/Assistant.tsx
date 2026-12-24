@@ -8,6 +8,7 @@ import { play } from '../lib/sound'
 import { Btn, Card, Icon, Page, Seg } from '../components/ui'
 import { Receipt } from '../components/Receipt'
 import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../components/Kai'
+import { itensVisiveis, TROCADO_POR } from '../lib/niveis'
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { TEMAS_ROUPA, temaDaRoupa } from '../lib/temasRoupa'
@@ -40,6 +41,7 @@ export default function Assistant() {
     const t = setTimeout(() => void brainAccuracyAosPoucos(memory, () => parou).then(a => { if (a !== null) setAcc(a) }), aba === 'config' ? 600 : 6000); return () => { parou = true; clearTimeout(t) }
   }, [taught.length, auto.length, aba]) // eslint-disable-line react-hooks/exhaustive-deps
   const lv = kaiLevel(xp)
+  const itensOff = data.settings.kaiItensOff ?? [], visiveis = itensVisiveis(lv.n, itensOff)
   const voz = data.settings.kaiVoz ?? 'off'
   const [key, setKey] = useState(elevenKey())
   const hist = data.settings.kaiHist ?? []
@@ -123,7 +125,14 @@ export default function Assistant() {
             </div>
           </div>
           <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, um acessório novo:</div>
-          <ol className="kai-trilha">{KAI_LEVELS.slice(1).map((l, i) => <li key={l.xp} className={lv.n >= i + 2 ? 'ok' : lv.n === i + 1 ? 'prox' : ''}><span aria-hidden>{l.icone}</span><b>{i + 2}. {l.name.replace('Kai ', '')}</b><small>{l.item} · {lv.n >= i + 2 ? <span title="já ganhou">✓</span> : `${l.xp}\u00a0XP`}</small></li>)}</ol>
+          {lv.n > 1 && <div className="row wrap" style={{ gap: 6, marginTop: 8, alignItems: 'center' }}><small className="muted" style={{ flex: '1 1 160px' }}>Toque num acessório para tirar ou colocar.</small>
+            <button className="btn sm ghost" onClick={() => setSettings({ kaiItensOff: itensOff.length ? [] : KAI_LEVELS.slice(1, lv.n).map(l => l.id) })}>{itensOff.length ? 'Colocar todos' : 'Tirar todos'}</button></div>}
+          <ol className="kai-trilha">{KAI_LEVELS.slice(1).map((l, i) => {
+            const ganhou = lv.n >= i + 2, off = itensOff.includes(l.id), novo = KAI_LEVELS.find(x => x.id === TROCADO_POR[l.id])
+            const corpo = <><span aria-hidden>{l.icone}</span><b>{i + 2}. {l.name.replace('Kai ', '')}</b><small>{l.item} · {!ganhou ? `${l.xp}\u00a0XP` : off ? 'desligado' : visiveis.has(l.id) ? 'ligado' : `trocado por ${novo?.item}`}</small></>
+            return <li key={l.id} className={ganhou ? (off ? 'off' : 'ok') : lv.n === i + 1 ? 'prox' : ''}>{ganhou
+              ? <button aria-pressed={!off} onClick={() => { setSettings({ kaiItensOff: off ? itensOff.filter(x => x !== l.id) : [...itensOff, l.id] }); play('pop') }}>{corpo}</button>
+              : <div>{corpo}</div>}</li> })}</ol>
         </Card>
         <Card title="👗 Guarda-roupa da Kai" sub="Tudo liberado ✨">
           <div className="kai-ward">

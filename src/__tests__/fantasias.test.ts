@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { KAI_LEVELS, kaiLevel, lugaresLivres } from '../lib/niveis'
+import { KAI_LEVELS, itensVisiveis, kaiLevel, lugaresLivres } from '../lib/niveis'
 import { TEMAS_ROUPA, roupaDoTema } from '../lib/temasRoupa'
 import { THEMES, LIGHT, temaExiste } from '../lib/temas'
 import { OUTFITS } from '../lib/wellbeing'
@@ -47,6 +47,15 @@ describe('níveis da Kai', () => {
     expect(xs).toEqual([...xs].sort((a, b) => a - b)); expect(KAI_LEVELS).toHaveLength(16)
     expect(kaiLevel(0).n).toBe(1); expect(kaiLevel(400).n).toBe(6); expect(kaiLevel(649).n).toBe(6); expect(kaiLevel(650).n).toBe(7)
     expect(kaiLevel(99999)).toMatchObject({ n: 16, pct: 100, next: undefined })
+  })
+  it('cada acessório liga e desliga; o antigo volta quando o novo sai', () => {
+    expect([...itensVisiveis(1)]).toEqual([])
+    expect([...itensVisiveis(4)]).toEqual(['lacinho', 'cachecol', 'oculos'])
+    expect([...itensVisiveis(4, ['lacinho'])]).toEqual(['cachecol', 'oculos'])
+    expect(itensVisiveis(5).has('lacinho')).toBe(false)
+    expect(itensVisiveis(5, ['coroa']).has('lacinho')).toBe(true)
+    expect(itensVisiveis(16, KAI_LEVELS.map(l => l.id)).size).toBe(0)
+    expect(new Set(KAI_LEVELS.map(l => l.id)).size).toBe(KAI_LEVELS.length)
   })
   it('acessório de nível dá lugar à roupa que ocupa o mesmo lugar', () => {
     expect(lugaresLivres('pirata')).toEqual({ cabeca: false, rosto: false, pescoco: true, costas: true })
