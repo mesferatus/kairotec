@@ -34,7 +34,7 @@
 
 O Kairotec junta num app só o que costuma ficar espalhado: a agenda no estilo Outlook, o caderno no estilo Obsidian e Notion e o quadro de entregas no estilo ClickUp. Não tem servidor próprio, os dados ficam no aparelho e as cópias externas são opcionais.
 
-Dá para usar pelo navegador em [mesferatus.github.io/kairotec](https://mesferatus.github.io/kairotec/), no Windows ou no Android.
+Roda no Windows e no Android.
 
 ---
 
