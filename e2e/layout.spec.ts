@@ -26,3 +26,28 @@ test('nenhuma tela vaza para os lados', async ({ page, isMobile }) => {
   }
   expect(erros).toEqual([])
 })
+
+test('no PC o quadro de Entregas fica fixo e só as colunas rolam', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'no celular as colunas passam de lado')
+  await page.addInitScript(d => { localStorage.setItem('kairotec:data', JSON.stringify(d)); sessionStorage.setItem('kairotec:splash', '1') },
+    { ...dados, tasks: Array.from({ length: 20 }, (_, i) => T('q' + i, `Entrega número ${i} com título longo para ocupar várias linhas`, { projectId: 'p1', status: 'done' })) })
+  await page.goto('/'); await page.waitForTimeout(800)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'entregas' })))
+  await expect(page.locator('.board')).toBeVisible()
+  for (const [desk, width, height] of [[false, 1366, 800], [true, 1279, 700], [true, 1000, 620], [true, 1920, 1000]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(d => document.documentElement.classList.toggle('desk', d), desk)
+    await page.waitForTimeout(500)
+    const m = await page.evaluate(() => {
+      const mexe = (s: string) => { const e = document.querySelector(s)!; e.scrollTo({ top: 300, left: 300, behavior: 'instant' }); return [e.scrollTop, e.scrollLeft] }
+      return { main: mexe('.main'), pagina: mexe('.page'), coluna: mexe('.col[data-status="done"] .scroll'), fim: document.querySelector('.board')!.getBoundingClientRect().bottom, tela: innerHeight }
+    })
+    expect(m.main, `${width}x${height}: a tela não rola`).toEqual([0, 0])
+    expect(m.pagina, `${width}x${height}: a página não rola`).toEqual([0, 0])
+    expect(m.coluna[0], `${width}x${height}: a coluna rola por dentro`).toBeGreaterThan(0)
+    expect(m.fim, `${width}x${height}: o quadro cabe na tela`).toBeLessThanOrEqual(m.tela)
+  }
+  await page.setViewportSize({ width: 1279, height: 739 })
+  await page.waitForTimeout(400)
+  if (process.env.PRINT) await page.screenshot({ path: process.env.PRINT })
+})
