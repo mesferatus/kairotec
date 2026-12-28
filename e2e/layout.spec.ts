@@ -102,3 +102,21 @@ test('no PC a Linha de Entregas rola por dentro, sem empurrar o menu', async ({ 
   expect(m.app).toBe(0); expect(m.menu).toBeGreaterThanOrEqual(0)
   expect(m.dentro).toBeGreaterThan(0); expect(m.cartao).toBeLessThanOrEqual(1280)
 })
+
+test('no PC o menu não cobre o conteúdo e o aviso não cobre a janela aberta', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'só no PC')
+  await page.setViewportSize({ width: 1280, height: 752 })
+  await abrir(page, 'entregas')
+  const menu = await page.evaluate(() => ({ menu: document.querySelector('.side')!.getBoundingClientRect().right, conteudo: document.querySelector('.main')!.getBoundingClientRect().left }))
+  expect(menu.menu).toBeLessThanOrEqual(menu.conteudo)
+  // cria um aviso (adiar uma tarefa) e abre outra tarefa logo em seguida
+  await page.locator('.tcard').first().click({ button: 'right' })
+  await page.getByText('Adiar 1 dia').click()
+  await expect(page.locator('.toast').first()).toBeVisible()
+  await page.locator('.tcard .t').first().click()
+  await expect(page.locator('.modal')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const m = document.querySelector('.modal')!.getBoundingClientRect(), t = Array.from(document.querySelectorAll('.toast'), e => e.getBoundingClientRect())
+    return t.length > 0 && t.every(r => r.right <= m.left || r.left >= m.right || r.bottom <= m.top || r.top >= m.bottom)
+  })).toBe(true)
+})

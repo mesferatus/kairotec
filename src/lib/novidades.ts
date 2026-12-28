@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-28c', data: '28/12/2026', itens: [
+    '🖥️ Revisão de todas as telas do PC: os avisos não ficam mais por cima das janelas, o menu lateral não cobre a borda do conteúdo e o Início mostra as linhas inteiras.',
+    '🗓️ No Calendário, o botão de arrastar tarefas foi para o topo, ao lado de Mês e Semana, e não tampa mais os dias.',
+  ] },
   { id: '2026-12-28b', data: '28/12/2026', itens: [
     '🗑 No Calendário, clique com o botão direito num evento ou entrega para apagar, editar ou duplicar, também no Mês e na Lista. No celular, segure o dedo no item.',
     '🗓️ Evento que se repete: escolha apagar só aquele dia ou todos. Se errar, toque em “Desfazer”.',

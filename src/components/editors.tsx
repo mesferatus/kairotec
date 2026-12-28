@@ -112,19 +112,20 @@ function TaskModal({ t, close }: { t: Partial<Task> | null; close: () => void })
         <option value="">Usar modelo…</option>{modelos.map(m => <option key={m.id} value={m.id}>{m.nome}{m.checklist.length ? ` (${m.checklist.length} itens)` : ''}</option>)}</select>}
       {(f.checklist?.length ?? 0) > 0 && <button type="button" className="btn ghost sm" onClick={() => void salvarModelo()}><Ic n="save" /> Salvar como modelo</button>}
     </div>
-    <div className="grid tk-g3" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+    <div className="tk-g3"><div className="tk-l3">
       <div className="field"><label>Projeto</label><ProjectSelect value={f.projectId} onChange={v => s({ projectId: v, fase: undefined })} />
         {(() => { const fs = data.projects.find(p => p.id === f.projectId)?.fases ?? []; return fs.length ? <select className="input" style={{ marginTop: 6 }} aria-label="Fase do projeto" value={f.fase ?? ''} onChange={e => s({ fase: e.target.value || undefined })}>
           <option value="">Sem fase</option>{fs.map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}</select> : null })()}</div>
       <div className="field"><label>Status</label><select className="input" value={f.status ?? 'todo'} onChange={e => s({ status: e.target.value as Task['status'] })}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       <div className="field"><label>Prioridade</label><select className="input" value={f.priority ?? 'media'} onChange={e => s({ priority: e.target.value as Task['priority'] })}>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+      </div><div className="tk-l3 tk-datas">
       <div className="field"><label>Início</label><input type="date" className="input" value={f.start ?? ''} onChange={e => s({ start: e.target.value || undefined })} /></div>
       <div className="field"><label>Prazo</label><div className="row" style={{ gap: 4 }}><input type="date" className="input" value={f.due ?? ''} onChange={e => s({ due: e.target.value || undefined, prazoHora: e.target.value ? f.prazoHora : undefined })} />
-        {f.due && <input type="time" className="input" aria-label="Hora do prazo" title="Hora do prazo (opcional)" style={{ width: 92 }} value={f.prazoHora ?? ''} onChange={e => s({ prazoHora: e.target.value || undefined })} />}</div></div>
+        {f.due && <input type="time" className="input" aria-label="Hora do prazo" title="Hora do prazo (opcional)" style={{ width: 98, flex: 'none' }} value={f.prazoHora ?? ''} onChange={e => s({ prazoHora: e.target.value || undefined })} />}</div></div>
       <div className="field"><label>Horas est.{f.timeLog?.length ? ` · ${Math.round(hoursOf(f as Task) * 10) / 10}h feitas` : ''}</label><input type="number" min={0} step={.5} className="input" value={f.estimate ?? ''} onChange={e => s({ estimate: e.target.value ? Number(e.target.value) : undefined })} />
         {sugestao ? <button type="button" className="btn ghost sm" style={{ fontSize: 11.5, marginTop: 3, padding: '2px 6px' }} title={`Mediana de ${sugestao.n} tarefas parecidas que você já fez`} onClick={() => s({ estimate: sugestao.horas })}><Ic n="wand-sparkles" /> Parecidas levaram ~{sugestao.horas}h · usar</button> : null}
         {f.estimate && bias && bias >= 1.2 ? <div className="muted" style={{ fontSize: 11.5, marginTop: 3 }}><Ic n="wand-sparkles" /> Você costuma levar {bias}× o estimado → reserve ~{Math.round(f.estimate * bias * 2) / 2}h</div> : null}</div>
-    </div>
+    </div></div>
     <div className="grid tk-tags" style={{ gridTemplateColumns: '2fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
       <div className="field"><label>Tags (vírgula separa; agrupe com grupo:valor, ex.: cliente:Volks)</label><input className="input" value={(f.tags ?? []).join(', ')} onChange={e => s({ tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
       <div className="field"><label>Responsável</label><input className="input" placeholder="eu" value={f.resp ?? ''} onChange={e => s({ resp: e.target.value || undefined })} list="kt-resps" />
