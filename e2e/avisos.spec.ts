@@ -40,6 +40,8 @@ test('fecha no X', async ({ page }) => {
 test('com o mouse em cima o aviso espera; ao sair, some sozinho', async ({ page, isMobile }) => {
   test.skip(isMobile, 'celular não tem mouse')
   await abrir(page)
+  // espera o aviso da Kai: antes dele o atalho pode chegar cedo demais e os cartões ainda se mexem
+  await expect(page.locator('.toast', { hasText: 'Tempo livre' })).toBeVisible()
   await page.keyboard.press('Control+z')
   const aviso = page.locator('.toast', { hasText: /Desfeito|Nada para desfazer/ })
   await aviso.hover(); await page.waitForTimeout(5000)
