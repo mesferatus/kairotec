@@ -52,7 +52,7 @@ export function KpiPanel() {
       const i = ks.indexOf(k); ks[i] = { ...k, pontos: [...k.pontos.filter(x => x.date !== p.date), { date: p.date, v: p.v }].sort((a, b) => a.date.localeCompare(b.date)).slice(-120) } }
     save(ks); toast(`📊 ${pts.length} valores importados`)
   }
-  return <Card title={<span className="row" style={{ gap: 8 }}>Meus indicadores <button className="btn sm ghost" onClick={() => setNovo(v => !v)}>{novo ? 'Cancelar' : '+ Indicador'}</button>
+  return <Card title={<span className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span style={{ whiteSpace: 'nowrap' }}>Meus indicadores</span> <button className="btn sm ghost" onClick={() => setNovo(v => !v)}>{novo ? 'Cancelar' : '+ Indicador'}</button>
     {!kpis.some(k => /otif/i.test(k.nome)) && <button className="btn sm ghost" title="Cria OTIF, lead time e acuracidade de estoque com metas" onClick={() => save([...kpis, { id: uid(), nome: 'OTIF', unidade: '%', meta: 95, maiorMelhor: true, pontos: [] }, { id: uid(), nome: 'Lead time', unidade: ' dias', meta: 3, maiorMelhor: false, pontos: [] }, { id: uid(), nome: 'Acuracidade de estoque', unidade: '%', meta: 99.5, maiorMelhor: true, pontos: [] }])}><Ic n="truck" /> Logística</button>}
     <label className="btn sm ghost" title="Importar de planilha (Data, Indicador, Valor)"><Ic n="upload" /> Planilha<input type="file" accept=".csv,.xlsx,.txt" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importar(f) }} /></label></span>} delay={.05} className="ins-wide">
     {novo && <div className="kpi-new">

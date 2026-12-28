@@ -83,7 +83,7 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
         <button onClick={async () => { download(await buildWorkbook(data), `Kairotec-${MONTHS[cur.m]}-${cur.y}.xlsx`); toast('Planilha gerada') }}><Ic n="download" /> Exportar em Excel</button>
       </MenuMais>
     </div>
-    <div className="card planner-card" style={{ overflow: 'hidden' }} onTouchStart={e => { const p = e.touches[0]; toque.current = { x: p.clientX, y: p.clientY, t: Date.now() } }}
+    <div className="card planner-card" onTouchStart={e => { const p = e.touches[0]; toque.current = { x: p.clientX, y: p.clientY, t: Date.now() } }}
       onTouchEnd={e => { const s0 = toque.current; toque.current = null; if (!s0) return; const p = e.changedTouches[0], dx = p.clientX - s0.x, dy = p.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6 && Date.now() - s0.t < 600) go(dx < 0 ? 1 : -1) }}>
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
         <motion.table key={`${cur.y}-${cur.m}`} className="xl" custom={dir}

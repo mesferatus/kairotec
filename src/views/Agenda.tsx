@@ -160,7 +160,7 @@ export default function Agenda({ switcher, mais }: { switcher?: ReactNode; mais?
     </div>
     <div className="row" style={{ flex: 1, minHeight: 0, gap: 12, alignItems: 'stretch' }}>
     {!mobile && miniMes && <MiniMes ancora={anchor} semana={days.map(iso)} ir={d => setAnchor(d)} />}
-    <div className="card" ref={scroller} style={{ flex: 1, minWidth: 0, minHeight: 0, maxHeight: 'calc(100dvh - 160px)', overflow: 'auto', display: 'block' }}>
+    <div className="card" ref={scroller} style={{ flex: 1, minWidth: 0, minHeight: 0, maxHeight: mobile ? 'calc(100dvh - 160px)' : undefined, overflow: 'auto', display: 'block' }}>
       <div className="week" style={modo3 ? { gridTemplateColumns: `44px repeat(3, minmax(0, 1fr))` } : undefined}>
         <div className="hcol" />
         {days.map(d => <div key={iso(d)} className={`hcol ${iso(d) === t ? 'today' : ''}`}>{WD[d.getDay()]}<b>{d.getDate()}</b>
