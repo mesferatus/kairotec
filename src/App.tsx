@@ -13,6 +13,7 @@ import { KaiBuddy, kaiDo } from './components/Kai'
 import { KaiChat } from './components/KaiChat'
 import { SelecaoKai } from './components/SelecaoKai'
 import { avisosKai } from './lib/avisoKai'
+import { TITULO_KAI } from './lib/avisoTela'
 import { feriadoBrasil, mostrarFeriadosAlemanha } from './lib/feriados'
 import { ImportSheet } from './components/ImportSheet'
 import { Meeting } from './components/Meeting'
@@ -198,7 +199,7 @@ function Shell() {
     const t = setTimeout(() => { const d = live.current, hoje = new Date().toISOString().slice(0, 10)
       if (!d.settings.onboarded || d.settings.briefDia === hoje) return
       const rc = d.settings.clima === false ? null : reacaoClima(climaGuardado())
-      const txt = morningBrief(d) + (rc ? ' ' + rc.frase : ''); setSettings({ briefDia: hoje }); toast('☀️ ' + txt)
+      const txt = morningBrief(d) + (rc ? ' ' + rc.frase : ''); setSettings({ briefDia: hoje }); toast(txt, undefined, { titulo: 'Resumo do dia', icone: 'sun' })
       if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(txt, d.settings.kaiVoz, d.settings.kaiVozId)
       // pergunta rápida com botão: atrasadas vêm para hoje?
       const hojeL = iso(new Date()), atras = d.tasks.filter(x => x.due && x.due < hojeL && x.status !== 'done')
@@ -216,7 +217,7 @@ function Shell() {
       if (!d.settings.onboarded || d.settings.kaiAvisaPrazos === false) return
       for (const a of avisosKai(d, new Date(), vistos)) {
         vistos.add(a.id); try { localStorage.setItem(CH, JSON.stringify([...vistos])) } catch { /* ignore */ }
-        toast(`🔔 Kai: ${a.texto}`, { label: 'Falar com ela', run: () => setKaiAberta(true) })
+        toast(a.texto, { label: 'Falar com a Kai', run: () => setKaiAberta(true) }, TITULO_KAI[a.tipo])
         kaiDo(a.tipo === 'ritmo' ? 'tada' : a.tipo === 'fim' ? 'yawn' : a.tipo === 'evento' ? 'wave' : a.tipo === 'maratona' ? 'wiggle' : a.tipo === 'pausa' ? 'stretch' : a.tipo === 'saida' ? 'fly' : 'bounce'); play('chime')
         if (d.settings.kaiVoz && d.settings.kaiVoz !== 'off') speak(a.texto, d.settings.kaiVoz, d.settings.kaiVozId)
         if (document.hidden && !(a.tipo === 'evento' && d.settings.reminders)) notify('Kai', a.texto, a.id)
@@ -405,7 +406,7 @@ function Shell() {
   const fireReminder = useCallback((l: NonNullable<typeof data.lembretes>[number]) => {
     const d = live.current
     replaceAll({ ...d, lembretes: (d.lembretes ?? []).map(x => x.id === l.id ? { ...x, done: true } : x) })
-    play('ding'); navigator.vibrate?.([40, 80, 40]); toast(`🔔 Kai: ${l.texto}`)
+    play('ding'); navigator.vibrate?.([40, 80, 40]); toast(l.texto, undefined, { titulo: 'Lembrete', icone: 'bell' })
     notify('🔔 Kai lembrando', l.texto, l.id, { lembrete: l.id })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useKaiReminders(data, fireReminder)
