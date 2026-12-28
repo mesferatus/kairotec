@@ -10,6 +10,7 @@ import type { CalEvent } from '../lib/types'
 import { Page, Btn, Icon, Modal, useIsMobile } from '../components/ui'
 import { horariosLivres, planoFoco } from '../lib/livre'
 import { abrirMenu } from '../lib/menuContexto'
+import { useMenuEvento } from '../lib/menuEvento'
 import { useEditors } from '../components/editors'
 import { WD, MONTHS, addDays, iso, startOfWeek, toMin, pad, today, plusHour, fmt, parse } from '../lib/date'
 import { Ic } from '../components/Ic'
@@ -37,7 +38,8 @@ const FUSOS: [string, string][] = [['', 'Sem 2º fuso'], ['Europe/Berlin', '🇩
 const difFuso = (tz: string) => { const n = new Date(); const l = new Date(n.toLocaleString('en-US', { timeZone: tz })); return Math.round((l.getTime() - new Date(n.toLocaleString('en-US')).getTime()) / 36e5) }
 
 export default function Agenda({ switcher, mais }: { switcher?: ReactNode; mais?: ReactNode }) {
-  const { data, upsertEvent, upsertTask, removeEvent, toast, setSettings } = useStore(); const { editEvent, editTask, quick } = useEditors()
+  const { data, upsertEvent, upsertTask, toast, setSettings } = useStore(); const { editEvent, editTask, quick } = useEditors()
+  const menuEvento = useMenuEvento()
   const [anchor, setAnchor] = useState(new Date())
   const [now, setNow] = useState(new Date())
   const scroller = useRef<HTMLDivElement>(null)
@@ -179,13 +181,7 @@ export default function Agenda({ switcher, mais }: { switcher?: ReactNode; mais?
               const top = (toMin(e.start) / 60) * PX, h = Math.max(22, ((toMin(e.end) - toMin(e.start)) / 60) * PX - 2)
               return <motion.div key={e.id} className="ev" draggable={false} initial={{ opacity: 0, scale: .95 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ scale: 1.02, zIndex: 5 }}
                 style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}
-                onContextMenu={x => abrirMenu(x, e.title, [
-                  { label: '✏️ Editar', run: () => editEvent(e) },
-                  { label: '📋 Copiar', run: () => { setCopiado(e); toast('📋 Copiado · clique direito num horário vazio e escolha Colar') } },
-                  { label: '⧉ Duplicar no dia seguinte', run: () => { const { id: _id, extId: _x, source: _s, ...resto } = e; void _id; void _x; void _s; upsertEvent({ ...resto, date: iso(addDays(parse(ds), 1)) }); toast('Evento duplicado') } },
-                  ...(linkReuniao(e) ? [{ label: '🎥 Entrar na reunião', run: () => window.open(linkReuniao(e), '_blank') }] : []),
-                  { label: '🗑 Apagar', perigo: true, run: () => removeEvent(e.id) },
-                ])}>
+                onContextMenu={menuEvento(e, ds, [{ label: '📋 Copiar', run: () => { setCopiado(e); toast('📋 Copiado · clique direito num horário vazio e escolha Colar') } }])}>
                 <div draggable onDragStart={x => { x.dataTransfer.setData('text', e.id); x.dataTransfer.setData('off', String(x.clientY - (x.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top)) }} style={{ height: '100%' }}>
                   <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}><Ic n="video" /> Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
                 </div>

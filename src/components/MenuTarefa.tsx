@@ -28,9 +28,11 @@ export function MenuTarefa() {
   const t = today()
   const feito = (msg: string) => { toast(msg); setM(null) }
   const adiar = (dias: number) => { const nd = iso(addDays(parse(x!.due && x!.due > t ? x!.due : t), dias)); upsertTask({ id: x!.id, due: nd, adiamentos: (x!.adiamentos ?? 0) + 1 }); feito(`Adiada para ${fmt(nd)}`) }
-  const W = 230, left = m ? Math.min(m.x, innerWidth - W - 8) : 0, top = m ? Math.min(m.y, innerHeight - 380) : 0
+  // altura de verdade do menu: perto do fim da tela ele sobe para o Apagar não ficar de fora
+  const [alt, setAlt] = useState(480)
+  const W = 230, left = m ? Math.min(m.x, innerWidth - W - 8) : 0, top = m ? Math.min(m.y, innerHeight - alt - 8) : 0
   return createPortal(<AnimatePresence>{m && x && <div className="mt-bg" onMouseDown={() => setM(null)} onTouchStart={() => setM(null)}>
-    <motion.div className="mt" role="menu" aria-label={`Ações de ${x.title}`} style={{ left: Math.max(8, left), top: Math.max(8, top), width: W }}
+    <motion.div ref={el => { if (el) setAlt(el.offsetHeight) }} className="mt" role="menu" aria-label={`Ações de ${x.title}`} style={{ left: Math.max(8, left), top: Math.max(8, top), width: W, maxHeight: 'calc(100dvh - 16px)', overflowY: 'auto' }}
       initial={{ opacity: 0, scale: .94, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .12 }}
       onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
       <div className="mt-t">{x.title}</div>

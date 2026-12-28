@@ -5,7 +5,7 @@ import { parse } from './date'
 export function eventsOn(events: CalEvent[], ds: string): CalEvent[] {
   const d = parse(ds)
   return events.filter(e => {
-    if (e.date === ds) return true
+    if (e.date === ds) return !(e.repeat && e.excecoes?.includes(ds)) // o 1º dia da série também pode ser pulado
     if (e.ateDia && !e.repeat && ds > e.date && ds <= e.ateDia) return true
     if (!e.repeat || ds < e.date || (e.until && ds > e.until) || e.excecoes?.includes(ds)) return false
     const b = parse(e.date)

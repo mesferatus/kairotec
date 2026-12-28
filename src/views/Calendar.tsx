@@ -10,6 +10,8 @@ import { today, addDays, iso, WD, MONTHS } from '../lib/date'
 import Planner from './Planner'
 import Agenda from './Agenda'
 import Ano from './Ano'
+import { menuTarefa } from '../lib/menuTarefa'
+import { useMenuEvento } from '../lib/menuEvento'
 import { Ic } from '../components/Ic'
 
 type Mode = 'mes' | 'semana' | 'lista' | 'ano'
@@ -78,6 +80,7 @@ function Bandeja() {
 /** Agenda em lista corrida: os próximos 30 dias, só os dias que têm alguma coisa. */
 function Lista({ switcher }: { switcher: ReactNode }) {
   const { data } = useStore(); const { editEvent, editTask } = useEditors()
+  const menuEvento = useMenuEvento()
   const t = today()
   const dias = Array.from({ length: 30 }, (_, i) => addDays(new Date(), i)).map(d => {
     const ds = iso(d)
@@ -91,8 +94,8 @@ function Lista({ switcher }: { switcher: ReactNode }) {
       {dias.map(({ d, ds, evs, tks }) => <section key={ds} className={`cl-dia ${ds === t ? 'hoje' : ''}`}>
         <div className="cl-data"><b>{d.getDate()}</b><span>{ds === t ? 'Hoje' : WD[d.getDay()]}</span><small>{MONTHS[d.getMonth()].slice(0, 3)}</small></div>
         <div className="cl-itens">
-          {evs.map(e => <button key={e.id + ds} className="cl-it" style={{ borderColor: cor(e.projectId) ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.ateDia ? 'vários dias' : `${e.start}–${e.end}`}</span><b>{e.title}</b>{linkReuniao(e) && <small><Ic n="video" /></small>}{e.location && <small className="muted">{e.location}</small>}</button>)}
-          {tks.map(x => <button key={x.id} className="cl-it tarefa" style={{ borderColor: cor(x.projectId) ?? 'var(--muted)' }} onClick={() => editTask(x)}><span className="mono">◆ prazo</span><b>{x.title}</b></button>)}
+          {evs.map(e => <button key={e.id + ds} className="cl-it" style={{ borderColor: cor(e.projectId) ?? 'var(--accent)' }} onClick={() => editEvent(e)} onContextMenu={menuEvento(e, ds)}><span className="mono">{e.ateDia ? 'vários dias' : `${e.start}–${e.end}`}</span><b>{e.title}</b>{linkReuniao(e) && <small><Ic n="video" /></small>}{e.location && <small className="muted">{e.location}</small>}</button>)}
+          {tks.map(x => <button key={x.id} className="cl-it tarefa" style={{ borderColor: cor(x.projectId) ?? 'var(--muted)' }} onClick={() => editTask(x)} {...menuTarefa(x.id)}><span className="mono">◆ prazo</span><b>{x.title}</b></button>)}
         </div>
       </section>)}
     </div>
