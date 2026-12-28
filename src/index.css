@@ -763,7 +763,7 @@ mark { background: color-mix(in srgb, var(--warn) 35%, transparent); color: inhe
 /* notebooks menores (largura < 1280 ou altura < 720): a página rola em vez de espremer */
 @media (min-width: 900px) and (max-width: 1279px), (min-width: 900px) and (max-height: 719px) {
   .main { overflow-y: auto; }
-  .main:not(:has(.page > .dash, .page > .ins, .page > .wd-grade, .aj, .notes)) > div { height: auto !important; min-height: 100%; }
+  .main:not(:has(.page > .dash, .page > .ins, .page > .wd-grade, .page > .fill > .board, .aj, .notes)) > div { height: auto !important; min-height: 100%; }
   .page { height: auto; min-height: 100%; }
   .fill, .dash, .routines, .settings, .ins { flex: none; }
   .dash { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: minmax(250px, auto); }
@@ -2154,6 +2154,23 @@ body { background-attachment: scroll; }
 .tpasta .tpasta-n { margin-left: auto; font-size: 11px; color: var(--faint); font-weight: 500; padding: 0 4px; }
 .tpasta-vazia { padding: 4px 0 6px 50px; font-size: 12px; }
 .tpasta-raiz { border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+/* Entregas → Quadro: a tela fica parada em qualquer tamanho de janela; só os cartões rolam dentro da coluna */
+@media (min-width: 900px) {
+  .main:has(.page > .fill > .board) { overflow: hidden; }
+  .page:has(> .fill > .board) { height: 100%; min-height: 0; overflow: hidden; }
+  .page > .fill:has(> .board) { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .page > .fill > .board { height: auto; min-height: 0; }
+  .page > .fill > .board .col .scroll { min-height: 0; overflow-x: hidden; overflow-y: auto; }
+}
+/* janela estreita: colunas mais justas para nada vazar de lado */
+@media (min-width: 900px) and (max-width: 1150px) {
+  .page > .fill > .board { gap: 8px; }
+  .page > .fill > .board .col { padding: 8px; min-width: 0; }
+  .page > .fill > .board .col-h { gap: 5px; padding: 4px 2px 8px; font-size: 12.5px; }
+  .page > .fill > .board .col-h .btn { padding: 0 4px; flex: none; }
+  .page > .fill > .board .tcard { padding: 10px 8px; gap: 6px; }
+  .page > .fill > .board .tcard :is(.t, .chip) { overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+}
 /* Entregas → Lista: a tabela rola por dentro do cartão até o fim */
 @media (min-width: 900px) {
   .fill > .card { display: flex; flex-direction: column; min-height: 0; }
