@@ -23,7 +23,7 @@
     "@blocknote/mantine": "^0.58.0",
     "@blocknote/react": "^0.58.0",
     "@blocknote/xl-multi-column": "^0.58.0",
-    "@capacitor-community/speech-recognition": "^6.0.1",
+    "@capacitor-community/speech-recognition": "^9.0.0",
     "@capacitor/android": "^6.2.3",
     "@capacitor/app": "^6.0.3",
     "@capacitor/core": "^6.2.3",
