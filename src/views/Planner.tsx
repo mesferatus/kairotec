@@ -11,6 +11,8 @@ import { MONTHS, WD, iso, monthGrid, today, parse } from '../lib/date'
 import { buildWorkbook } from '../lib/excel'
 import { download } from '../lib/sync'
 import { clicavel } from '../lib/clicavel'
+import { menuTarefa } from '../lib/menuTarefa'
+import { useMenuEvento } from '../lib/menuEvento'
 import { Ic } from '../components/Ic'
 import { comIcones } from '../lib/comIcones'
 
@@ -18,6 +20,7 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
   const { data, upsertTask, upsertEvent, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
   const [cur, setCur] = useState(() => { if (inicio) return inicio; const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [show, setShow] = useState<'tudo' | 'tarefas' | 'eventos'>('tudo')
+  const menuEvento = useMenuEvento()
   const [drop, setDrop] = useState<string>()
   const [dir, setDir] = useState(0)
   const ws = data.settings.weekStart
@@ -57,8 +60,8 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
       <div className="mday-list">
         <div className="qa-sec" style={{ margin: '18px 4px 8px' }}>{WD[parse(sel).getDay()]}, {parse(sel).getDate()} de {MONTHS[parse(sel).getMonth()].toLowerCase()}{feriado(sel) && <> · <Ic n="party-popper" /> {feriado(sel)}</>}</div>
         {evs.length + tks.length === 0 ? <Empty icon="cal" text="Nada neste dia" action="Adicionar" onAction={() => quick({ kind: 'event', date: sel })} /> : <div className="card"><div className="card-b" style={{ paddingTop: 6, paddingBottom: 6 }}>
-          {evs.map(e => <div key={e.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editEvent(e))}><span className="mono muted">{e.start}</span><span className="dot" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)' }} /><span style={{ flex: 1 }}>{e.title}</span></div>)}
-          {tks.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}><span className="mono muted">◆</span><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--muted)' }} /><span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span></div>)}
+          {evs.map(e => <div key={e.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editEvent(e))} onContextMenu={menuEvento(e, sel)}><span className="mono muted">{e.start}</span><span className="dot" style={{ background: proj(e.projectId)?.color ?? 'var(--accent)' }} /><span style={{ flex: 1 }}>{e.title}</span></div>)}
+          {tks.map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))} {...menuTarefa(x.id)}><span className="mono muted">◆</span><span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--muted)' }} /><span style={{ flex: 1, textDecoration: x.status === 'done' ? 'line-through' : undefined }}>{x.title}</span></div>)}
         </div></div>}
       </div>
     </Page>
@@ -97,10 +100,10 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
               <div className="n"><span className={ds === t ? 'today' : ''}>{day.getDate()}</span>{feriado(ds) && <small className="feriado" title={feriado(ds)}><Ic n="party-popper" /> {feriado(ds)}</small>}
                 <span className="row" style={{ gap: 2 }}><button className="cellbtn" title="Nova entrega" onClick={() => quick({ kind: 'task', date: ds })}>◆</button><button className="cellbtn" title="Novo evento" onClick={() => quick({ kind: 'event', date: ds })}>+</button></span></div>
               {evs.slice(0, 2).map(e => <div key={e.id} className="it" draggable onDragStart={ev => ev.dataTransfer.setData('text', `e:${e.id}`)}
-                style={{ borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }} onClick={() => editEvent(e)}><span className="mono">{e.start}</span> {e.title}</div>)}
+                style={{ borderColor: proj(e.projectId)?.color ?? 'var(--accent)' }} onClick={() => editEvent(e)} onContextMenu={menuEvento(e, ds)}><span className="mono">{e.start}</span> {e.title}</div>)}
               {tks.slice(0, 2).map(x => <div key={x.id} className="it" draggable onDragStart={ev => ev.dataTransfer.setData('text', `t:${x.id}`)}
                 style={{ borderColor: proj(x.projectId)?.color ?? 'var(--muted)', textDecoration: x.status === 'done' ? 'line-through' : undefined, color: x.status !== 'done' && ds < t ? 'var(--bad)' : undefined }}
-                onClick={() => editTask(x)}>{comIcones(x.status === 'done' ? '✓' : '◆')} {x.title}</div>)}
+                onClick={() => editTask(x)} {...menuTarefa(x.id)}>{comIcones(x.status === 'done' ? '✓' : '◆')} {x.title}</div>)}
               {items > 4 && <div className="muted" style={{ fontSize: 11, padding: '0 10px' }}>+{items - 4} mais</div>}
             </div></td>
           })}</tr>)}</tbody>
