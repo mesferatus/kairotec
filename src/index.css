@@ -175,9 +175,6 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 .modal-b { padding: 12px 22px; display: grid; gap: 14px; }
 .modal-f { padding: 12px 22px 24px; display: flex; gap: 8px; justify-content: flex-end; }
 
-.toasts { position: fixed; bottom: 100px; left: 0; right: 0; display: grid; gap: 8px; z-index: 80; justify-items: center; pointer-events: none; }
-.toast { background: var(--accent); color: var(--accent-ink); padding: 11px 18px; border-radius: 14px; font-weight: 700; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-
 .fab { position: fixed; z-index: 45; right: 18px; bottom: 100px; height: 56px; padding: 0 22px; border-radius: 20px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 14px 34px rgba(0,0,0,.45); }
 
 /* quick add */
@@ -299,7 +296,6 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
   .head h1 { font-size: 28px; }
   .fill { flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .fab { bottom: 28px; right: 32px; }
-  .toasts { bottom: 28px; left: auto; right: 32px; justify-items: end; }
 
   /* a janela nunca passa da tela: título e botões ficam parados e só o meio rola */
   .overlay { align-items: flex-start; padding: min(6vh, 64px) 16px 24px; }
@@ -421,8 +417,19 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 }
 
 /* ===================================================================== avisos com ação */
-.toast { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
-.toast-act { border: 0; background: var(--accent-ink); color: var(--accent); font-weight: 700; font-size: 13px; padding: 5px 10px; border-radius: 9px; cursor: pointer; }
+.toasts { position: fixed; z-index: 120; display: grid; gap: 10px; pointer-events: none; right: 32px; bottom: 100px; width: min(380px, calc(100vw - 64px)); justify-items: end; } /* acima do botão Novo */
+@media (min-width: 900px) { body:has(.bandeja-b) .toasts { bottom: 146px; } } /* e acima da bandeja do Calendário */
+.toast { --tom: var(--accent); pointer-events: auto; max-width: 100%; box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 18px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0, 0, 0, .32); }
+.toast.tom-ok { --tom: var(--ok); } .toast.tom-erro { --tom: var(--bad); }
+.toast.com-titulo { width: 100%; } .toast:not(.com-titulo) .toast-x { margin: 2px 0; }
+.toast-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; font-size: 16px; background: color-mix(in srgb, var(--tom) 16%, transparent); color: var(--tom); }
+.toast-c { flex: 1 1 auto; min-width: 0; min-height: 34px; display: grid; gap: 3px; align-content: center; justify-items: start; }
+.toast-c b { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.toast-c p { margin: 0; font-size: 13.5px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; }
+.com-titulo .toast-c p { color: var(--muted); }
+.toast-act { margin-top: 7px; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; font-size: 13px; min-height: 34px; padding: 0 14px; border-radius: 11px; cursor: pointer; }
+.toast-x { flex: none; width: 30px; height: 30px; margin: -2px -2px 0 0; display: grid; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--muted); cursor: pointer; }
+.toast-x:hover { background: var(--hover); color: var(--text); }
 
 /* ===================================================================== caderno (Notion) */
 .nlist { padding: 16px 10px; }
@@ -702,8 +709,6 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .input:focus-visible, .bfield:focus-visible, .db-in:focus-visible, .qa-input:focus-visible, .ntitle:focus-visible { outline: none; }
-/* avisos não cobrem o botão Novo */
-@media (min-width: 900px) { .toasts { bottom: 100px; } .toast { max-width: min(440px, calc(100vw - 64px)); } .toast-act { flex: none; } }
 /* legenda do gráfico sem quebrar linha */
 .row[style*="font-size: 12"] { white-space: nowrap; }
 /* data do banco de dados em português */
@@ -1560,8 +1565,9 @@ html[data-season=carnaval] body::before { background: linear-gradient(90deg, #c3
 /* ===================== celular: ajustes de UX ===================== */
 @media (max-width: 899px) {
   /* avisos: um só, menor, acima da barra de baixo; toque ou arraste para fechar */
-  .toasts { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding: 0 12px; }
-  .toast { font-size: 13px; padding: 10px 14px; max-width: 100%; border-radius: 14px; touch-action: pan-y; cursor: grab; }
+  .toasts { left: 12px; right: 12px; width: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); justify-items: stretch; }
+  .toast { touch-action: pan-y; }
+  .toast-act { min-height: 44px; } .toast .toast-x { width: 44px; height: 44px; margin: -6px -6px -6px 0; }
   /* cabeçalhos: sem textos de ajuda, filtros numa linha só */
   .head > div:first-child > p { display: none; }
   .head { flex-wrap: wrap; gap: 8px; }
@@ -3263,7 +3269,7 @@ textarea.ntitle { display: block; resize: none; field-sizing: content; overflow:
 .ic-l { display: inline-block; vertical-align: -.2em; flex: none; }
 .modal-h > span:first-child { min-width: 0; }
 .modal-h .ic-l, .aj-tit .ic-l, .card-h .ic-l, .sec-i .ic-l, .cx-ic .ic-l, .list-row .ic-l, .nov-e .ic-l, .leque-b .ic-l { color: var(--accent); }
-.btn .ic-l, .toast .ic-l, .on .ic-l, .mt-del .ic-l, .danger .ic-l { color: inherit; }
+.btn .ic-l, .toast-act .ic-l, .on .ic-l, .mt-del .ic-l, .danger .ic-l { color: inherit; }
 
 /* Menu "⋯": ações menos usadas de cada tela */
 .mais-bg { position: fixed; inset: 0; z-index: 130; }
