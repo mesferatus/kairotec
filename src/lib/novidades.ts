@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-28a', data: '28/12/2026', itens: [
+    '🖥️ Telas do PC arrumadas: as janelas de evento e tarefa cabem inteiras, com o título e o Salvar sempre à vista, e nenhuma página rola inteira.',
+    '📊 Entregas → Linha rola só por dentro do cartão, sem empurrar o menu. Bem-estar ganhou duas colunas.',
+  ] },
   { id: '2026-12-24j', data: '24/12/2026', itens: [
     '📔 O Diário ganhou uma tela só dele: toque em “Diário” no Início, ao lado do Recibo. Tem o calendário do mês, o que a Kai escreveu, seu humor e suas anotações.',
     '🗂️ Acabaram as várias páginas de diário no caderno. O texto das antigas já está na tela nova, e as páginas foram para a lixeira de Notas.',

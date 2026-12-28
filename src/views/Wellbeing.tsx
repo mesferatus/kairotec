@@ -66,7 +66,7 @@ export default function Wellbeing() {
   return <Page>
     <div className="head"><div><h1>Bem-estar</h1><p>Humor, hábitos, metas e gastos</p></div><div className="sp" />
       <button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:noite'))}><Ic n="moon" /> Rotina da noite</button><button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:jogo'))}><Ic n="star" /> Pausa de 1 min</button></div>
-    <div className="wb">
+    <div className="col-rola"><div className="wb">
       <Card title="Como você está hoje?" sub={`${WD[new Date().getDay()]}, ${fmt(t)}`}>
         <div className="wb-moods">{MOODS.map(m => <motion.button key={m.v} className={`wb-mood ${hoje?.mood === m.v ? 'on' : ''}`} whileTap={{ scale: .85 }} whileHover={{ y: -3 }} onClick={() => setMood(m.v)}>
           <span>{m.e}</span><small>{m.l}</small></motion.button>)}</div>
@@ -123,6 +123,6 @@ export default function Wellbeing() {
           <div className="wb-glist">{sp.xs.slice(0, 6).map(g => <div key={g.id} className="list-row"><span>{comIcones(catIcon(g.cat))}</span><span style={{ flex: 1 }}>{g.desc} <small className="muted">· {fmt(g.date)}</small></span><b>{brl(g.valor)}</b>
             <button className="btn ghost icon sm" title="Apagar" onClick={() => replaceAll({ ...data, gastos: (data.gastos ?? []).filter(x => x.id !== g.id), apagados: [{ id: g.id, at: new Date().toISOString() }, ...(data.apagados ?? [])] })}><Icon n="x" s={12} /></button></div>)}</div></>}
       </Card>
-    </div>
+    </div></div>
   </Page>
 }
