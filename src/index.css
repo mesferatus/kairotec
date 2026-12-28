@@ -209,7 +209,8 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 .week .hour { height: 52px; border-bottom: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); }
 .week .tlabel { height: 52px; font-size: 10px; color: var(--faint); text-align: right; padding-right: 8px; transform: translateY(-7px); font-family: var(--f-mono); }
 .ev { position: absolute; left: 3px; right: 3px; border-radius: 10px; padding: 5px 8px; font-size: 12px; overflow: hidden; cursor: pointer; border-left: 3px solid; }
-.ev b { display: block; font-weight: 700; }
+.ev b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 17px; font-weight: 700; }
+.ev-h { display: block; font-size: 11px; line-height: 16px; letter-spacing: -.04em; white-space: nowrap; overflow: hidden; }
 .nowline { position: absolute; left: 0; right: 0; height: 2px; background: var(--bad); z-index: 2; }
 .nowline::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 9px; background: var(--bad); }
 
@@ -418,7 +419,7 @@ button.chip.on { background: var(--accent); color: var(--accent-ink); }
 
 /* ===================================================================== avisos com ação */
 .toasts { position: fixed; z-index: 120; display: grid; gap: 10px; pointer-events: none; right: 32px; bottom: 100px; width: min(380px, calc(100vw - 64px)); justify-items: end; } /* acima do botão Novo */
-@media (min-width: 900px) { body:has(.bandeja-b) .toasts { bottom: 146px; } } /* e acima da bandeja do Calendário */
+@media (min-width: 900px) { body:has(.bandeja) .toasts { right: 298px; } } /* ao lado da bandeja do Calendário */
 .toast { --tom: var(--accent); pointer-events: auto; max-width: 100%; box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 18px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0, 0, 0, .32); }
 .toast.tom-ok { --tom: var(--ok); } .toast.tom-erro { --tom: var(--bad); }
 .toast.com-titulo { width: 100%; } .toast:not(.com-titulo) .toast-x { margin: 2px 0; }
@@ -864,7 +865,7 @@ html.desk .app { min-height: 0; } html.desk body { overflow: hidden; }
 .sec-h { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 60px; }
 .sec-h:hover { background: var(--hover); }
 .sec-i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--card-2); font-size: 17px; flex: none; }
-.sec-sw { width: 20px; height: 20px; border-radius: 7px; display: block; }
+.sec-sw { width: 20px; height: 20px; border-radius: 7px; display: inline-block; vertical-align: -.15em; }
 .sec-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .sec-t b { font-size: 15px; font-weight: 600; }
 .sec-t small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1383,7 +1384,7 @@ body {
 .ptr { position: fixed; top: -20px; left: 50%; translate: -50% 0; z-index: 500; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,.2); pointer-events: none; }
 .ptr small { font-size: 12px; color: var(--muted); font-weight: 600; }
 @media (max-width: 899px) { .modal { max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; } }
-.keys { display: grid; gap: 6px; } .key-row { display: flex; gap: 12px; align-items: center; font-size: 13.5px; } .key-row kbd { min-width: 128px; text-align: center; }
+.keys { display: grid; gap: 6px; } .key-row { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; font-size: 13.5px; } .key-row kbd { text-align: center; }
 
 /* temas novos */
 [data-theme="menta"] {
@@ -2330,7 +2331,7 @@ html.densa .titem { min-height: 26px; }
   .modal .ev-datas > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
-  .modal .tk-g3 { grid-template-columns: 1fr 1fr !important; }
+  .modal .tk-g3 { grid-template-columns: 1fr 1fr; } .tk-l3 { display: contents; }
   .modal .tk-tags { grid-template-columns: 1fr 1fr !important; }
   .modal .tk-tags > :first-child { grid-column: 1 / -1; }
 }
@@ -2790,8 +2791,8 @@ html.densa .titem { min-height: 26px; }
 .atalhos kbd { font-family: var(--f-mono); font-size: 12px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card-2); min-width: 64px; text-align: center; }
 .atalhos kbd.grav { border-color: var(--accent); color: var(--accent); }
 /* PC: bandeja de tarefas no calendário */
-.bandeja-b { position: fixed; right: 24px; bottom: 96px; z-index: 40; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 99px; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
-.bandeja { position: fixed; right: 24px; top: 110px; bottom: 96px; width: 250px; z-index: 40; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+.bandeja-b.on { background: var(--accent); color: var(--accent-ink); }
+.bandeja { position: fixed; right: 32px; top: 156px; bottom: 26px; width: 250px; z-index: 40; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
 .bandeja-h { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .bandeja-l { overflow: auto; padding: 8px 10px; display: grid; gap: 10px; align-content: start; }
 .bandeja-l small { display: block; margin-bottom: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
@@ -2801,7 +2802,7 @@ html.densa .titem { min-height: 26px; }
 /* PC: tarefa em painel lateral (estilo Notion) */
 @media (min-width: 900px) {
   .overlay.lado { justify-content: flex-end; align-items: stretch; padding: 0 !important; background: rgba(0,0,0,.28); backdrop-filter: none; }
-  .overlay.lado .modal { width: min(560px, 46vw); max-width: none; height: 100%; max-height: none; border-radius: 22px 0 0 22px; border: 1px solid var(--line); border-right: 0; display: flex; flex-direction: column; }
+  .overlay.lado .modal { width: min(560px, max(46vw, 520px)); max-width: none; height: 100%; max-height: none; border-radius: 22px 0 0 22px; border: 1px solid var(--line); border-right: 0; display: flex; flex-direction: column; }
   .overlay.lado .modal-b { flex: 1; overflow: auto; }
 }
 /* celular: botões do caderno grandes o bastante para o dedo */
@@ -2828,7 +2829,7 @@ html.menos-anim .fundo-anim { display: none; }
 /* PC: puxar a borda do menu para mudar a largura */
 .side-puxa { display: none; }
 @media (min-width: 900px) {
-  .side { position: relative; }
+  .side { position: relative; inset: auto; } /* sem isto herda o left/bottom do celular e cobre 12px do conteúdo */
   .side-puxa { display: block; position: fixed; top: 0; bottom: 0; width: 8px; margin-left: -4px; cursor: col-resize; z-index: 30; }
   .side-puxa:hover, .side-puxa.ativo { background: linear-gradient(90deg, transparent 3px, var(--accent) 3px, var(--accent) 5px, transparent 5px); }
   .app.compact .side-puxa { display: none; }
@@ -2897,8 +2898,9 @@ html.menos-anim .fundo-anim { display: none; }
 .raia-n b { display: flex; align-items: center; gap: 6px }
 .raia-c { min-height: 56px; border-radius: 12px; background: var(--hover); padding: 6px; display: grid; gap: 6px; align-content: start; transition: background .15s }
 .raia-c.drop { background: color-mix(in srgb, var(--accent) 18%, var(--hover)) }
-.raia-t { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font-size: 13px; display: flex; gap: 6px; align-items: center; justify-content: space-between; cursor: pointer }
-.raia-t span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.raia-t { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font-size: 12.5px; display: grid; gap: 6px; justify-items: start; min-width: 0; cursor: pointer }
+.raia-t span:first-child { max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.raia-c { grid-template-columns: minmax(0, 1fr) } .raia-n b .dot { flex: none }
 
 /* linha do tempo (Gantt) */
 .gt { position: relative; font-size: 12.5px }
@@ -3175,7 +3177,7 @@ html.cantos-retos *:not(.kai-buddy):not(.kai-buddy *):not(svg *):not(.dot):not(.
 .mm-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; margin-top: 6px; }
 .mm-g button { position: relative; aspect-ratio: 1; border: 0; background: none; color: inherit; border-radius: 6px; font-size: 12px; cursor: pointer; }
 .mm-g button.fora { opacity: .35; } .mm-g button.sem { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.mm-g button.hoje { background: var(--accent); color: var(--on-accent, #fff); font-weight: 700; }
+.mm-g button.hoje { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .mm-g button i { position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
 .mm-g button.hoje i { background: currentColor; }
 
@@ -3342,4 +3344,48 @@ textarea.ntitle { display: block; resize: none; field-sizing: content; overflow:
 @media (min-width: 1100px) {
   .col-rola > .wb { display: block; columns: 2; column-gap: 16px; max-width: none; }
   .col-rola > .wb > .card { break-inside: avoid; margin: 0 0 16px; }
+}
+
+/* ---------- revisão das telas do PC ---------- */
+.tk-g3 { display: grid; gap: 10px; }
+.xl .n .feriado { min-width: 0; }
+@media (min-width: 900px) {
+  /* Editar tarefa: a data e a hora do prazo cabem inteiras */
+  .tk-l3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tk-datas { grid-template-columns: minmax(0, 3fr) minmax(0, 5.4fr) minmax(0, 1.9fr); }
+  /* com janela ou painel aberto, o aviso vai para o canto esquerdo e não cobre os campos nem o Salvar */
+  body:has(.overlay) .toasts { left: 24px; right: auto; bottom: 28px; width: 292px; justify-items: start; }
+  body:has(.overlay) .toast { max-width: 292px; }
+  /* título da tela: o texto de ajuda fica numa linha só */
+  .head > div:first-child > p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* menu lateral: nome de projeto em uma linha; o menu rola se faltar altura, sem cortar a lista no meio */
+  .side-projs { flex: 0 1 auto; min-height: 99px; mask-image: linear-gradient(#000 calc(100% - 16px), transparent); padding-bottom: 10px; }
+  .nav.proj > span:not(.dot):not(.proj-ico) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav.proj > .dot { flex: none; }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+  .side { gap: 2px; padding-top: 14px; }
+  .side .nav:not(.search) .ico { height: 28px; }
+  .side .side-sec { padding-top: 8px; }
+  .side-projs { max-height: 109px; }
+  .nav.proj { padding-block: 6px; min-height: 33px; }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  /* Início: a frase do dia e o respiro do resumo dão lugar aos cartões, que mostram as linhas inteiras */
+  .page:has(> .dash) > .head.home p ~ p { display: none; }
+  .dash-top .hero .split b { font-size: 17px; }
+  .dash-top .hero .split { grid-template-columns: 2fr 3fr; }
+  .dash-top .hero { padding: 14px 20px 12px; }
+}
+@media (min-width: 900px) { .nlist > .row:first-child .btn.icon { flex: none; width: 32px; } .nlist > .row:first-child { gap: 6px; } .nlist > .row:first-child .input { min-width: 0; } }
+@media (min-width: 1200px) { .agenda-head { flex-wrap: nowrap; } }
+/* janela pequena: o que não cabe rola dentro do próprio cartão, em vez de espremer o texto */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .page > .fill > .board { overflow-x: auto; grid-template-columns: repeat(5, minmax(172px, 1fr)); scrollbar-width: thin; }
+  .tabela .list-row { min-width: 740px; }
+  .agenda-head > div:first-child { flex: 1 0 100%; } /* título numa linha, botões juntos na outra */
+  .crumbs .nmeta { display: none; }
+}
+@media (min-width: 900px) and (max-height: 679px) {
+  .page > .ins { overflow-y: auto; grid-template-rows: auto repeat(2, 230px); }
 }

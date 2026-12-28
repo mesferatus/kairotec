@@ -294,8 +294,14 @@ function Shell() {
     window.addEventListener('kairotec:update', h); return () => window.removeEventListener('kairotec:update', h)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const [compact, setCompact] = useState(() => { try { return localStorage.getItem('kairotec:compact') === '1' } catch { return false } })
-  useEffect(() => { try { localStorage.setItem('kairotec:compact', compact ? '1' : '0') } catch { /* ignore */ } }, [compact])
+  const [compactFixo, setCompactFixo] = useState(() => { try { return localStorage.getItem('kairotec:compact') === '1' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem('kairotec:compact', compactFixo ? '1' : '0') } catch { /* ignore */ } }, [compactFixo])
+  // janela estreita: o menu começa só com os ícones, para sobrar espaço para a tela; a escolha da janela grande não muda
+  const [estreita, setEstreita] = useState(() => matchMedia('(max-width: 1099px)').matches), [abertoEstreito, setAbertoEstreito] = useState(false)
+  useEffect(() => { const mq = matchMedia('(max-width: 1099px)'), h = () => { setEstreita(mq.matches); setAbertoEstreito(false) }; mq.addEventListener('change', h); return () => mq.removeEventListener('change', h) }, [])
+  const compact = estreita ? !abertoEstreito : compactFixo
+  const trocaMenu = () => estreita ? setAbertoEstreito(a => !a) : setCompactFixo(c => !c)
+  const trocaMenuRef = useRef(trocaMenu); trocaMenuRef.current = trocaMenu
   const [projAberto, setProjAberto] = useState(() => { try { return localStorage.getItem('kairotec:projetos-menu') !== '0' } catch { return true } })
   useEffect(() => { try { localStorage.setItem('kairotec:projetos-menu', projAberto ? '1' : '0') } catch { /* ignore */ } }, [projAberto])
   // luz que segue o cursor nos cartões
@@ -350,7 +356,7 @@ function Shell() {
       const typingA = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
       const bate = (a: AcaoAtalho) => { const k = atalhoDe(meus, a); return !!c && c === k && !(typingA && precisaForaDoTexto(k)) }
       if (bate('busca')) { e.preventDefault(); setPal(p => !p) }
-      if (bate('menu')) { e.preventDefault(); setCompact(x => !x) }
+      if (bate('menu')) { e.preventDefault(); trocaMenuRef.current() }
       if (bate('novoEvento')) { e.preventDefault(); quick({ kind: 'event' }) }
       if (bate('novaPagina')) { e.preventDefault(); setView('notas'); setTimeout(() => window.dispatchEvent(new Event('kairotec:new-page')), 300) }
       if (bate('kai')) { e.preventDefault(); setKaiAberta(true) }
@@ -613,7 +619,7 @@ function Shell() {
       {data.projects.length > 0 && <button className="side-sec side-sec-btn" onClick={() => setProjAberto(a => !a)} aria-expanded={projAberto} title={projAberto ? 'Recolher projetos' : 'Mostrar projetos'}>
         <span className={`seta ${projAberto ? 'aberta' : ''}`}>▸</span>Projetos<span className="qtd">{data.projects.filter(p => !p.arquivado).length}</span></button>}
       {projAberto && <div className="side-projs">{data.projects.filter(p => !p.arquivado).map(p => <div key={p.id} className="nav proj">{p.icone ? <span className="proj-ico">{p.icone}</span> : <span className="dot" style={{ background: p.color }} />}<span>{p.name}</span><kbd>{data.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length}</kbd></div>)}</div>}
-      <button className="nav side-recolher" onClick={() => setCompact(c => !c)} title={compact ? 'Abrir o menu (Ctrl B)' : 'Recolher o menu (Ctrl B)'} aria-label={compact ? 'Abrir o menu' : 'Recolher menu'}>
+      <button className="nav side-recolher" onClick={trocaMenu} title={compact ? 'Abrir o menu (Ctrl B)' : 'Recolher o menu (Ctrl B)'} aria-label={compact ? 'Abrir o menu' : 'Recolher menu'}>
         <span className="ico">{compact ? '»' : '«'}</span><span className="lbl">Recolher menu</span></button>
       <SyncRodape />
     </nav>

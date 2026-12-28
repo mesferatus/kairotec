@@ -120,8 +120,8 @@ export default function Board() {
   }
 
   return <Page wide>
-    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : view === 'quadro' ? 'Arraste entre as colunas' : view === 'linha' ? 'Início e prazo de cada entrega, por projeto' : 'Tudo o que você tem para entregar'}</p></div><div className="sp" />
-      <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
+    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : view === 'quadro' ? 'Arraste entre as colunas' : view === 'linha' ? 'Início e prazo de cada uma' : 'Tudo o que falta entregar'}</p></div><div className="sp" />
+      <input className="input" placeholder="Filtrar entregas" aria-label="Filtrar entregas" title="Filtra por nome, pessoa ou área" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
         <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
         <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>

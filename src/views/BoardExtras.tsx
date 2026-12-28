@@ -30,7 +30,7 @@ export function Tabela({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
   const { data, upsertTask, setSettings } = useStore(); const { editTask } = useEditors()
   const proj = (id?: string) => data.projects.find(p => p.id === id)
   const todas: Col[] = [
-    { id: 'projeto', nome: 'Projeto', w: 150, val: t => proj(t.projectId)?.name ?? '', cel: t => <span className="row"><span className="dot" style={{ background: proj(t.projectId)?.color ?? 'var(--line)' }} />{proj(t.projectId)?.name ?? '—'}</span> },
+    { id: 'projeto', nome: 'Projeto', w: 150, val: t => proj(t.projectId)?.name ?? '', cel: t => <span className="row" title={proj(t.projectId)?.name}><span className="dot" style={{ background: proj(t.projectId)?.color ?? 'var(--line)' }} /><span className="chip-n">{proj(t.projectId)?.name ?? '—'}</span></span> },
     { id: 'status', nome: 'Status', w: 120, val: t => COLS.indexOf(t.status), cel: t => <span className="chip" style={{ color: CC[t.status] }}>{STATUS_LABEL[t.status]}</span> },
     { id: 'prazo', nome: 'Prazo', w: 100, val: t => t.due ?? '9', cel: t => <DueChip due={t.due} done={t.status === 'done'} /> },
     { id: 'inicio', nome: 'Início', w: 80, val: t => t.start ?? '9', cel: t => fmt(t.start) },
@@ -56,7 +56,7 @@ export function Tabela({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
   const grupos = porDia ? gruposPorDia(lista) : [{ nome: '', ts: lista }]
   const ids = grupos.flatMap(g => g.ts.map(t => t.id))
   const trocar = (id: string) => setSettings({ colunasLista: escolhidas.includes(id) ? escolhidas.filter(x => x !== id) : [...escolhidas, id] })
-  return <div className="card" style={{ height: '100%' }}><div className="card-b scroll">
+  return <div className="card tabela" style={{ height: '100%' }}><div className="card-b scroll">
     <div className="list-row muted tab-h">
       <span style={{ width: 22 }} />
       <button className="tab-o" style={{ flex: 1 }} onClick={() => setOrd({ id: 'titulo', desc: ord.id === 'titulo' && !ord.desc })}>Tarefa</button>
@@ -90,7 +90,7 @@ export function Raias({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
   return <div className="raias scroll" tabIndex={0}>
     <div className="raia-h"><span />{COLS.map(c => <b key={c}><span className="dot" style={{ background: CC[c] }} /> {STATUS_LABEL[c]}</b>)}</div>
     {raias.map(r => <div key={r.id} className="raia">
-      <div className="raia-n"><span className="dot" style={{ background: r.color }} /><b>{r.name}</b><small className="muted">{r.ts.filter(t => t.status !== 'done').length} abertas</small></div>
+      <div className="raia-n"><b><span className="dot" style={{ background: r.color }} />{r.name}</b><small className="muted">{r.ts.filter(t => t.status !== 'done').length} abertas</small></div>
       {COLS.map(c => { const k = r.id + '|' + c; return <div key={c} className={`raia-c ${over === k ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(k) }} onDragLeave={() => setOver(undefined)}
         onDrop={e => { setOver(undefined); const id = e.dataTransfer.getData('text'); const t = data.tasks.find(x => x.id === id); if (!t) return; upsertTask({ id, status: c, projectId: r.id || undefined }); if ((t.projectId ?? '') !== r.id) toast(`→ ${r.name}`) }}>
         {r.ts.filter(t => t.status === c).map(x => <div key={x.id} className={`raia-t ${sel.tem(x.id) ? 'sel' : ''}`} draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} {...menuTarefa(x.id)}

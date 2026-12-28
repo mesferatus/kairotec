@@ -144,7 +144,7 @@ export default function Agenda({ switcher, mais }: { switcher?: ReactNode; mais?
   </Page>
   return <Page wide>
     <div className="head agenda-head">
-      <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar · arraste para mover</p></div><div className="sp" />
+      <div><h1>{MONTHS[ws.getMonth()]} <span className="muted" style={{ fontWeight: 500 }}>{ws.getFullYear()}</span></h1><p>Clique num horário para criar</p></div><div className="sp" />
       {switcher}{mobile && alternar3}
       {!mobile && <div className="ev-busca"><input className="input" placeholder="Buscar evento" aria-label="Buscar evento por nome" value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setBusca('') }} style={{ width: 130 }} />
         {busca.trim().length >= 2 && <div className="pmenu ev-busca-l" role="listbox">{achados.length ? achados.map(({ e, ds }) => <button key={e.id + ds} role="option" onClick={() => { setAnchor(parse(ds)); setBusca(''); editEvent(e) }}><b>{e.title}</b><span className="muted">{WD[parse(ds).getDay()]} {fmt(ds)} · {e.start}</span></button>) : <span className="muted" style={{ padding: 8 }}>Nenhum evento com esse nome</span>}</div>}</div>}
@@ -183,7 +183,7 @@ export default function Agenda({ switcher, mais }: { switcher?: ReactNode; mais?
                 style={{ top, height: h, borderColor: c, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)`, right: 'auto', background: `color-mix(in srgb, ${c} 18%, var(--card))` }} onClick={() => editEvent(e)}
                 onContextMenu={menuEvento(e, ds, [{ label: '📋 Copiar', run: () => { setCopiado(e); toast('📋 Copiado · clique direito num horário vazio e escolha Colar') } }])}>
                 <div draggable onDragStart={x => { x.dataTransfer.setData('text', e.id); x.dataTransfer.setData('off', String(x.clientY - (x.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top)) }} style={{ height: '100%' }}>
-                  <b>{e.repeat ? '↻ ' : ''}{e.title}</b><span className="mono muted">{e.start}–{e.end}</span>{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}><Ic n="video" /> Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
+                  <b style={{ WebkitLineClamp: Math.max(1, Math.floor((h - 26) / 17)) }}>{e.repeat ? '↻ ' : ''}{e.title}</b>{h >= 40 && <span className="mono muted ev-h">{e.start}–{e.end}</span>}{e.location && !linkReuniao(e) && <div className="muted" style={{ fontSize: 11 }}>{e.location}</div>}{linkReuniao(e) && <a className="ev-entrar" href={linkReuniao(e)} target="_blank" rel="noreferrer" onClick={x => x.stopPropagation()}><Ic n="video" /> Entrar no {nomeReuniao(linkReuniao(e)!)}</a>}
                 </div>
                 <div className="ev-resize" title="Arraste para mudar a duração" onClick={x => x.stopPropagation()} onPointerDown={x => {
                   x.stopPropagation(); x.preventDefault()
@@ -236,7 +236,7 @@ function MiniMes({ ancora, semana, ir }: { ancora: Date; semana: string[]; ir: (
   return <aside className="card mini-mes" aria-label="Mini mês">
     <div className="row" style={{ justifyContent: 'space-between' }}>
       <button className="btn ghost sm icon" aria-label="Mês anterior" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))}>‹</button>
-      <b style={{ fontSize: 13 }}>{MONTHS[mes.getMonth()]} {mes.getFullYear()}</b>
+      <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{MONTHS[mes.getMonth()]} {mes.getFullYear()}</b>
       <button className="btn ghost sm icon" aria-label="Próximo mês" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))}>›</button>
     </div>
     <div className="mm-g">{dias.slice(0, 7).map(d => <small key={'h' + d.getDay()} className="muted">{WD[d.getDay()][0]}</small>)}

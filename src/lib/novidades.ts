@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-28d', data: '28/12/2026', itens: [
+    '🖥️ Revisão de todas as telas do PC: os avisos não ficam mais por cima das janelas, o menu lateral não cobre a borda do conteúdo e o Início mostra as linhas inteiras.',
+    '🗓️ No Calendário, o botão de arrastar tarefas foi para o topo, ao lado de Mês e Semana, e não tampa mais os dias.',
+  ] },
   { id: '2026-12-28c', data: '28/12/2026', itens: [
     '🔔 Avisos com visual novo: um cartão no canto da tela, com título, ícone e botão de fechar, no lugar da faixa que cobria a tela de lado a lado. Com o mouse em cima, o aviso espera você terminar de ler.',
   ] },
