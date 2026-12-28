@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-28b', data: '28/12/2026', itens: [
+    '🗑 No Calendário, clique com o botão direito num evento ou entrega para apagar, editar ou duplicar, também no Mês e na Lista. No celular, segure o dedo no item.',
+    '🗓️ Evento que se repete: escolha apagar só aquele dia ou todos. Se errar, toque em “Desfazer”.',
+  ] },
   { id: '2026-12-28a', data: '28/12/2026', itens: [
     '🖥️ Telas do PC arrumadas: as janelas de evento e tarefa cabem inteiras, com o título e o Salvar sempre à vista, e nenhuma página rola inteira.',
     '📊 Entregas → Linha rola só por dentro do cartão, sem empurrar o menu. Bem-estar ganhou duas colunas.',

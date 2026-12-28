@@ -13,6 +13,7 @@ export const AJUDA: Ajuda[] = [
   { g: 'Tarefas', t: 'Ver como tabela, linha do tempo ou matriz', r: 'Em Entregas, use os botões do topo: Quadro, Lista (tabela com colunas que você escolhe), Matriz (urgente × importante) e Linha (Gantt).' },
   { g: 'Agenda', t: 'Arrastar tarefa para um horário', r: 'Na semana, arraste a tarefa do topo (ou da bandeja 📥) para um horário: vira um bloco com a duração estimada.' },
   { g: 'Agenda', t: 'Achar horário livre e reservar foco', r: 'Calendário → Semana → menu ⋯ → “Achar horário livre” (PC). Escolha a duração e toque em “Reservar foco”.' },
+  { g: 'Agenda', t: 'Apagar direto do calendário', r: 'Clique com o botão direito no evento ou na entrega (no celular, segure o dedo no Mês ou na Lista). Se o evento se repete, dá para apagar só aquele dia.' },
   { g: 'Agenda', t: 'Trocar entre ano, mês e semana', r: 'Pelos botões do topo ou, no celular, com pinça de dois dedos.' },
   { g: 'Caderno', t: 'Comandos do editor', r: 'Digite / na página: títulos, listas, tabela, banco de dados, código, desenho, áudio, imagem e mais. [[ liga a outra página.' },
   { g: 'Caderno', t: 'Página com senha', r: 'Menu ⋯ da página → “🔐 Proteger com senha”. O conteúdo fica cifrado. Sem a senha, não há como recuperar.' },

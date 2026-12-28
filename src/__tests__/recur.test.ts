@@ -17,6 +17,10 @@ describe('eventos recorrentes', () => {
     expect(eventsOn([e], '2026-12-14')).toHaveLength(0)
   })
   it('mensal no mesmo dia do mês', () => { expect(eventsOn([{ ...base, repeat: 'mensal' }], '2026-12-23')).toHaveLength(1) })
+  it('dá para pular só o primeiro dia da série', () => {
+    const e = { ...base, repeat: 'diaria' as const, excecoes: [base.date] }
+    expect(eventsOn([e], base.date)).toHaveLength(0); expect(eventsOn([e], '2026-11-27')).toHaveLength(1)
+  })
   it('nunca antes do início', () => { expect(eventsOn([{ ...base, repeat: 'diaria' }], '2026-11-20')).toHaveLength(0) })
 })
 describe('horas registradas', () => {
