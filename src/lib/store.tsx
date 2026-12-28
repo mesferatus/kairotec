@@ -1,3 +1,4 @@
+import type { AvisoExtra } from './avisoTela'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 /** Marca ids como apagados (a sincronização não os traz de volta). */
 /** guarda o item apagado por 30 dias (lixeira de tarefas e eventos) */
@@ -117,10 +118,12 @@ type Ctx = {
   setSettings: (s: Partial<Settings>) => void
   startTimer: (taskId: string, mode?: 'livre' | 'pomodoro') => void
   stopTimer: () => number
-  toast: (msg: string, action?: ToastAction) => void
-  toasts: { id: string; msg: string; action?: ToastAction }[]
+  toast: (msg: string, action?: ToastAction, extra?: AvisoExtra) => void
+  fecharToast: (id: string) => void
+  toasts: Toast[]
 }
 export type ToastAction = { label: string; run: () => void }
+export interface Toast { id: string; msg: string; action?: ToastAction; extra?: AvisoExtra }
 /*
  * O estado fica em contextos separados por área, para que uma mudança pequena não redesenhe o app inteiro:
  *  • dados (tarefas, notas…) → useStore()
@@ -170,7 +173,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [sync, setSyncS] = useState<SyncState>({ cloudName: undefined, excelName: undefined, status: 'idle' })
-  const [toasts, setToasts] = useState<{ id: string; msg: string; action?: ToastAction }[]>([])
+  const [toasts, setToasts] = useState<Toast[]>([])
   const timer = useRef<number>()
   const skipPush = useRef(false)
   // busca a versão da nuvem ao abrir, ao voltar para o app e de tempos em tempos
@@ -198,10 +201,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { const on = () => { warned.current = false }; window.addEventListener('online', on); return () => window.removeEventListener('online', on) }, [])
   // "Concluída ✓" em qualquer tela ganha o botão Desfazer (volta o status e tira a repetição que nasceu)
   const ultimaFeita = useRef<{ id: string; status: Task['status']; nova?: string; at: number }>()
-  const toast = (msg: string, action?: ToastAction) => {
+  const fecharToast = (id: string) => setToasts(t => t.filter(x => x.id !== id))
+  const toast = (msg: string, action?: ToastAction, extra?: AvisoExtra) => {
     const uf = ultimaFeita.current
     if (!action && uf && Date.now() - uf.at < 2500 && /^(✓ )?Conclu[ií]da(?!s)/.test(msg)) { ultimaFeita.current = undefined; action = { label: 'Desfazer', run: () => mut(d => ({ ...d, tasks: d.tasks.filter(x => x.id !== uf.nova).map(x => x.id === uf.id ? { ...x, status: uf.status, doneAt: undefined } : x) })) } }
-    const id = uid(); setToasts(t => [...t.slice(-2), { id, msg, action }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), action ? 8000 : Math.min(7000, Math.max(3500, msg.length * 70))) }
+    // o tempo na tela é contado em components/Barra.tsx, que para enquanto o mouse está em cima
+    setToasts(t => [...t.slice(-2), { id: uid(), msg, action, extra }]) }
 
   useEffect(() => { loadHandles().then(h => setSync({ cloudName: h.cloud?.name, excelName: h.excel?.name })) }, [])
 
@@ -294,7 +299,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const api = useMemo<Acoes>(() => ({
-    setSync, toast,
+    setSync, toast, fecharToast,
     replaceAll: (d) => { record(); ref.current = d; setData(d) },
     guardarNoDiario: (dia, p) => mut(d => comDia(d, dia, p)),
     undo: () => jump(past, future),
