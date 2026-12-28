@@ -33,6 +33,7 @@ export const AJUDA: Ajuda[] = [
   { g: 'Dados', t: 'Onde ficam meus dados', r: 'No aparelho (com backup diário). Ajustes → Dados → “O que está guardado onde” mostra tudo. A sincronização entre aparelhos é opcional e pode ser cifrada.' },
   { g: 'Dados', t: 'Voltar um backup', r: 'Ajustes → Dados → Backups: escolha a data e toque em “Restaurar”.' },
   { g: 'Dados', t: 'Importar do Excel ou Trello', r: 'Ctrl+K → “Importar planilha”. Aceita .xlsx, .csv, linhas coladas do Power BI e o JSON do Trello.' },
+  { g: 'Tarefas', t: 'Ocultar tarefas concluídas', r: 'Em Entregas, toque no olho da coluna Concluído ou use o menu ⋯. Elas somem também do mês no Calendário; nada é apagado, e o mesmo botão mostra de novo.' },
   { g: 'Tarefas', t: 'Filtros salvos, etiquetas, pessoas e raias', r: 'Em Entregas, menu ⋯ ao lado do projeto: também tem ocorrência, importar planilha e imprimir.' },
   { g: 'Kai', t: 'Rotinas prontas', r: 'Na tela da Kai, aba Rotinas: rode na hora ou marque “Rodar sozinha”.' },
   { g: 'Visual', t: 'Organizar os cartões do Início', r: 'No Início, “⇅ Organizar cartões”: ordem e quais aparecem. Os gráficos (ritmo, status e burndown) ligam por ali.' },

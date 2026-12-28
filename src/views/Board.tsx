@@ -94,6 +94,9 @@ export default function Board() {
   const areaDe = (x: Task) => data.projects.find(p => p.id === x.projectId)?.areaVida
   const passaPf = (x: Task) => pf === 'all' || (pf === 'entrada' ? naEntrada(x) : pf === 'semana' ? tres.includes(x.id) : pf.startsWith('area:') ? areaDe(x) === pf.slice(5) : x.projectId === pf)
   const tasks = data.tasks.filter(x => !(descanso && escondeNoDescanso(x, data.settings.fimExpediente)) && (!focoP || x.projectId === focoP) && passaPf(x) && (!etq || x.tags?.includes(etq)) && passaFiltro(x, q))
+  const ocultas = !!data.settings.ocultarFeitas, nFeitas = tasks.filter(x => x.status === 'done').length
+  const visiveis = ocultas ? tasks.filter(x => x.status !== 'done') : tasks
+  const trocaFeitas = () => setSettings({ ocultarFeitas: !ocultas || undefined })
   const filtros = data.settings.filtrosSalvos ?? []
   const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
   // mapas prontos: evita procurar projeto e subtarefas em cada cartão (lista grande fica leve)
@@ -113,7 +116,9 @@ export default function Board() {
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); const n = items[k + (e.key === 'ArrowDown' ? 1 : -1)]; if (n) focusTask(n.id)
     } else if (e.key === ' ') {
-      e.preventDefault(); upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); toast(s === 'done' ? 'Reaberta' : 'Concluída ✓'); focusTask(x.id, s === 'done' ? 'todo' : 'done')
+      e.preventDefault(); upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); toast(s === 'done' ? 'Reaberta' : 'Concluída ✓')
+      const viz = items[k + 1] ?? items[k - 1]
+      if (s === 'done' || !ocultas) focusTask(x.id, s === 'done' ? 'todo' : 'done'); else if (viz) focusTask(viz.id)
     } else if (e.key === 'Enter') { e.preventDefault(); editTask(x) }
     else if (e.key === 'Delete') { e.preventDefault(); const n = items[k + 1] ?? items[k - 1]; removeTask(x.id); if (n) focusTask(n.id) }
     else if (e.key.toLowerCase() === 'f' && s !== 'done') { e.preventDefault(); startTimer(x.id); toast('Foco iniciado 🍅') }
@@ -126,7 +131,7 @@ export default function Board() {
         <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
         <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>
       {etq && <button className="chip on" title="Tirar o filtro de etiqueta" onClick={() => setEtq('')}>{textoEtiqueta(etq)} ✕</button>}
-      <MenuMais rotulo="Mais de Entregas">
+      <MenuMais rotulo="Mais de Entregas" ativo={ocultas && (view === 'linha' || (view === 'quadro' && !!data.settings.raias && !mobile))}>
       <select className="input" aria-label="Filtros salvos" value="" style={{ width: '100%' }} onChange={async e => {
         const v = e.target.value
         if (v === '+') { const nome = await perguntar('Nome deste filtro (ex.: Doca 2 atrasadas)', { ok: 'Salvar' }); if (nome?.trim()) { setSettings({ filtrosSalvos: [...filtros.filter(f => f.nome !== nome.trim()), { nome: nome.trim(), q, proj: pf }] }); toast('🔖 Filtro salvo') } }
@@ -139,26 +144,30 @@ export default function Board() {
       </select>
       {(() => { const gr = etiquetasPorGrupo(data.tasks); return Object.keys(gr).length > 0 && <select className="input" aria-label="Filtrar por etiqueta" value={etq} onChange={e => setEtq(e.target.value)} style={{ width: '100%' }}>
         <option value="">Todas as etiquetas</option>{Object.entries(gr).map(([k, l]) => <optgroup key={k} label={k}>{l.map(g => <option key={g} value={g}>{textoEtiqueta(g)}</option>)}</optgroup>)}</select> })()}
+        <button aria-pressed={ocultas} onClick={trocaFeitas}><Ic n={ocultas ? 'eye' : 'eye-off'} /> {ocultas ? 'Mostrar concluídas' : 'Ocultar concluídas'}</button>
         <button onClick={() => window.dispatchEvent(new Event('kairotec:pessoas'))} title="Quem está com o quê, o que você espera de quem"><Ic n="users" /> Pessoas e follow-up</button>
         <button onClick={() => window.dispatchEvent(new Event('kairotec:ocorrencia'))} title="Atraso, avaria… com tarefa de ação"><Ic n="triangle-alert" /> Registrar ocorrência</button>
         {view === 'quadro' && !mobile && <button aria-pressed={!!data.settings.raias} onClick={() => setSettings({ raias: !data.settings.raias || undefined })}><Ic n="list" /> {data.settings.raias ? 'Tirar as raias por projeto' : 'Dividir em raias por projeto'}</button>}
         <button onClick={() => window.dispatchEvent(new Event('kairotec:import'))}><Ic n="inbox" /> Importar planilha</button>
-        {!mobile && <button onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, tasks, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}><Ic n="printer" /> Imprimir esta lista</button>}
+        {!mobile && <button onClick={() => void import('../lib/printreport').then(m => m.printTarefas(data, visiveis, pf !== 'all' ? `Entregas · ${data.projects.find(p => p.id === pf)?.name ?? ''}` : 'Minhas entregas'))}><Ic n="printer" /> Imprimir esta lista</button>}
       </MenuMais>
       <Seg value={view} onChange={setView} options={[{ v: 'quadro', l: 'Quadro' }, { v: 'lista', l: 'Tabela' }, { v: 'matriz', l: 'Matriz' }, { v: 'linha', l: 'Linha' }, { v: 'projetos', l: 'Projetos' }]} />
       </div>
 
     {view === 'quadro' && mobile && <div className="col-abas" role="tablist" aria-label="Colunas">{COLS.map(c => <button key={c} role="tab" aria-selected={colVista === c} data-col-aba={c} className={`chip ${colVista === c ? 'on' : ''} ${arr?.alvo === c ? 'alvo' : ''}`} onClick={() => irCol(c)}>
       <span className="dot" style={{ background: CC[c] }} />{STATUS_LABEL[c]} <b>{tasks.filter(x => x.status === c).length}</b></button>)}</div>}
-    <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'linha' ? <Gantt tasks={tasks} /> : view === 'quadro' && data.settings.raias && !mobile ? <Raias tasks={tasks} sel={sel} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className="board" ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
+    <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'linha' ? <Gantt tasks={visiveis} /> : view === 'quadro' && data.settings.raias && !mobile ? <Raias tasks={visiveis} sel={sel} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className={`board ${ocultas ? 'sem-feitas' : ''}`} ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
       const items = tasks.filter(x => x.status === s).sort((a, b) => pesoTopo(b, t) - pesoTopo(a, t) || (a.due ?? '9').localeCompare(b.due ?? '9'))
+      const fechada = s === 'done' && ocultas
       const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
-      return <div key={s} data-status={s} className={`col ${over === s || arr?.alvo === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
+      return <div key={s} data-status={s} className={`col ${fechada ? 'col-fechada' : ''} ${over === s || arr?.alvo === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
         onDrop={e => { setOver(undefined); if (e.dataTransfer.files.length) { e.preventDefault(); void arquivosViramTarefas([...e.dataTransfer.files], s); return } const id = e.dataTransfer.getData('text'); if (cheio && !items.some(i => i.id === id)) toast(`🚦 Limite de ${lim} em andamento: termine uma antes de puxar outra (toque no número da coluna para mudar o limite)`); upsertTask({ id, status: s }) }}>
         <div className="col-h"><span className="dot" style={{ background: CC[s] }} />{STATUS_LABEL[s]}{s === 'doing'
             ? <button className={`wip-n ${cheio ? 'wip-cheio' : 'muted'}`} title="Limite de tarefas em andamento ao mesmo tempo (toque para mudar)" aria-label={`${items.length}${lim ? `/${lim}` : ""} em andamento: mudar o limite`} onClick={() => { const n = lim ? (lim >= 5 ? undefined : lim + 1) : 2; setSettings({ limiteAndamento: n }); toast(n ? `🚦 No máximo ${n} em andamento ao mesmo tempo` : '🚦 Sem limite em andamento') }}>{items.length}{lim ? `/${lim}` : ''}</button>
             : <span className="muted" style={{ fontWeight: 500 }}>{items.length}</span>}
-          <button className="btn ghost sm" style={{ marginLeft: 'auto' }} aria-label={`Nova tarefa em ${STATUS_LABEL[s]}`} title="Nova tarefa" onClick={() => s === 'todo' ? quick({ kind: 'task' }) : editTask({ status: s, start: t })}><Icon n="plus" s={14} /></button></div>
+          {s === 'done' && <button className="btn ghost sm col-olho" style={{ marginLeft: 'auto' }} aria-pressed={ocultas} aria-label={ocultas ? 'Mostrar concluídas' : 'Ocultar concluídas'} title={ocultas ? 'Mostrar concluídas' : 'Ocultar concluídas'} onClick={trocaFeitas}><Ic n={ocultas ? 'eye' : 'eye-off'} /></button>}
+          <button className="btn ghost sm col-mais" style={{ marginLeft: s === 'done' ? undefined : 'auto' }} aria-label={`Nova tarefa em ${STATUS_LABEL[s]}`} title="Nova tarefa" onClick={() => s === 'todo' ? quick({ kind: 'task' }) : editTask({ status: s, start: t })}><Icon n="plus" s={14} /></button></div>
+        {fechada ? <div className="col-ocultas muted">{nFeitas === 1 ? '1 concluída oculta' : `${nFeitas} concluídas ocultas`}<button className="btn sm" onClick={trocaFeitas}><Ic n="eye" /> Mostrar</button></div> :
         <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring}>
           <div className={`tcard ${sel.tem(x.id) ? 'sel' : ''}`} {...menuTarefa(x.id)} data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? items.map(i => i.id) : undefined); return } editTask(x) }} onKeyDown={e => onCardKey(e, x, s, items)}>
@@ -181,10 +190,10 @@ export default function Board() {
               {s !== 'done' && <button className="play" title="Iniciar foco (pomodoro 25 min)" onClick={e => { e.stopPropagation(); startTimer(x.id); toast('Foco iniciado 🍅') }}><Ic n="play" /></button>}
             </div>
             {x.checklist?.length ? <div className="ck-barra" role="progressbar" aria-label="Checklist" aria-valuemin={0} aria-valuemax={x.checklist.length} aria-valuenow={x.checklist.filter(c => c.done).length}><i style={{ width: `${Math.round(x.checklist.filter(c => c.done).length / x.checklist.length * 100)}%` }} /></div> : null}
-          </div></div></motion.div>)}</AnimatePresence></div>
+          </div></div></motion.div>)}</AnimatePresence></div>}
       </div>
     })}</div> :
-      <Tabela tasks={tasks} sel={sel} />}</div>
+      <Tabela tasks={visiveis} sel={sel} />}</div>
     <MultiBarra sel={sel} />
     {arr && <div className="arr-fantasma" style={{ left: arr.x, top: arr.y }} aria-hidden>{data.tasks.find(k => k.id === arr.id)?.title}{arr.alvo && <small>→ {STATUS_LABEL[arr.alvo]}</small>}</div>}
   </Page>

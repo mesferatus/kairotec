@@ -6,6 +6,9 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-28e', data: '28/12/2026', itens: [
+    '🙈 Ocultar tarefas concluídas: em Entregas, toque no olho da coluna Concluído (ou no menu ⋯). Vale também na Tabela, na Linha, nos Projetos e no mês do Calendário, e o app lembra a escolha.',
+  ] },
   { id: '2026-12-28d', data: '28/12/2026', itens: [
     '🖥️ Revisão de todas as telas do PC: os avisos não ficam mais por cima das janelas, o menu lateral não cobre a borda do conteúdo e o Início mostra as linhas inteiras.',
     '🗓️ No Calendário, o botão de arrastar tarefas foi para o topo, ao lado de Mês e Semana, e não tampa mais os dias.',

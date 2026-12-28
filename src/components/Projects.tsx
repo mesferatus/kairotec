@@ -105,9 +105,9 @@ export function Projects({ filter }: { filter?: string }) {
             : <div className="row wrap" style={{ gap: 6, marginBottom: 6 }}><button className="btn ghost sm" onClick={() => set({ fases: ['Planejamento', 'Execução', 'Entrega'].map(nome => ({ id: nid(), nome })) })}>Usar Planejamento · Execução · Entrega</button>
               <button className="btn ghost sm" title="Ciclo de melhoria contínua" onClick={() => set({ fases: ['P · Planejar', 'D · Fazer', 'C · Checar', 'A · Agir'].map(nome => ({ id: nid(), nome })) })}>Usar ciclo PDCA</button></div>}
           <AddRow placeholder="Nova fase (ex.: Testes)" onAdd={nome => set({ fases: [...(p.fases ?? []), { id: nid(), nome }] })} />
-          <div className="side-sec" style={{ marginTop: 6 }}><Ic n="package" /> Entregas</div>
+          <div className="side-sec" style={{ marginTop: 6 }}><Ic n="package" /> Entregas{done > 0 && <button className="btn ghost sm" style={{ marginLeft: 'auto' }} aria-pressed={!!data.settings.ocultarFeitas} onClick={() => setSettings({ ocultarFeitas: !data.settings.ocultarFeitas || undefined })}><Ic n={data.settings.ocultarFeitas ? 'eye' : 'eye-off'} /> {data.settings.ocultarFeitas ? `Mostrar concluídas (${done})` : 'Ocultar concluídas'}</button>}</div>
           <div className="prj-tasks">
-            {[...tasks].sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due ?? '9').localeCompare(b.due ?? '9')).map(t =>
+            {tasks.filter(t => !data.settings.ocultarFeitas || t.status !== 'done').sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due ?? '9').localeCompare(b.due ?? '9')).map(t =>
               <div key={t.id} className={`prj-task ${t.status === 'done' ? 'done' : ''}`} {...clicavel(() => editTask(t))}>
                 <DoneToggle done={t.status === 'done'} color={p.color} onToggle={() => upsertTask({ id: t.id, status: t.status === 'done' ? 'todo' : 'done' })} />
                 <span className="tt">{t.title}</span><span className="chip">{STATUS_LABEL[t.status]}</span>

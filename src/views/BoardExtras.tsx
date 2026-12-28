@@ -65,10 +65,11 @@ export function Tabela({ tasks, sel }: { tasks: Task[]; sel: Sel }) {
         {menu && <div className="pmenu tab-menu" onMouseLeave={() => setMenu(false)}>{todas.map(c => <label key={c.id} className="row" style={{ gap: 8, padding: '4px 8px' }}><input type="checkbox" checked={escolhidas.includes(c.id)} onChange={() => trocar(c.id)} />{c.nome}</label>)}</div>}</span>
     </div>
     {!lista.length && <Empty icon="board" text="Nenhuma tarefa com esse filtro" />}
-    <div className="row" style={{ gap: 6, padding: '6px 4px' }}>
+    <div className="row wrap tab-ord" style={{ gap: 6, padding: '6px 4px' }}>
       <span className="muted" style={{ fontSize: 12 }}>Ordenar:</span>
       {[['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['projeto', 'Projeto'], ['criada', 'Criação']].map(([id, n]) => <button key={id} className={`chip ${ord.id === id ? 'on' : ''}`} onClick={() => setOrd({ id, desc: ord.id === id && !ord.desc })}>{n}{ord.id === id ? (ord.desc ? ' ↓' : ' ↑') : ''}</button>)}
-      <button className={`chip ${porDia ? 'on' : ''}`} aria-pressed={porDia} style={{ marginLeft: 'auto' }} onClick={() => setPorDia(!porDia)}><Ic n="calendar" /> Agrupar por dia</button>
+      <button className={`chip tab-feitas ${data.settings.ocultarFeitas ? 'on' : ''}`} aria-pressed={!!data.settings.ocultarFeitas} onClick={() => setSettings({ ocultarFeitas: !data.settings.ocultarFeitas || undefined })}><Ic n="eye-off" /> Ocultar concluídas</button>
+      <button className={`chip ${porDia ? 'on' : ''}`} aria-pressed={porDia} onClick={() => setPorDia(!porDia)}><Ic n="calendar" /> Agrupar por dia</button>
     </div>
     {grupos.map(g => <div key={g.nome || 'todas'}>{g.nome && <div className="lista-grupo">{comIcones(g.nome)} <span className="muted">{g.ts.length}</span></div>}
     {g.ts.map(x => <motion.div layout key={x.id} className={`list-row ${sel.tem(x.id) ? 'sel' : ''}`} style={{ cursor: 'pointer' }} {...clicavel(e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? ids : undefined); return } editTask(x) })} {...menuTarefa(x.id)}>
