@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 // Layout: abre todas as telas (PC e celular) e confere que nada vaza para os lados
 // e que, no PC, as telas fixas não rolam a página inteira.
@@ -11,7 +11,7 @@ const dados = { version: 1, updatedAt: '2026-01-01T00:00:00Z',
   notes: [{ id: 'n1', title: 'Página de teste', icon: '📄', body: 'Texto', folder: 'Geral', tags: [], updatedAt: '2026-01-01T00:00:00Z' }],
   settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999', noiteDia: hoje } }
 const TELAS = ['inicio', 'calendario', 'entregas', 'notas', 'assistente', 'ideias', 'bemestar', 'insights', 'rotinas', 'widgets', 'diario', 'ajustes']
-const FIXAS = ['inicio', 'insights', 'widgets', 'diario', 'ajustes']
+const FIXAS = TELAS
 
 test('nenhuma tela vaza para os lados', async ({ page, isMobile }) => {
   const erros: string[] = []; page.on('pageerror', e => erros.push(e.message))
@@ -50,4 +50,55 @@ test('no PC o quadro de Entregas fica fixo e só as colunas rolam', async ({ pag
   await page.setViewportSize({ width: 1279, height: 739 })
   await page.waitForTimeout(400)
   if (process.env.PRINT) await page.screenshot({ path: process.env.PRINT })
+})
+
+const abrir = async (page: Page, v: string) => {
+  await page.addInitScript(d => { localStorage.setItem('kairotec:data', JSON.stringify(d)); sessionStorage.setItem('kairotec:splash', '1') }, dados)
+  await page.goto('/'); await page.waitForTimeout(800)
+  await page.evaluate(v => { document.documentElement.classList.add('desk'); window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: v })) }, v)
+  await page.waitForTimeout(700)
+}
+
+// tamanho real de um notebook com o Windows em 150%, e a menor janela do app
+for (const [width, height] of [[1280, 752], [900, 600]]) {
+  test(`no PC (${width}x${height}) nenhuma tela rola inteira nem joga cartão para fora`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'só no PC')
+    await page.setViewportSize({ width, height })
+    await abrir(page, 'inicio')
+    for (const v of TELAS) {
+      await page.evaluate(v => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: v })), v)
+      await page.waitForTimeout(600)
+      // espera a animação de entrada (a tela desliza 10 px) terminar antes de medir
+      await expect.poll(() => page.evaluate(() => { const main = document.querySelector('.main')!; return main.scrollHeight - main.clientHeight }), { message: `tela ${v}: a página não rola` }).toBeLessThanOrEqual(1)
+      const fora = await page.evaluate(() => Math.max(0, ...Array.from(document.querySelectorAll('.main .card'), c => c.getBoundingClientRect().right)) - innerWidth)
+      expect(fora, `tela ${v}: cartão para fora à direita`).toBeLessThanOrEqual(0)
+    }
+  })
+
+  test(`no PC (${width}x${height}) a janela do evento cabe inteira, com título e Salvar à vista`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'só no PC')
+    await page.setViewportSize({ width, height })
+    await abrir(page, 'calendario')
+    await page.locator('.main').getByRole('button', { name: 'Lista', exact: true }).click()
+    await page.locator('.cl-it').first().click()
+    const janela = page.locator('.modal')
+    await expect(janela).toBeVisible(); await page.waitForTimeout(600)
+    await janela.locator('.modal-b').evaluate(e => e.scrollTo({ top: 9999, behavior: 'instant' }))
+    for (const alvo of [janela, janela.locator('.modal-h'), janela.getByRole('button', { name: 'Salvar' })]) await expect(alvo).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('no PC a Linha de Entregas rola por dentro, sem empurrar o menu', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'só no PC')
+  await page.setViewportSize({ width: 1280, height: 752 })
+  await abrir(page, 'entregas')
+  await page.locator('.main').getByRole('button', { name: 'Linha', exact: true }).click()
+  await expect(page.locator('.gt')).toBeVisible()
+  const m = await page.evaluate(() => {
+    const app = document.querySelector('.app')!, dentro = document.querySelector('.gantt .scroll')!
+    app.scrollLeft = 300; dentro.scrollTo({ left: 300, behavior: 'instant' })
+    return { app: app.scrollLeft, dentro: dentro.scrollLeft, menu: document.querySelector('.side')!.getBoundingClientRect().left, cartao: document.querySelector('.gantt')!.getBoundingClientRect().right }
+  })
+  expect(m.app).toBe(0); expect(m.menu).toBeGreaterThanOrEqual(0)
+  expect(m.dentro).toBeGreaterThan(0); expect(m.cartao).toBeLessThanOrEqual(1280)
 })

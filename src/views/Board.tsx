@@ -120,7 +120,7 @@ export default function Board() {
   }
 
   return <Page wide>
-    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : 'Arraste entre as colunas'}</p></div><div className="sp" />
+    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : view === 'quadro' ? 'Arraste entre as colunas' : view === 'linha' ? 'Início e prazo de cada entrega, por projeto' : 'Tudo o que você tem para entregar'}</p></div><div className="sp" />
       <input className="input" placeholder="Filtrar (nome, pessoa, área…)" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
       <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
         <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
@@ -166,7 +166,7 @@ export default function Board() {
             <div className="body">
             <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo"><Ic n="pin" /> </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje"><Ic n="star" /> </span>}{x.title}</div>
             <div className="meta">
-              {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} />{proj(x.projectId)!.name}</span>}
+              {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} /><span className="chip-n">{proj(x.projectId)!.name}</span></span>}
               <Due due={x.due} done={s === 'done'} hora={x.prazoHora} />
               {x.resp && <span className="chip" title="Responsável"><Ic n="user" /> {x.resp}</span>}
               {x.area && <span className="chip" title="Área"><Ic n="tag" /> {x.area}</span>}
