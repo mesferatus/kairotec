@@ -17,7 +17,7 @@ import { Ic } from '../components/Ic'
 import { comIcones } from '../lib/comIcones'
 
 export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNode; mais?: ReactNode; inicio?: { y: number; m: number } }) {
-  const { data, upsertTask, upsertEvent, toast } = useStore(); const { editTask, editEvent, quick } = useEditors()
+  const { data, upsertTask, upsertEvent, toast, setSettings } = useStore(); const { editTask, editEvent, quick } = useEditors()
   const [cur, setCur] = useState(() => { if (inicio) return inicio; const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [show, setShow] = useState<'tudo' | 'tarefas' | 'eventos'>('tudo')
   const menuEvento = useMenuEvento()
@@ -38,14 +38,17 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
   }
 
   const mobile = useIsMobile()
+  const ocultas = !!data.settings.ocultarFeitas
+  const noDia = (ds: string) => data.tasks.filter(x => x.due === ds && !(ocultas && x.status === 'done'))
+  const botaoFeitas = <button aria-pressed={ocultas} onClick={() => setSettings({ ocultarFeitas: !ocultas || undefined })}><Ic n={ocultas ? 'eye' : 'eye-off'} /> {ocultas ? 'Mostrar concluídas' : 'Ocultar concluídas'}</button>
   const [sel, setSel] = useState(t)
   const toqueDia = useRef({ ds: '', t: 0 }) // dois toques no mesmo dia = novo evento
   if (mobile) {
     const evs = eventsOn(data.events, sel).sort((a, b) => a.start.localeCompare(b.start))
-    const tks = data.tasks.filter(x => x.due === sel)
+    const tks = noDia(sel)
     return <Page>
       <div className="head"><div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1>{data.settings.feriadosDE && <HoraAlemanha />}</div>
-        {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn><MenuMais rotulo="Mais do calendário">{mais}</MenuMais></div></div>
+        {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn><MenuMais rotulo="Mais do calendário">{botaoFeitas}{mais}</MenuMais></div></div>
       <div className="card mcal">
         <div className="mcal-h">{order.map(i => <span key={i}>{WD[i][0]}</span>)}</div>
         <motion.div key={`${cur.y}-${cur.m}`} className="mcal-g" initial={{ opacity: 0, x: dir * 20 }} animate={{ opacity: 1, x: 0 }}>
@@ -79,6 +82,7 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
       </div>
       <MenuMais rotulo="Mais do calendário" ativo={show !== 'tudo'}>
         <select className="input" aria-label="O que mostrar" value={show} onChange={e => setShow(e.target.value as typeof show)} style={{ width: '100%' }}><option value="tudo">Mostrar tudo</option><option value="tarefas">Só entregas</option><option value="eventos">Só eventos</option></select>
+        {botaoFeitas}
         {mais}
         <button onClick={async () => { download(await buildWorkbook(data), `Kairotec-${MONTHS[cur.m]}-${cur.y}.xlsx`); toast('Planilha gerada') }}><Ic n="download" /> Exportar em Excel</button>
       </MenuMais>
@@ -92,7 +96,7 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
           <tbody>{Array.from({ length: 6 }, (_, w) => <tr key={w}>{grid.slice(w * 7, w * 7 + 7).map(day => {
             const ds = iso(day), out = day.getMonth() !== cur.m, we = day.getDay() === 0 || day.getDay() === 6
             const evs = show !== 'tarefas' ? eventsOn(data.events, ds).sort((a, b) => a.start.localeCompare(b.start)) : []
-            const tks = show !== 'eventos' ? data.tasks.filter(x => x.due === ds) : []
+            const tks = show !== 'eventos' ? noDia(ds) : []
             const items = evs.length + tks.length
             return <td key={ds} className={`${out ? 'out' : ''} ${we ? 'we' : ''} ${drop === ds ? 'drop' : ''}`}
               onDragOver={e => { e.preventDefault(); setDrop(ds) }} onDragLeave={() => setDrop(undefined)} onDrop={e => onDrop(ds, e)}
