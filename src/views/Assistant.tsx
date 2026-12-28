@@ -67,7 +67,7 @@ export default function Assistant() {
     <div className="head kai-head"><div><h1>Kai</h1><p>Peça do seu jeito: ela entende e faz.</p></div><div className="sp" />
       <button className="btn ghost sm" aria-label="Dançar" onClick={() => kaiDo('dance')} title={`A Kai dança “${nomeDaMusica(data.settings.theme)}”, a música deste tema (dois cliques nela também)`}>💃<span className="kai-danca-t"> Dançar</span></button>
       <AbasKai aba={aba} mudar={setAba} /></div>
-    {aba === 'config' ? <div className="ai-conf">
+    {aba === 'config' ? <div className="col-rola"><div className="ai-conf">
         <Brain />
         <Card title="💬 Jeito de responder" sub={{ curto: 'curtinho', normal: 'normal', detalhado: 'detalhado' }[data.settings.kaiEstilo ?? 'normal']}>
           <div className="row wrap" style={{ gap: 6 }}>{([['curto', '⚡ Curtinho'], ['normal', 'Normal'], ['detalhado', '📖 Detalhado']] as const).map(([k, l]) =>
@@ -110,7 +110,7 @@ export default function Assistant() {
                   {xs.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="var(--accent)"><title>{hist[i].d}: {hist[i].a}%</title></circle>)}</> })()}
             </svg>}
         </Card>
-    </div> : <div className="ai">
+    </div></div> : <div className="ai">
       <KaiChat onConfig={() => setAba('config')} onRecibo={() => setRc(true)} />
 
       <div className="ai-side">
