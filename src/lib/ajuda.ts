@@ -23,7 +23,7 @@ export const AJUDA: Ajuda[] = [
   { g: 'Kai', t: 'Lembrete por hora ou por lugar', r: '“me lembra de ligar pro fornecedor às 15h”. Por lugar: salve o lugar em Ajustes → Lembretes e foco → 📍 Lugares e diga “quando chegar na empresa”.' },
   { g: 'Kai', t: 'Cérebro da Kai (responder qualquer coisa)', r: 'Kai → Configurar. No PC ela baixa o cérebro uma vez do GitHub e responde sem internet.', k: 'inteligencia modelo internet offline baixar' },
   { g: 'Kai', t: 'Roupas, temas e loja', r: 'Na tela da Kai, abra Acessórios, Guarda-roupa ou Lojinha. É tudo livre, e cada roupa traz um tema.' },
-  { g: 'Kai', t: 'Truques mágicos da Kai', r: 'Diga “faz um truque” na conversa, ou abra Truques da Kai na tela dela: levitar, voar de vassoura, surfar, fazer malabares e mais. Vários usam o símbolo do tema.' },
+  { g: 'Kai', t: 'Truques mágicos da Kai', r: 'Diga “faz um truque” na conversa, ou abra Truques da Kai na tela dela: levitar, voar de vassoura, surfar, fazer malabares e mais. Vários usam o símbolo do tema, e cada tema esconde um secreto: segure a Kai por 2 segundos.' },
   { g: 'Foco', t: 'Cronômetro e foco em tela cheia', r: 'No cartão da tarefa, ▶ inicia. Na barra do cronômetro, ⛶ abre o foco em tela cheia com a Kai segurando o tempo.' },
   { g: 'Celular', t: 'Atalhos do ícone e bloco rápido', r: 'Segure o ícone do app para nova tarefa, Kai ou agenda. Na barra de cima do Android, adicione o bloco “Nova tarefa (Kai)”.' },
   { g: 'Celular', t: 'Modo uma mão e vibração', r: 'Ajustes → Aparência → Leitura e conforto: “Modo uma mão” e “Vibrar de leve”.' },

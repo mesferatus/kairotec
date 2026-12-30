@@ -10,6 +10,7 @@ import { EditorsProvider, useEditors } from './components/editors'
 import { Icon, Modal, spring, useIsMobile } from './components/ui'
 import { Logo } from './components/Logo'
 import { KaiBuddy, kaiDo } from './components/Kai'
+import { EV_SEGREDO, TOTAL_SEGREDOS, segredoDoTema, temSegredo } from './lib/segredos'
 import { KaiChat } from './components/KaiChat'
 import { SelecaoKai } from './components/SelecaoKai'
 import { avisosKai } from './lib/avisoKai'
@@ -129,6 +130,13 @@ function Shell() {
   useEffect(() => {
     const ir = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'kai-conversa') setKaiAberta(true); else if (NAV.some(n => n.id === v)) setView(v) }
     window.addEventListener('kairotec:ir', ir)
+    // coleção de truques secretos da Kai (tela dela)
+    const segredo = (e: Event) => {
+      const tema = (e as CustomEvent<string>).detail, ja = live.current.settings.kaiSegredos ?? []
+      if (!temSegredo(tema) || ja.includes(tema)) return
+      setSettings({ kaiSegredos: [...ja, tema] }); toast(`🤫 Segredo descoberto: ${segredoDoTema(tema).nome} (${ja.length + 1} de ${TOTAL_SEGREDOS})`)
+    }
+    window.addEventListener(EV_SEGREDO, segredo)
     const tick = () => {
       const d = live.current, ag = d.settings.rotinas ?? {}
       const due = Object.entries(ag).map(([id, a]) => [id, slotDue(a)] as const).filter(([, k]) => k)
@@ -143,7 +151,7 @@ function Shell() {
       }
     }
     const t = setTimeout(tick, 8000), i = setInterval(tick, 60000)
-    return () => { clearTimeout(t); clearInterval(i); window.removeEventListener('kairotec:ir', ir) }
+    return () => { clearTimeout(t); clearInterval(i); window.removeEventListener('kairotec:ir', ir); window.removeEventListener(EV_SEGREDO, segredo) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // no Android, as rotinas agendadas viram notificações do sistema (chegam com o app fechado)
   const rotinasAg = data.settings.rotinas

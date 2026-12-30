@@ -15,6 +15,7 @@ import { play } from '../lib/sound'
 import { nomeDaMusica } from '../lib/musicas'
 import { Btn, Icon, spring } from './ui'
 import { applyActions, describe } from '../lib/ai'
+import { pedeSegredo, segredoDoTema } from '../lib/segredos'
 import { KaiBuddy, KaiFace, kaiDo, kaiLevel, type KaiAct, type Mood } from './Kai'
 import { Markdown } from './Markdown'
 import { speak, stopSpeaking, whenSilent } from '../lib/speech'
@@ -132,6 +133,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃', 'Olha o passinho! 🕺', 'Bora dançar!'][Math.floor(Math.random() * 3)] + ` 🎵 “${nomeDaMusica(data.settings.theme)}”, a música deste tema.` }, pedido)
     }
     if (!anexo && pedeCarta(pedido)) { setTimeout(abrirCarta, 400); const c = cartaDoDia(); return answer({ acoes: [], intent: 'carta', texto: `🃏 Sua carta de hoje é **${c.nome}**: ${c.recado}` }, pedido) }
+    if (!anexo && pedeSegredo(pedido)) { setTimeout(() => kaiDo('segredo'), 400); setMood('happy'); return answer({ acoes: [], intent: 'truque', texto: `🤫 Só porque você pediu: **${segredoDoTema(data.settings.theme).nome}**. Cada tema guarda um segredo diferente.` }, pedido) }
     // "faz um truque", "voa de vassoura": a Kai faz na hora
     const tq = anexo ? undefined : truquePedido(pedido)
     if (tq) { setTimeout(() => kaiDo(tq.id), 400); setMood('happy'); return answer({ acoes: [], intent: 'truque', texto: `${tq.icone} ${['Olha só!', 'Atenção… lá vai!', 'Um, dois, três…'][Math.floor(Math.random() * 3)]} **${tq.nome}**.` }, pedido) }

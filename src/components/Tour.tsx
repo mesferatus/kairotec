@@ -12,7 +12,7 @@ const STEPS: { e: string; title: string; text: string }[] = [
   { e: '🧾', title: 'Recibo do dia', text: 'A impressorinha no Início imprime seu dia.' },
   { e: '🔎', title: 'Ctrl+K acha tudo', text: 'Tente “@projeto prazo:semana” ou “#etiqueta”.' },
   { e: '⚡', title: 'Rotinas sozinhas', text: 'Na tela da Kai, aba Rotinas, escolha dia e hora e eu rodo para você.' },
-  { e: '🚀', title: 'Me arraste!', text: 'Solte e eu voo de foguete. Toque para conversar.' },
+  { e: '🚀', title: 'Me arraste!', text: 'Solte e eu voo de foguete. Toque para conversar. Segure para um segredo.' },
 ]
 export function Tour({ open, onDone }: { open: boolean; onDone: () => void }) {
   const [i, setI] = useState(0)

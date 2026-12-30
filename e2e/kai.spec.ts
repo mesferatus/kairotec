@@ -96,3 +96,24 @@ test('conversa com o cérebro grande: duas perguntas seguidas, com os dados cert
   expect(pedidos[1].messages[0].content).toContain('Contar doca 1')
   expect(pedidos[1].messages.some(m => m.content.includes('Resposta 1'))).toBe(true)
 })
+
+test('truque secreto: segurar a Kai por 2 segundos descobre o do tema e guarda na coleção', async ({ page }) => {
+  await abrir(page)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'assistente' })))
+  await page.getByRole('button', { name: /Truques da Kai/ }).click()
+  const kai = page.locator('.ai-topo .kai-buddy'); await kai.scrollIntoViewIfNeeded(); const c = (await kai.boundingBox())!
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up()
+  await expect(page.locator('.kai-fala')).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('.segredos [role=listitem]')).toHaveCount(1)
+  await expect(page.locator('.kai-fala')).toHaveCount(0, { timeout: 8000 }) // dá o recado e volta ao normal
+})
+
+test('apertar a Kai bem quando ela começa um gesto não a deixa travada: o truque secreto ainda sai', async ({ page }) => {
+  await abrir(page)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'assistente' })))
+  const kai = page.locator('.ai-topo .kai-buddy'); await kai.scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); const c = (await kai.boundingBox())!
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await page.waitForTimeout(1500)
+  await page.evaluate(() => window.addEventListener('pointerdown', () => window.dispatchEvent(new CustomEvent('kairotec:kai', { detail: 'nod' })), { capture: true, once: true }))
+  await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up() // o aperto corta o gesto que estava começando
+  await expect(page.locator('.kai-fala')).toBeVisible({ timeout: 8000 })
+})

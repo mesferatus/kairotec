@@ -1010,7 +1010,16 @@ body {
 .kai-rocket { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); z-index: -1; pointer-events: none; display: grid; justify-items: center; }
 .kai-fx { position: fixed; inset: 0; pointer-events: none; z-index: 400; overflow: hidden; }
 .kai-p { position: absolute; display: grid; place-items: center; font-size: 13px; line-height: 1; }
-.kai-p.smoke { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, color-mix(in srgb, var(--muted) 45%, #fff)); }
+.kai-p.smoke { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--rastro, #dfe6f2)); }
+/* truques secretos descobertos (tela da Kai) */
+.segredos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 8px; }
+.segredos span { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; border-radius: 12px; background: var(--card-2); }
+.segredos small { font-size: 10.5px; line-height: 1.25; text-align: center; color: var(--muted); }
+/* recado do truque secreto */
+.kai-fala { position: fixed; z-index: 401; width: min(230px, calc(100vw - 24px)); display: grid; justify-items: center; pointer-events: none; animation: kai-fala .25s ease-out both; }
+.kai-fala.acima { translate: 0 -100%; }
+.kai-fala span { padding: 8px 13px; border-radius: 14px; background: var(--card); color: var(--text); border: 1.5px solid var(--accent); font-size: 13.5px; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 10px 26px rgba(0,0,0,.22); }
+@keyframes kai-fala { from { opacity: 0; scale: .7; } }
 .kai-p.star { color: var(--kai-star, #ffd36b); font-size: 15px; text-shadow: 0 0 6px color-mix(in srgb, var(--kai-star, #ffd36b) 70%, transparent); }
 .kai-p.heart { font-size: 16px; }
 .kai-zz { position: absolute; right: -4px; top: -6px; font: 700 13px/1 var(--font, inherit); color: var(--muted); pointer-events: none; }
