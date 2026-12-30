@@ -4,8 +4,9 @@ import { KAI_LEVELS, itensVisiveis, kaiLevel, lugaresLivres, roupaVenceTema } fr
 import { DO_TEMA, TEMAS_ROUPA, aoTrocarTema, roupaDaKai, roupaDoTema, soltarRoupaPresa } from '../lib/temasRoupa'
 import { THEMES, LIGHT, temaExiste } from '../lib/temas'
 import { OUTFITS } from '../lib/wellbeing'
-import { DOODLES, ornato } from '../lib/art'
-import { TRUQUES, TRUQUE_DO_TEMA, ehTruque, truquePedido } from '../lib/truques'
+import { DOODLES } from '../lib/art'
+import { filete, ornato, simboloDoTema, temEnfeite, truqueDoTema } from '../lib/ornatos'
+import { TRUQUES, ehTruque, truquePedido } from '../lib/truques'
 import { runIntent } from '../lib/kai'
 import type { Data } from '../lib/types'
 
@@ -26,11 +27,15 @@ describe('fantasias e temas da Kai', () => {
       expect(roupaDoTema(t.id)).toBe(t.roupa)
     }
   })
-  it('tema místico tem enfeite próprio e um truque que combina', () => {
-    for (const t of TEMAS_ROUPA.filter(x => x.mistico)) {
-      expect(ornato(t.id), t.id).toContain('svg'); expect(t.glifo, t.id).toBeTruthy()
-      if (t.id !== 'dragao') expect(ehTruque(TRUQUE_DO_TEMA[t.id]), t.id).toBe(true) // o dragão solta fumacinha
+  it('todo tema tem mandala, símbolo, fundo e truque; só o alto contraste fica limpo', () => {
+    expect(THEMES.filter(t => !temEnfeite(t.id)).map(t => t.id)).toEqual(['contraste']); expect(temEnfeite('meu')).toBe(false)
+    for (const t of THEMES.filter(x => temEnfeite(x.id))) {
+      expect(ehTruque(truqueDoTema(t.id)), t.id).toBe(true); expect(DOODLES[t.id], t.id).toBeTruthy(); expect(filete(t.id), t.id).toContain('svg')
+      for (const x of [decodeURIComponent(ornato(t.id)), simboloDoTema(t.id)]) expect(x, t.id).not.toMatch(/undefined|NaN/)
     }
+    expect(new Set(THEMES.map(t => ornato(t.id))).size).toBeGreaterThanOrEqual(THEMES.length - 1)
+    for (const t of TEMAS_ROUPA.filter(x => x.mistico)) expect(t.glifo, t.id).toBeTruthy()
+    for (const t of TRUQUES) expect(THEMES.some(x => truqueDoTema(x.id) === t.id), t.id).toBe(true)
   })
   it('não repete tema nem roupa', () => {
     expect(new Set(THEMES.map(t => t.id)).size).toBe(THEMES.length)
@@ -51,11 +56,11 @@ describe('fantasias e temas da Kai', () => {
 
 describe('truques da Kai', () => {
   it('entende o pedido na conversa', () => {
-    for (const [f, id] of [['Kai, voa de vassoura!', 'vassoura'], ['mostra a bola de cristal', 'bola'], ['levita', 'levita'], ['faz um feitiço', 'feitico'], ['bebe uma poção', 'pocao'], ['vira fantasma', 'some'], ['abre as cartas', 'cartas'], ['se teletransporta', 'teleporta'], ['faz um pedido', 'desejo'], ['vira três', 'gemeas'], ['renasce', 'renasce'], ['chama as borboletas', 'borboletas']]) expect(truquePedido(f)?.id, f).toBe(id)
+    for (const [f, id] of [['Kai, voa de vassoura!', 'vassoura'], ['mostra a bola de cristal', 'bola'], ['levita', 'levita'], ['faz um feitiço', 'feitico'], ['bebe uma poção', 'pocao'], ['vira fantasma', 'some'], ['abre as cartas', 'cartas'], ['se teletransporta', 'teleporta'], ['faz um pedido', 'desejo'], ['vira três', 'gemeas'], ['renasce', 'renasce'], ['chama as borboletas', 'borboletas'], ['faz malabares', 'malabares'], ['faz uma bolha gigante', 'bolha'], ['vira planeta', 'orbita'], ['chama o raio', 'raio'], ['Kai, surfa!', 'surfe'], ['floresce', 'floresce'], ['faz fogos de artifício', 'fogos'], ['faz um arco-íris', 'arcoiris'], ['voa de aviãozinho', 'aviao'], ['mostra a caixa surpresa', 'surpresa'], ['equilibra', 'equilibra'], ['faz chuva mágica', 'chuvinha']]) expect(truquePedido(f)?.id, f).toBe(id)
     for (const f of ['faz um truque', 'Faz uma mágica, Kai!', 'faz outro truque', 'me mostra um truque']) expect(truquePedido(f, () => 0), f).toBe(TRUQUES[0])
   })
   it('não confunde com tarefa, tema ou pergunta', () => {
-    for (const f of ['comprar vassoura amanhã', 'muda o tema para magia', 'faz um pedido de compra para o fornecedor sexta', 'faz um pedido de compra', 'faz um relatório', 'cria tarefa levitar a caixa', 'tira as cartas do correio segunda', 'faz o truque da planilha sexta'])
+    for (const f of ['comprar vassoura amanhã', 'muda o tema para magia', 'faz um pedido de compra para o fornecedor sexta', 'faz um pedido de compra', 'faz um relatório', 'cria tarefa levitar a caixa', 'tira as cartas do correio segunda', 'faz o truque da planilha sexta', 'equilibra o estoque', 'comprar caixa surpresa', 'faz o pedido dos fogos de artifício sexta', 'comprar aviãozinho'])
       expect(truquePedido(f), f).toBeUndefined()
   })
 })

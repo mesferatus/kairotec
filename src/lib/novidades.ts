@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30e', data: '30/12/2026', itens: [
+    '🎨 Todos os temas antigos ganharam detalhes: cada um tem um símbolo só dele, numa mandala no cartão do dia, embaixo dos títulos e no que a Kai solta.',
+    '🎪 Mais 12 truques da Kai com o símbolo do tema: malabares, surfe, bolha gigante, fogos, arco-íris, caixa surpresa… Cada tema tem o seu gesto preferido.',
+  ] },
   { id: '2026-12-30d', data: '30/12/2026', itens: [
     '🔮 12 temas místicos, cada um com fantasia da Kai, fundo, enfeites nas telas e música: Tarô, Cristais, Eclipse, Oráculo, Fênix, Dragão, Bosque, Zodíaco, Kitsune, Fantasminha, Alquimia e Mariposa.',
     '🪄 A Kai aprendeu 12 truques: levita, voa de vassoura, lê a bola de cristal, vira três… Diga “faz um truque” ou abra Truques na tela dela.',
