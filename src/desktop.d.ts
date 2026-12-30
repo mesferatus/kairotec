@@ -12,12 +12,12 @@ interface Window {
       estado: () => Promise<CerebroEstado>
       baixar: () => Promise<CerebroEstado>
       escolherArquivo: () => Promise<CerebroEstado>
-      conversar: (msgs: { role: 'system' | 'user' | 'assistant'; content: string }[], opts?: { maxTokens?: number; temperature?: number; aosPoucos?: boolean }) => Promise<string>
+      conversar: (msgs: { role: 'system' | 'user' | 'assistant'; content: string }[], opts?: { maxTokens?: number; temperature?: number; aosPoucos?: boolean; /** começo das instruções que não muda (lido uma vez só) */ fixo?: string; /** JSON Schema que a resposta é obrigada a seguir */ esquema?: object }) => Promise<string>
       /** pedaços da resposta enquanto ela é escrita (com aosPoucos) */
       onPedaco?: (cb: (pedaco: string) => void) => () => void
       desligar: () => Promise<void>
       /** carrega o modelo antes da primeira pergunta */
-      aquecer?: () => Promise<CerebroEstado>
+      aquecer?: (instrucoes?: string) => Promise<CerebroEstado>
       onEstado: (cb: (e: CerebroEstado) => void) => () => void
     }
     onUpdateError?: (cb: (msg: string) => void) => void

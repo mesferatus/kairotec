@@ -100,11 +100,31 @@ async function carregar() {
     if (tamanho(f) < MIN_BYTES) throw new Error('o cérebro ainda não foi baixado')
     const llama = await abrirMotor()
     const model = await llama.loadModel({ modelPath: f })
-    const context = await model.createContext({ contextSize: 4096 })
-    motor = { llama, model, context }; avisar()
+    // 8 mil tokens cabem as instruções, os dados do dia e a conversa; PC com pouca memória fica com 4 mil
+    const context = await model.createContext({ contextSize: 8192 }).catch(() => model.createContext({ contextSize: 4096 }))
+    // uma sequência só, reaproveitada: criar outra a cada pergunta dava "No sequences left" em perguntas seguidas
+    // e jogava fora a leitura das instruções, que são sempre as mesmas
+    const { resolveChatWrapper } = await import('node-llama-cpp')
+    motor = { llama, model, context, seq: context.getSequence(), wrapper: resolveChatWrapper(model), fixo: '' }; avisar()
     return motor
   })()
   try { return await carregando } finally { carregando = null }
+}
+
+/**
+ * As instruções da Kai são iguais em toda pergunta. Aqui o modelo lê essa parte uma vez e guarda o ponto (checkpoint);
+ * nas próximas, só lê os dados novos. É o que faz a resposta começar bem antes num PC sem placa de vídeo.
+ */
+async function lerInstrucoes(m, fixo) {
+  if (!fixo || m.fixo === fixo) return
+  const fichas = fim => m.wrapper.generateContextState({ chatHistory: [{ type: 'system', text: fixo + '\n\n' + fim }, { type: 'user', text: '-' }, { type: 'model', response: [''] }] }).contextText.tokenize(m.model.tokenizer)
+  const a = fichas('DADOS: a'), b = fichas('Outro b')
+  let n = 0; while (n < a.length && a[n] === b[n]) n++
+  if (n < 50) return
+  await m.seq.clearHistory()
+  await m.seq.evaluateWithoutGeneratingNewTokens(a.slice(0, n))
+  await m.seq.takeCheckpoint()
+  m.fixo = fixo
 }
 
 /** Conversa: msgs = [{ role: 'system' | 'user' | 'assistant', content }]. Uma pergunta por vez. */
@@ -116,21 +136,27 @@ function conversar(msgs, opts = {}, aoPedaco) {
     const resto = msgs.filter(x => x.role !== 'system')
     const ultima = resto.pop()
     if (!ultima || ultima.role !== 'user') throw new Error('falta a pergunta')
-    const seq = m.context.getSequence()
-    const sessao = new LlamaChatSession({ contextSequence: seq, systemPrompt: sistema || undefined })
+    if (opts.fixo && sistema.startsWith(opts.fixo)) await lerInstrucoes(m, opts.fixo).catch(() => { m.fixo = '' })
+    const sessao = new LlamaChatSession({ contextSequence: m.seq, chatWrapper: m.wrapper, systemPrompt: sistema || undefined })
     try {
-      // histórico curto, para caber no contexto
-      const hist = resto.slice(-8).map(x => x.role === 'user' ? { type: 'user', text: String(x.content).slice(0, 2000) } : { type: 'model', response: [String(x.content).slice(0, 2000)] })
+      // o tamanho já vem cortado do app (caber, em src/lib/llm.ts)
+      const hist = resto.map(x => x.role === 'user' ? { type: 'user', text: String(x.content) } : { type: 'model', response: [String(x.content)] })
       if (hist.length) sessao.setChatHistory([...sessao.getChatHistory().filter(h => h.type === 'system'), ...hist])
+      // resposta em formato obrigatório (pedidos de ação): o modelo só escolhe entre tarefas e compromissos que existem
+      const grammar = opts.esquema ? await m.llama.createGrammarForJsonSchema(opts.esquema).catch(() => undefined) : undefined
       const texto = await sessao.prompt(String(ultima.content), {
         maxTokens: Math.min(Number(opts.maxTokens) || 900, 1500),
-        temperature: opts.temperature ?? 0.6,
+        temperature: opts.temperature ?? 0.3,
+        // o padrão castiga palavras repetidas, e aí ele pulava ou trocava nomes e datas que tinha de copiar
+        // (só frases longas repetidas são barradas, para ele não entrar em círculo)
+        repeatPenalty: false, dryRepeatPenalty: { strength: 0.8, allowedLength: 10, lastTokens: 400 }, minP: 0.05,
         budgets: { thoughtTokens: 0 },
+        ...(grammar ? { grammar } : {}),
         // resposta aparecendo palavra por palavra na conversa
         ...(aoPedaco ? { onTextChunk: t => { try { aoPedaco(t) } catch { /* janela fechou */ } } } : {}),
       })
       return texto.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
-    } finally { sessao.dispose(); if (!seq.disposed) seq.dispose() }
+    } finally { sessao.dispose() }
   })
   fila = vez.catch(() => {})
   return vez
@@ -151,10 +177,13 @@ async function teste() {
   return r
 }
 
-/** Aquece: carrega o modelo na memória antes da primeira pergunta (chamado quando a conversa abre). */
-async function aquecer() {
-  if (motor || carregando || tamanho(caminhoModelo()) < MIN_BYTES) return estado()
-  try { await carregar() } catch (e) { erro = String(e?.message || e) }
+/** Aquece: carrega o modelo e já lê as instruções antes da primeira pergunta (chamado quando a conversa abre). */
+async function aquecer(instrucoes) {
+  if (tamanho(caminhoModelo()) < MIN_BYTES) return estado()
+  try {
+    const m = await carregar()
+    if (instrucoes && m.fixo !== instrucoes) { const vez = fila.then(() => lerInstrucoes(m, instrucoes)); fila = vez.catch(() => {}); await vez }
+  } catch (e) { erro = String(e?.message || e) }
   return estado()
 }
 
