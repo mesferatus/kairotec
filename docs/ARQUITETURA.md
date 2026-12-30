@@ -38,6 +38,9 @@ store (src/lib/store.tsx)
 | `src/lib/busca.ts` | filtros da busca (`Ctrl+K`) |
 | `src/lib/anexos.ts` | arquivos das tarefas no IndexedDB |
 | `src/lib/llm.ts` | "cérebro grande" da Kai: WebLLM no aparelho ou servidor local por URL (Ollama) |
+| `src/lib/cerebroRota.ts` | quem responde: as regras, o próprio app (ajuda, termos, ação pronta) ou o cérebro grande |
+| `src/lib/cerebroContexto.ts` | o que o cérebro recebe em cada pergunta: só o que tem a ver, com as contas já feitas |
+| `src/lib/cerebroAcoes.ts` | pedidos de ação: o app acha a tarefa, o dia e a hora; o modelo só completa um formulário |
 | `src/lib/rotinas.ts` | rotinas e agendamento |
 | `src/lib/novidades.ts` | "O que há de novo": acrescente um bloco no topo a cada versão |
 | `src/components/Dialogo.tsx` | `confirmar`, `perguntar`, `avisar` (no lugar de confirm/prompt/alert) |

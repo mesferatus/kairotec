@@ -30,6 +30,7 @@ describe('contexto do cérebro', () => {
     const { texto } = contextoPara(d, 'o que falta no relatório de OTIF?', agora)
     expect(texto).toContain('ATRASADA há 2 dias'); expect(texto.slice(texto.indexOf('O QUE MAIS TEM A VER'))).toContain('falta a base da Rodovale')
   })
+  it('"a Rodovale me deve algo?" lista o que está aberto com ela', () => { expect(respostaCitacao(d, 'a Rodovale me deve alguma coisa?', agora)).toContain('Relatório de OTIF') })
   it('avisa quando um nome não existe, para o modelo não inventar', () => { expect(contextoPara(d, 'quando é a visita do Otávio?', agora).texto).toMatch(/não existe nada com "Otávio"/) })
   it('página privada não vai para o modelo nem para a lista', () => {
     expect(contextoPara(d, 'o que tem sobre a Rodovale?', agora).texto).not.toContain('Segredo'); expect(respostaCitacao(d, 'o que tenho com a Rodovale?', agora)).not.toContain('Segredo')
@@ -64,6 +65,11 @@ describe('conferência do que o modelo propõe', () => {
   it('descarta tarefa, data e hora que não existem', () => {
     expect(cleanActions([{ tipo: 'concluir', id: 'zzz999' }, { tipo: 'mover_prazo', id: 'T1', prazo: '2026-02-31' }, { tipo: 'criar_evento', titulo: 'x', data: '2027-01-04', inicio: '25:00' }], d, { T1: 'aaa111' })).toEqual([])
   })
+  it('data brasileira sem ano vai para o próximo janeiro', () => {
+    const y = new Date().getFullYear(), m = new Date().getMonth()
+    if (m >= 3) expect(cleanActions([{ tipo: 'mover_prazo', id: 'aaa111', prazo: '05/01' }], d)).toMatchObject([{ prazo: `${y + 1}-01-05` }])
+    expect(cleanActions([{ tipo: 'mover_prazo', id: 'aaa111', prazo: '05/01/2027' }], d)).toMatchObject([{ prazo: '2027-01-05' }])
+  })
   it('apelido vira a tarefa certa e o fim do evento é corrigido', () => {
     expect(cleanActions([{ tipo: 'concluir', id: 'T1' }], d, { T1: 'aaa111' })).toMatchObject([{ id: 'aaa111' }])
     expect(cleanActions([{ tipo: 'criar_evento', titulo: 'x', data: '2027-01-04', inicio: '10:00', fim: '09:00' }], d)).toMatchObject([{ fim: '11:00' }])
@@ -96,5 +102,6 @@ describe('quem responde', () => {
   it('termo de logística', () => { expect(conceito('o que quer dizer SLA?')).toMatch(/nível de serviço/) })
   it('"não me deixa esquecer" vira lembrete com o assunto limpo', () => { expect(responder('preciso mandar a base pro Marcos amanhã, não me deixa esquecer').acoes).toMatchObject([{ tipo: 'lembrete', texto: 'Mandar a base pro Marcos' }]) })
   it('"bota como urgente" muda a tarefa que existe', () => { expect(responder('bota a cotação do frete como urgente').acoes).toMatchObject([{ tipo: 'mudar_tarefa', id: 'bbb222', prioridade: 'alta' }]) })
+  it('se já está urgente, só avisa', () => { const r = responder('bota o relatório de OTIF como urgente'); expect(r.acoes).toEqual([]); expect(r.texto).toContain('já está assim: prioridade alta') })
   it('lista de tarefas cria uma para cada item', () => { expect(responder('cria três tarefas: comprar etiquetas, ligar pro seguro e revisar a rota sul').acoes).toHaveLength(3) })
 })

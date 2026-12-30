@@ -6,6 +6,11 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30g', data: '30/12/2026', itens: [
+    '🧠 O cérebro grande da Kai ficou bem melhor: responde perguntas seguidas e conversas longas sem travar, conhece as telas do app e inventa bem menos.',
+    '🗓️ Fale do seu jeito: “separa uma hora na segunda de manhã”, “o inventário ficou pra dia 12”, “a Rodovale me deve algo?”. Ela acha a tarefa, o dia e o horário livre, e você confirma.',
+    '❓ Dúvidas de uso (“onde recupero uma tarefa?”) e termos de logística (OTIF, SLA, FEFO…) saem na hora, mesmo com o cérebro desligado.',
+  ] },
   { id: '2026-12-30f', data: '30/12/2026', itens: [
     '🪷 Os detalhes do tema chegaram ao app inteiro: calendário, colunas de Entregas, janelas, cartões vazios e o item aberto do menu.',
     '🎴 Carta do dia: toque no botão do cartão colorido do Início (ou peça “carta do dia” à Kai) e ela vira um recado para hoje.',

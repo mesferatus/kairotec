@@ -161,10 +161,11 @@ const DE_EVENTO = new Set(['mover_evento', 'apagar_evento'])
 /** '2026-12-31' de verdade (o modelo às vezes escreve 31/12 ou um dia que não existe) */
 function dataBoa(v: unknown, now = new Date()): string | undefined {
   const t = String(v ?? '').trim()
-  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), y = 0, mm = 0, dd = 0
-  if (m) [y, mm, dd] = [+m[1], +m[2], +m[3]]
-  else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/))) { [dd, mm] = [+m[1], +m[2]]; y = m[3] ? +m[3] : now.getFullYear(); if (!m[3] && new Date(y, mm - 1, dd) < new Date(now.getFullYear(), now.getMonth() - 1, now.getDate())) y++ }
-  else return
+  const a = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), b = a ? null : t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/)
+  if (!a && !b) return
+  const mm = +(a ?? b)![2], dd = a ? +a[3] : +b![1]
+  let y = a ? +a[1] : +(b![3] ?? now.getFullYear())
+  if (b && !b[3] && new Date(y, mm - 1, dd) < new Date(y, now.getMonth() - 1, now.getDate())) y++ // "05/01" dito em dezembro é do ano que vem
   const x = new Date(y, mm - 1, dd); return x.getMonth() === mm - 1 && x.getDate() === dd ? iso(x) : undefined
 }
 const horaBoa = (v: unknown): string | undefined => { const m = String(v ?? '').trim().match(/^(\d{1,2})(?:[:h](\d{2}))?h?$/i); return m && +m[1] < 24 && +(m[2] ?? 0) < 60 ? `${pad(+m[1])}:${m[2] ?? '00'}` : undefined }

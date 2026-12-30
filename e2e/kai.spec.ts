@@ -70,3 +70,29 @@ test('truques: pelo pedido na conversa e pela seção da tela da Kai', async ({ 
   await expect(page.getByText('Virar fantasma').first()).toBeVisible()
   await expect(page.locator('.ai-topo .kai-face').getByText('buu!')).toBeAttached({ timeout: 8000 })
 })
+
+test('conversa: dúvida de uso e mudança de prazo saem na hora, e a ação só vale depois de confirmar', async ({ page }) => {
+  await abrir(page)
+  const j = await conversa(page), campo = j.locator('.ai-input input.input')
+  await campo.fill('onde eu recupero uma tarefa que apaguei?'); await campo.press('Enter')
+  await expect(j.getByText(/Dados → Lixeira/)).toBeVisible()
+  await campo.fill('a contagem da doca ficou pra dia 12'); await campo.press('Enter')
+  await expect(j.getByText(/Passo/).last()).toContainText('Contar doca 1')
+})
+
+test('conversa com o cérebro grande: duas perguntas seguidas, com os dados certos no pedido', async ({ page }) => {
+  const pedidos: { messages: { role: string; content: string }[] }[] = []
+  await page.route('http://localhost:11434/**', r => {
+    const b = r.request().postDataJSON() as typeof pedidos[number]; if (b?.messages) pedidos.push(b)
+    return r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: { choices: [{ message: { content: `Resposta ${pedidos.length} do cérebro.` } }] } })
+  })
+  await page.addInitScript(() => { localStorage.setItem('kairotec:llm-mode', 'servidor'); localStorage.setItem('kairotec:llm-url', 'http://localhost:11434') })
+  await abrir(page)
+  const j = await conversa(page), campo = j.locator('.ai-input input.input')
+  await campo.fill('por que a contagem da doca 1 demora tanto?'); await campo.press('Enter')
+  await expect(j.getByText('Resposta 1 do cérebro.')).toBeVisible()
+  await campo.fill('e o que eu falo para a equipe sobre a contagem?'); await campo.press('Enter')
+  await expect(j.getByText('Resposta 2 do cérebro.')).toBeVisible()
+  expect(pedidos[1].messages[0].content).toContain('Contar doca 1')
+  expect(pedidos[1].messages.some(m => m.content.includes('Resposta 1'))).toBe(true)
+})

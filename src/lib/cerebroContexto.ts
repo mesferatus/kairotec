@@ -67,12 +67,15 @@ export function respostaDaAjuda(q: string): string | null {
   if (!/^\s*(kai,?\s+)?(como|onde|aonde|em que lugar|d[aá] (pra|para)|tem|posso|consigo|existe|(o )?app|(os )?meus dados)(?!\p{L})/iu.test(q) || /^\s*(kai,?\s+)?(como|onde) (est|t[aá]\b|estou|vai|v[aã]o|foi|and|ficou)/i.test(q)) return null
   const ws = [...new Set(fold(q).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !COMUNS.has(w)))].filter(w => !/^(como|onde|ver|vejo|mexo|acho|dar?|numa?|existe|jeito|coloco|boto|toda|faco|ativo|ligo|uso|mudo|abro|fica|ficam|encontro|passo|trago|tem|algum|alguma)$/.test(w))
   if (!ws.length) return null
-  const r = ajudaPara(q, 1)[0]; if (!r) return null
-  const alvo = fold(`${r.t} ${r.r} ${r.g} ${r.k ?? ''}`).split(/[^a-z0-9]+/)
-  return ws.filter(w => casa(w, alvo)).length / ws.length >= .66 && (ws.length > 1 || casa(ws[0], fold(`${r.t} ${r.k ?? ''}`).split(/[^a-z0-9]+/))) ? `**${r.t}**\n\n${r.r}` : null
+  const partes = (t: string) => fold(t).split(/[^a-z0-9]+/)
+  const r = ajudaPara(q, 3).find(a => { const alvo = partes(`${a.t} ${a.r} ${a.g} ${a.k ?? ''}`)
+    return ws.filter(w => casa(w, alvo)).length / ws.length >= .66 && (ws.length > 1 || casa(ws[0], partes(`${a.t} ${a.k ?? ''}`))) })
+  return r ? `**${r.t}**\n\n${r.r}` : null
 }
 /** "o que tenho com a Rodovale?", "tenho alguma reunião com o João?": procura em tudo e lista, sem depender do modelo. */
 export function respostaCitacao(d: Data, q: string, now = new Date()): string | null {
+  // "a Rodovale me deve alguma coisa?" é o mesmo que "o que tenho com a Rodovale?"
+  q = q.trim().replace(/^(?:kai,?\s+)?(?:[oa]\s+)?(\p{L}[\p{L} ]{2,30}?)\s+(?:ainda\s+)?(?:est[áa]\s+)?me\s+dev\p{L}+(?:\s+(?:alguma coisa|algo|nada))?\s*\??$/iu, 'o que tenho com $1')
   const m = q.trim().match(/^(?:kai,?\s+)?(?:o ?que|quais|que|tem|tenho|existe|h[aá]|mostr[ae]|me mostr[ae]|cad[eê])\b(.*?)\b(?:com|sobre|d[oae]s?|envolvendo|relacionad[ao]s? (?:a|ao|com))\s+(?:[oa]s?\s+)?(.{3,40}?)(?:\s+(?:hoje|amanh[ãa]|(?:ess[ae]|nest[ae]|est[ae]|na|no) (?:semana|m[eê]s)|agora|marcad[ao]s?|aberta?s?|pendentes?))*\s*[?.!]*$/iu)
   if (!m || !/\b(ten[hn]o|tem|existe|h[aá]|mostr[ae]|cad[eê]|marcad[ao]|pendente|reuni\w*|tarefas?|algo|alguma?)\b/iu.test(q) || /\b(fal(ta|tam)|decid\w*|acha|fazer|fa[çc]o|diz|signific\w*|melhor|risco|atras\w*|semana|dia|meta|projeto|hor[aá]rios?|horas?|onde|quando|quem|quant\w*)\b/iu.test(m[1] + ' ' + m[2])) return null
   const ws = palavrasChave(m[2]); if (!ws.length || ws.length > 3) return null
@@ -130,7 +133,8 @@ export function contextoPara(d: Data, pergunta: string, now = new Date(), o: { e
   out.push(`AGORA: ${DIA[now.getDay()]}, ${fmt(hoje)}/${now.getFullYear()}, ${hm(agoraMin)}.${s.userName ? ` Você fala com ${s.userName}.` : ''}`)
   out.push(`CALENDÁRIO: ${Array.from({ length: 15 }, (_, i) => { const x = addDays(now, i), ds = iso(x); return `${i === 0 ? 'hoje ' : i === 1 ? 'amanhã ' : ''}${WD[x.getDay()].toLowerCase()}=${ds}` }).join(', ')}.`)
   const dito = parseQuick(pergunta.replace(/[?.,;!]/g, ' '), d.projects, now).date
-  const soTexto = /\btradu[zc]\w*|\bem (ingles|alemao|espanhol|frances|italiano)\b/.test(q) || /^(kai,? )?(por favor,? )?(corrig|corrija|reescrev|melhora (o|esse|este) texto)/.test(q.trim())
+  const traducao = /\btradu[zc]\w*|\b(em|pr[ao]|para( o)?) (ingles|alemao|espanhol|frances|italiano)\b/.test(q)
+  const soTexto = traducao || /^(kai,? )?(por favor,? )?(corrig|corrija|reescrev|melhora (o|esse|este) texto)/.test(q.trim())
   if (dito && !soTexto) out.push(`Data citada no pedido: ${dito} (${DIA[parse(dito).getDay()]}).`)
   const conta = contaPronta(pergunta); if (conta) out.push(`CONTA JÁ FEITA (use este resultado): ${conta}`)
   if ((s.kaiFatos ?? []).length) {
@@ -149,13 +153,13 @@ export function contextoPara(d: Data, pergunta: string, now = new Date(), o: { e
   const abertas = d.tasks.filter(t => t.status !== 'done' && !proj(t.projectId)?.arquivado)
   const atrasadas = abertas.filter(t => t.due && t.due < hoje)
   const espera = /\b(esper\w*|aguard\w*|cobra\w*|retorno|depend\w*|me dev(e|em)|devendo)\b/.test(q)
-  const peso = (t: Task) => pesar(`${t.title} ${t.resp ?? ''} ${t.esperando?.quem ?? ''} ${t.tags.join(' ')}`) * 10 + (citados.some(p => p.id === t.projectId) ? 60 : 0) + (espera && t.esperando ? 80 : 0)
+  const peso = (t: Task) => pesar(`${t.title} ${t.resp ?? ''} ${t.esperando?.quem ?? ''} ${(t.tags ?? []).join(' ')}`) * 10 + (citados.some(p => p.id === t.projectId) ? 60 : 0) + (espera && t.esperando ? 80 : 0)
   const urgencia = (t: Task) => (t.due ? Math.max(-20, Math.min(30, daysBetween(hoje, t.due))) : 40) + PRIO[t.priority] * 3 - (t.estrela ? 5 : 0)
   const ordem = abertas.map(t => ({ t, p: peso(t) })).sort((a, b) => b.p - a.p || urgencia(a.t) - urgencia(b.t))
   const vao = ordem.slice(0, o.tarefas ?? 14).sort((a, b) => urgencia(a.t) - urgencia(b.t)), melhor = Math.max(0, ...ordem.map(x => x.p))
   // pergunta sobre o app ou sobre o mundo, sem nada seu no meio: as listas só atrapalhariam (e demorariam a ler)
   const aj = ajudaPara(pergunta)
-  const traducao = /\btradu[zc]\w*|\bem (ingles|alemao|espanhol|frances|italiano)\b/.test(q), lingua = q.match(/\b(ingles|alemao|espanhol|frances|italiano|portugues)\b/)?.[1]
+  const lingua = q.match(/\b(ingles|alemao|espanhol|frances|italiano|portugues)\b/)?.[1]
   const doMundo = /^(kai,? )?(o ?que (e|sao|significa|quer dizer)\b|me explic|explic|qual (e )?a diferenca|quanto (e|da)\b|como se (diz|escreve|calcula)|quem (foi|inventou|descobriu)|formula|(me )?(da|de|sugere|sugira|tem|quero)\b.*\b(ideias?|dicas?|sugest\w+)\b)/.test(q.trim())
   const semListas = soTexto || !melhor && !dito && (aj.length > 0 && /^\s*(kai,? )?(como (eu |se |que )?(fac|coloc|uso|usa|mud|ativ|lig|cri|apag|troc|abr|instal|export|import|proteg|vej|configur|pass)|da (pra|para)|tem (como|jeito)|consigo|posso)/.test(q) || doMundo || !!conta)
   const ref = (l: string, id: string) => { const n = `${l}${Object.keys(refs).filter(k => k[0] === l).length + 1}`; refs[n] = id; return n }
@@ -214,7 +218,7 @@ export function contextoPara(d: Data, pergunta: string, now = new Date(), o: { e
 
   // ---- como o app funciona ----
   const poeAjuda = () => { if (!aj.length) return; out.push(`COMO FUNCIONA NO APP (a resposta certa sobre o app está aqui):\n${aj.map(a => `- ${a.t}: ${a.r}`).join('\n')}`); usou.push('a Central de ajuda') }
-  if (semListas) { out.splice(iniListas); usou.length = 0; if ((s.kaiFatos ?? []).length) usou.push('o que você pediu para lembrar'); for (const k of Object.keys(refs)) delete refs[k]; if (soTexto && !traducao) out.push('PEDIDO DE CORREÇÃO: reescreva a frase dela em português correto, com o mesmo sentido. Escreva só a frase corrigida, sem lista e sem comentar.'); else if (!doMundo && !conta) poeAjuda(); else out.push('Pergunta de conhecimento geral: responda só isso, sem falar do app nem das tarefas.'); if (traducao) out.push(`PEDIDO DE TRADUÇÃO: escreva só o texto traduzido${lingua ? `, em ${{ ingles: 'inglês', alemao: 'alemão', frances: 'francês', portugues: 'português' }[lingua] ?? lingua}` : ''}.`); return { texto: out.join('\n\n'), refs, usou } }
+  if (semListas) { out.splice(iniListas); usou.length = 0; if ((s.kaiFatos ?? []).length) usou.push('o que você pediu para lembrar'); for (const k of Object.keys(refs)) delete refs[k]; if (soTexto && !traducao) out.push('PEDIDO DE CORREÇÃO: reescreva a frase dela em português correto, com o mesmo sentido. Escreva só a frase corrigida, sem lista e sem comentar.'); else if (!doMundo && !conta) poeAjuda(); else out.push('Pergunta de conhecimento geral: responda só isso, sem falar do app nem das tarefas.'); if (traducao) { const l = lingua ? { ingles: 'inglês', alemao: 'alemão', frances: 'francês', portugues: 'português' }[lingua] ?? lingua : ''; out.push(`PEDIDO DE TRADUÇÃO: a frase dela tem de sair ${l ? `em ${l}${l === 'português' ? '' : ', nenhuma palavra em português'}` : 'na língua pedida'}. Escreva só a tradução, sem repetir a frase original.`) } return { texto: out.join('\n\n'), refs, usou } }
 
   // ---- o que NÃO existe nos dados: dizer evita invenção ----
   const nomes = [...new Set((pergunta.replace(/^\s*\S+/, '').match(/(?<![.!?]\s)\b\p{Lu}[\p{L}]{2,}/gu) ?? []))].filter(n => !COMUNS.has(fold(n)))
