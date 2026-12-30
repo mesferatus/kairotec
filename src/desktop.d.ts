@@ -35,10 +35,12 @@ interface Window {
     onGo?: (cb: (v: string) => void) => void
     onMini?: (cb: (m: boolean) => void) => void
     toggleMini?: () => void
-    /** widget do recibo no canto da tela: imprimir de novo (vindo do app) */
+    /** recibo do dia: imprimir de novo */
     onWidgetPrint?: (cb: () => void) => void
-    /** widget: mostrar/esconder/fixar por cima, ligar/desligar "toda manhã", abrir o app */
-    widget?: (p: { mostrar?: boolean; esconder?: boolean; recolher?: boolean; manha?: boolean; abrir?: boolean }) => Promise<{ manha: boolean; visivel: boolean; recolhido: boolean }>
+    /** recibo do dia: imprimir de novo, ligar/desligar "toda manhã" */
+    widget?: (p: { mostrar?: boolean; manha?: boolean }) => Promise<{ manha: boolean }>
+    /** o PC pede para ligar o widget do recibo (toda manhã ou pelo menu perto do relógio) */
+    onReciboLigar?: (cb: () => void) => void
     /** widgets da área de trabalho (tela Widgets) */
     widgetsSync?: (lista: import('./lib/types').WidgetCfg[]) => Promise<void>
     widgetCfg?: (id: string) => Promise<import('./lib/types').WidgetCfg | null>

@@ -10,10 +10,12 @@ export const WIDGETS_CELULAR: { tipo: WidgetCelular; nome: string; icone: string
   { tipo: 'foco', nome: 'Cronômetro de foco', icone: 'timer', desc: 'Começa e para sem abrir o app' },
 ]
 
-const P = registerPlugin<{ adicionar(o: { tipo: WidgetCelular }): Promise<{ pediu: boolean }> }>('WidgetsCelular')
+const P = registerPlugin<{ adicionar(o: { tipo: WidgetCelular }): Promise<{ pediu: boolean }>; atualizar(): Promise<void> }>('WidgetsCelular')
 
 export const noAndroid = () => { try { return Capacitor.isNativePlatform() } catch { return false } }
 /** O APK instalado já sabe adicionar? (o conteúdo do app atualiza sozinho, o APK não) */
 export const apkComWidgets = () => Capacitor.isPluginAvailable('WidgetsCelular')
 /** true = o Android mostrou o pedido; false = precisa adicionar segurando o dedo na tela inicial */
 export const adicionarNoCelular = (tipo: WidgetCelular) => P.adicionar({ tipo }).then(r => r.pediu).catch(() => false)
+/** os dados mudaram: redesenha os widgets agora, sem esperar você sair do app (APK antigo: só ao sair) */
+export const redesenharWidgets = () => { if (apkComWidgets()) void P.atualizar().catch(() => { /* APK antigo */ }) }

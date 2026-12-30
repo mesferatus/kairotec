@@ -13,7 +13,6 @@ import { ProjectViewer } from './components/ProjectViewer'
 import { NoteViewer } from './components/NoteViewer'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { DialogoHost } from './components/Dialogo'
-import { WidgetRecibo } from './components/WidgetRecibo'
 import { WidgetJanela } from './components/WidgetJanela'
 import { capturarErros } from './lib/diag'
 import { iniciarSegredos } from './lib/segredo'
@@ -28,7 +27,7 @@ const qs = new URLSearchParams(location.search), lista = qs.get('lista'), projet
 const pronto = Promise.race([iniciarSegredos().catch(() => { /* segue sem cifra */ }), new Promise(r => setTimeout(r, 1500))])
 pronto.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary>{rapida ? <Rapida /> : widget === '1' ? <WidgetRecibo /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : pagina ? <NoteViewer id={pagina} /> : solo ? <NotaSolo id={solo} /> : <App />}<DialogoHost /></ErrorBoundary>
+    <ErrorBoundary>{rapida ? <Rapida /> : widget ? <WidgetJanela id={widget} /> : lista ? <ListViewer id={lista} /> : projeto ? <ProjectViewer id={projeto} /> : pagina ? <NoteViewer id={pagina} /> : solo ? <NotaSolo id={solo} /> : <App />}<DialogoHost /></ErrorBoundary>
   </StrictMode>,
 )).then(() => requestAnimationFrame(() => setTimeout(async () => {
   // tempo até a 1ª tela: se piorar muito numa versão nova, fica registrado no diagnóstico

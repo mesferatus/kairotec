@@ -156,9 +156,8 @@ app.whenReady().then(() => {
         // o recibo do dia abre na área de trabalho?
         let recibo
         try {
-          mostrarWidget(true); const w = widget
-          for (let i = 0; i < 40 && !recibo; i++) { await new Promise(ok => setTimeout(ok, 250)); recibo = await w.webContents.executeJavaScript(`!!document.querySelector('.wg .rc-printer')`) && w.isVisible() }
-          esconderWidget()
+          writePrefs({ widgets: [{ id: 'w-recibo-teste', tipo: 'recibo', ativo: true }] }); sincWidgets(); const w = wjs.get('w-recibo-teste')
+          for (let i = 0; i < 60 && !recibo; i++) { await new Promise(ok => setTimeout(ok, 250)); recibo = await w.webContents.executeJavaScript(`/RESUMO DO DIA/.test(document.querySelector('.rc-paper')?.innerText ?? '')`) && w.isVisible() }
         } catch (e) { recibo = false; erros.push('recibo: ' + String(e?.message || e)) }
         const ok = r.filhos > 0 && !r.erro && !cer.falhou && recibo
         module.exports.fumaca(ok, JSON.stringify({ ...r, recibo, erros: erros.slice(0, 5), cerebro: cer }))
@@ -193,58 +192,39 @@ function toggleMini() {
 }
 ipcMain.on('kairotec:toggle-mini', toggleMini)
 
-// ---------- widget do recibo: impressorinha fixa no canto direito da tela, aparece toda manhã ----------
-let widget = null
+// ---------- recibo do dia: um widget como os outros (tipo 'recibo'); aqui fica só o "imprimir de novo" e o "toda manhã" ----------
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const widgetManha = () => readPrefs().widgetManha !== false
-// fica na área de trabalho: não fica por cima dos outros apps e não rouba o foco; recolhido = só a impressorinha
-function widgetBounds() {
-  const wa = screen.getPrimaryDisplay().workArea, w = 360, h = readPrefs().widgetRecolhido ? 150 : Math.min(wa.height - 16, 860)
-  return { width: w, height: h, x: wa.x + wa.width - w - 8, y: wa.y + 8 }
+const recibo = () => listaWidgets().find(c => c.tipo === 'recibo' && c.ativo)
+/** imprime de novo; se ainda não está na tela, pede para o app ligar (a lista de widgets é dele). true = já estava na tela */
+function mostrarRecibo() {
+  const c = recibo(), w = c && wjs.get(c.id)
+  if (w && !w.isDestroyed()) { w.showInactive(); w.webContents.send('kairotec:widget-print'); return true }
+  win?.webContents.send('kairotec:recibo-ligar'); return false
 }
-function createWidget(imprimir) {
-  widget = new BrowserWindow({
-    ...widgetBounds(), frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
-    fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: false, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
-  })
-  widget.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
-  widget.webContents.on('will-navigate', e => e.preventDefault())
-  widget.once('ready-to-show', () => { widget?.showInactive(); if (tray) setupTray() })
-  const w = widget
-  w.on('closed', () => { if (widget === w) widget = null; if (!quitting && tray) setupTray() })
-  widget.loadURL(`app://kairotec/?widget=1${imprimir ? '&imprimir=1' : ''}`)
-}
-function mostrarWidget(imprimir = false) {
-  if (widget) { widget.setBounds(widgetBounds()); widget.showInactive(); if (imprimir) widget.webContents.send('kairotec:widget-print'); return }
-  createWidget(imprimir)
-}
-// solta a referência já: close() termina depois, e a tela Widgets precisa saber na hora que ele saiu
-const esconderWidget = () => { const w = widget; widget = null; w?.close() }
-// toda manhã (a partir das 6h), na primeira vez que o PC estiver ligado com o app aberto
+// toda manhã (a partir das 6h), na primeira vez que o PC estiver ligado com o app aberto. O dia só é marcado depois que o
+// recibo apareceu de verdade. reciboNovo: quem tinha a janela antiga do canto recebe o widget logo na atualização.
 function checarManha() {
   if (!widgetManha() || new Date().getHours() < 6) return
-  const d = hoje(); if (readPrefs().widgetDia === d) return
-  writePrefs({ widgetDia: d }); mostrarWidget(true)
+  const d = hoje(), p = readPrefs(); if (p.widgetDia === d && p.reciboNovo) return
+  if (mostrarRecibo()) { writePrefs({ widgetDia: d, reciboNovo: true }); return }
+  setTimeout(() => { if (recibo()) writePrefs({ widgetDia: d, reciboNovo: true }) }, 5000)
 }
 ipcMain.handle('kairotec:widget', (_e, p = {}) => {
-  if ('manha' in p) writePrefs({ widgetManha: !!p.manha })
-  if ('recolher' in p) { writePrefs({ widgetRecolhido: !!p.recolher }); widget?.setBounds(widgetBounds()) }
-  if (p.mostrar) mostrarWidget(true)
-  if (p.esconder) esconderWidget()
-  if (p.abrir) show()
-  setupTray()
-  return { manha: widgetManha(), visivel: !!widget, recolhido: !!readPrefs().widgetRecolhido }
+  if ('manha' in p) { writePrefs({ widgetManha: !!p.manha }); if (tray) setupTray() }
+  if (p.mostrar) mostrarRecibo()
+  return { manha: widgetManha() }
 })
 
 // ---------- widgets da área de trabalho (tela Widgets do app): relógio, fotos, agenda, frase, contagem ----------
 const wjs = new Map()
-const TAM_WJ = { relogio: [420, 200], fotos: [340, 260], agenda: [320, 340], frase: [360, 150], contagem: [260, 170], notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230] }
+const TAM_WJ = { relogio: [420, 200], fotos: [340, 260], agenda: [320, 340], frase: [360, 150], contagem: [260, 170], notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230], recibo: [340, 560] }
 const listaWidgets = () => readPrefs().widgets ?? []
 function boundsWidget(c, n) {
   const pos = (readPrefs().widgetPos ?? {})[c.id]
   if (pos && boundsOk(pos)) return pos
   const wa = screen.getPrimaryDisplay().workArea, t = TAM_WJ[c.tipo] ?? [300, 200]
+  if (c.tipo === 'recibo') { const h = Math.min(t[1], wa.height - 32); return { width: t[0], height: h, x: wa.x + wa.width - t[0] - 16, y: wa.y + 16 } } // canto direito
   return { width: t[0], height: t[1], x: wa.x + 40 + (n % 4) * 40, y: wa.y + 40 + n * 60 }
 }
 function abrirWj(c, n) {
@@ -267,6 +247,7 @@ function sincWidgets() {
   const ativos = listaWidgets().filter(c => c && c.ativo && typeof c.id === 'string')
   ativos.forEach((c, i) => abrirWj(c, i))
   for (const [id, w] of wjs) if (!ativos.some(c => c.id === id)) w.close()
+  if (tray) setupTray()
 }
 ipcMain.handle('kairotec:widgets-sync', (_e, lista) => { if (Array.isArray(lista)) { writePrefs({ widgets: lista.slice(0, 20) }); sincWidgets() } })
 ipcMain.handle('kairotec:widget-cfg', (_e, id) => listaWidgets().find(c => c.id === id) ?? null)
@@ -300,10 +281,11 @@ ipcMain.on('kairotec:widget-muda', (_e, id, patch) => {
   const c = listaWidgets().find(x => x.id === id); if (c && 'travado' in p) wjs.get(id)?.webContents.send('kairotec:widget-cfg', c)
   win?.webContents.send('kairotec:widget-patch', id, p)
 })
-ipcMain.on('kairotec:widget-fechar', (_e, id) => {
+function desligarWj(id) {
   writePrefs({ widgets: listaWidgets().map(c => c.id === id ? { ...c, ativo: false } : c) }); sincWidgets()
   win?.webContents.send('kairotec:widget-off', id)
-})
+}
+ipcMain.on('kairotec:widget-fechar', (_e, id) => desligarWj(id))
 // Ditado: aperta Win+H (ditado do próprio Windows) com o campo do app em foco, para começar a ouvir com um clique
 const PS_WINH = "$s='[DllImport(\"user32.dll\")] public static extern void keybd_event(byte b, byte s, uint f, UIntPtr e);'; $k=Add-Type -MemberDefinition $s -Name K -Namespace W -PassThru; $k::keybd_event(0x5B,0,0,[UIntPtr]::Zero); $k::keybd_event(0x48,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40; $k::keybd_event(0x48,0,2,[UIntPtr]::Zero); $k::keybd_event(0x5B,0,2,[UIntPtr]::Zero)"
 ipcMain.handle('kairotec:ditado', () => new Promise(res => {
@@ -365,8 +347,8 @@ function setupTray() {
     { label: 'Janela flutuante (Ctrl+Alt+M)', click: toggleMini },
     { label: 'Print da tela para nota (Ctrl+Alt+S)', click: capturarTela },
     { type: 'separator' },
-    { label: widget ? 'Esconder o recibo do canto' : 'Recibo do dia no canto da tela', click: () => { if (widget) esconderWidget(); else mostrarWidget(true) } },
-    { label: 'Recibo toda manhã', type: 'checkbox', checked: widgetManha(), click: i => { writePrefs({ widgetManha: i.checked }); if (!i.checked) esconderWidget() } },
+    { label: recibo() ? 'Esconder o recibo do dia' : 'Recibo do dia na área de trabalho', click: () => { const c = recibo(); if (c) desligarWj(c.id); else mostrarRecibo() } },
+    { label: 'Recibo toda manhã', type: 'checkbox', checked: widgetManha(), click: i => writePrefs({ widgetManha: i.checked }) },
     { type: 'separator' },
     { label: 'Sair', click: () => { quitting = true; app.quit() } },
   ]))

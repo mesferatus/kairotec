@@ -6,6 +6,7 @@ import type { WidgetCfg, WidgetTipo } from './types'
  * a posição de cada janela fica no próprio PC.
  */
 export const TIPOS: { tipo: WidgetTipo; nome: string; icon: string; desc: string }[] = [
+  { tipo: 'recibo', nome: 'Recibo do dia', icon: '🧾', desc: 'A impressorinha com o resumo do seu dia' },
   { tipo: 'relogio', nome: 'Relógio', icon: '🕰️', desc: 'Hora e data grandes, com a fonte e a cor que você quiser' },
   { tipo: 'fotos', nome: 'Fotos', icon: '🖼️', desc: 'Passa as fotos de uma pasta do PC' },
   { tipo: 'agenda', nome: 'Agenda de hoje', icon: '📅', desc: 'Compromissos e entregas do dia' },
@@ -41,8 +42,12 @@ export function novoWidget(tipo: WidgetTipo): WidgetCfg {
   if (tipo === 'contagem') return { ...base, titulo: 'Férias', alvo: '' }
   if (tipo === 'frase') return { ...base, texto: '' }
   if (tipo === 'notas') return { ...base, texto: '', fundo: 'solido', corFundo: '#fff3b0', cor: '#3a2f12', fonte: 'arredondada' }
+  if (tipo === 'recibo') return { ...base, fundo: 'nenhum' }
   return base
 }
+
+/** liga o recibo na área de trabalho (cria se ainda não existe; é um só) */
+export const ligarRecibo = (ws: WidgetCfg[]): WidgetCfg[] => ws.some(w => w.tipo === 'recibo') ? ws.map(w => w.tipo === 'recibo' ? { ...w, ativo: true } : w) : [...ws, novoWidget('recibo')]
 
 const FRASES = ['Um passo de cada vez.', 'Feito é melhor que perfeito.', 'Respira. Você está indo bem.', 'Pequenos avanços contam.', 'Hoje vai ser leve.', 'Foco no que importa agora.', 'Bebe água e segue o baile.']
 export const fraseDoDia = (d = new Date()) => FRASES[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % FRASES.length]
@@ -57,7 +62,7 @@ export function diasAte(alvo?: string, hoje = new Date()): number | null {
 /** tamanho da janela de cada tipo (px), usado no tamanho P/M/G da tela Widgets */
 export const TAMANHOS: Record<WidgetTipo, [number, number]> = {
   relogio: [420, 200], fotos: [340, 260], agenda: [320, 340], frase: [360, 150], contagem: [260, 170],
-  notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230], foco: [280, 200], reunioes: [320, 320],
+  notas: [300, 300], mes: [320, 320], tarefas: [320, 340], progresso: [300, 230], foco: [280, 200], reunioes: [320, 320], recibo: [340, 560],
 }
 export const ESCALAS = [{ id: 'P', k: .75 }, { id: 'M', k: 1 }, { id: 'G', k: 1.35 }] as const
 

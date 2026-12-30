@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30h', data: '30/12/2026', itens: [
+    '🧾 No PC, o Recibo do dia virou um widget como os outros: arraste, mude o tamanho e trave. Ele fica na área de trabalho e volta quando o app abre.',
+    '🎨 Impressorinha com tema: escolha as cores, o formato do papel (nuvem, pergaminho, ingresso…) e o da impressora. Vale no app, no PC e no Android.',
+  ] },
   { id: '2026-12-30g', data: '30/12/2026', itens: [
     '🧠 O cérebro grande da Kai ficou bem melhor: responde perguntas seguidas e conversas longas sem travar, conhece as telas do app e inventa bem menos.',
     '🗓️ Fale do seu jeito: “separa uma hora na segunda de manhã”, “o inventário ficou pra dia 12”, “a Rodovale me deve algo?”. Ela acha a tarefa, o dia e o horário livre, e você confirma.',
