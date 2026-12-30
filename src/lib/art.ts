@@ -2,12 +2,12 @@
  * Desenhos fofos em SVG, gerados em código (sem imagens externas).
  * Usados como capas das páginas e como "doodles" de fundo dos temas.
  */
-const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+export const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 const tile = (w: number, h: number, body: string) => `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`
 
 const heart = (x: number, y: number, s: number, c: string, r = 0) =>
   `<path transform='translate(${x} ${y}) rotate(${r}) scale(${s})' d='M0 4C0-2 8-3 8 3C8-3 16-2 16 4C16 10 8 14 8 16C8 14 0 10 0 4Z' fill='${c}'/>`
-const star = (x: number, y: number, s: number, c: string) =>
+export const star = (x: number, y: number, s: number, c: string) =>
   `<path transform='translate(${x} ${y}) scale(${s})' d='M0-10C1.5-3 3-1.5 10 0C3 1.5 1.5 3 0 10C-1.5 3-3 1.5-10 0C-3-1.5-1.5-3 0-10Z' fill='${c}'/>`
 const cloud = (x: number, y: number, s: number, c: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><circle cx='10' cy='12' r='8'/><circle cx='22' cy='8' r='10'/><circle cx='34' cy='12' r='8'/><rect x='10' y='10' width='24' height='10' rx='5'/></g>`
@@ -17,7 +17,7 @@ const bean = (x: number, y: number, s: number, c: string, r: number) =>
   `<g transform='translate(${x} ${y}) rotate(${r}) scale(${s})'><ellipse rx='7' ry='10' fill='${c}'/><path d='M0-9C-3-3 3 3 0 9' stroke='rgba(0,0,0,.25)' stroke-width='1.6' fill='none'/></g>`
 const strawberry = (x: number, y: number, s: number, r = 0) =>
   `<g transform='translate(${x} ${y}) rotate(${r}) scale(${s})'><path d='M-9-4C-9 6-3 12 0 13C3 12 9 6 9-4C6-7-6-7-9-4Z' fill='#f07a8a'/><path d='M-7-5L-3-9L0-6L3-9L7-5Z' fill='#6fbf73'/><circle cx='-4' cy='0' r='.9' fill='#ffe3a3'/><circle cx='3' cy='2' r='.9' fill='#ffe3a3'/><circle cx='0' cy='6' r='.9' fill='#ffe3a3'/></g>`
-const dot = (x: number, y: number, r: number, c: string) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${c}'/>`
+export const dot = (x: number, y: number, r: number, c: string) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${c}'/>`
 
 const moon = (x: number, y: number, s: number, c: string, bg: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})'><circle r='10' fill='${c}'/><circle cx='5' cy='-4' r='9' fill='${bg}'/></g>`
@@ -50,7 +50,7 @@ const bolt = (x: number, y: number, s: number, c: string) =>
   `<path transform='translate(${x} ${y}) scale(${s})' d='M3-12L-6 2H0L-3 12L6-2H0Z' fill='${c}'/>`
 const drop = (x: number, y: number, s: number, c: string) =>
   `<path transform='translate(${x} ${y}) scale(${s})' d='M0-10C5-3 7 1 7 4A7 7 0 0 1-7 4C-7 1-5-3 0-10Z' fill='${c}'/>`
-const flame = (x: number, y: number, s: number, c: string) =>
+export const flame = (x: number, y: number, s: number, c: string) =>
   `<path transform='translate(${x} ${y}) scale(${s})' d='M0-12C6-5 8 0 6 5C5 9 2 11 0 11C-4 11-7 8-7 4C-7 0-4-2-3-6C-1-3 0-1 1-1C2-4 1-8 0-12Z' fill='${c}'/>`
 const lemon = (x: number, y: number, s: number, c: string, l: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})'><circle r='9' fill='${c}'/><circle r='6.5' fill='${l}'/>${[0, 60, 120].map(a => `<path d='M0-6.5V6.5' stroke='${c}' stroke-width='1' transform='rotate(${a})'/>`).join('')}</g>`
@@ -67,17 +67,17 @@ const plane = (x: number, y: number, s: number, c: string) =>
 const candy = (x: number, y: number, s: number, c: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><circle r='5'/><path d='M-5 0L-10-4V4Z M5 0L10-4V4Z'/></g>`
 
-const carta = (x: number, y: number, s: number, c: string, r: number) =>
+export const carta = (x: number, y: number, s: number, c: string, r: number) =>
   `<g transform='translate(${x} ${y}) rotate(${r}) scale(${s})' fill='none' stroke='${c}' stroke-width='1.4'><rect x='-10' y='-15' width='20' height='30' rx='2.5'/><rect x='-7.5' y='-12.5' width='15' height='25' rx='1'/><circle r='3.5' fill='${c}' stroke='none'/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d='M0-5V-7' transform='rotate(${a})'/>`).join('')}</g>`
-const cristal = (x: number, y: number, s: number, c: string, r: number) =>
+export const cristal = (x: number, y: number, s: number, c: string, r: number) =>
   `<g transform='translate(${x} ${y}) rotate(${r}) scale(${s})'><path d='M-6 10V-6L0-17L6-6V10L0 15Z' fill='${c}'/><path d='M0-17V15M-6-6L0-2L6-6' stroke='${c}' stroke-width='1.2' fill='none'/><path d='M8 13V3L12-4L16 3V13Z M-16 13V6L-12 0L-8 6V13Z' fill='${c}'/></g>`
-const olho = (x: number, y: number, s: number, c: string) =>
+export const olho = (x: number, y: number, s: number, c: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})' fill='none' stroke='${c}' stroke-width='1.6' stroke-linecap='round'><path d='M-15 0Q0-13 15 0Q0 13-15 0Z'/><circle r='4.5'/><circle r='1.8' fill='${c}'/><path d='M0-10V-14M-8-8L-10-11.5M8-8L10-11.5'/></g>`
-const cogumelo = (x: number, y: number, s: number, c: string, t: string) =>
+export const cogumelo = (x: number, y: number, s: number, c: string, t: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})'><path d='M-4 0Q-3 8-5 12H5Q3 8 4 0Z' fill='${t}'/><path d='M-13 1Q-12-12 0-12Q12-12 13 1Q0-3-13 1Z' fill='${c}'/></g>`
-const fantasminha = (x: number, y: number, s: number, c: string) =>
+export const fantasminha = (x: number, y: number, s: number, c: string) =>
   `<path transform='translate(${x} ${y}) scale(${s})' fill-rule='evenodd' d='M0-13C7-13 10-8 10-2V12L6.5 9L3.5 12L0 9L-3.5 12L-6.5 9L-10 12V-2C-10-8-7-13 0-13ZM-3.5-5a1.5 2 0 1 0 .01 0ZM3.5-5a1.5 2 0 1 0 .01 0Z' fill='${c}'/>`
-const mariposa = (x: number, y: number, s: number, c: string) =>
+export const mariposa = (x: number, y: number, s: number, c: string) =>
   `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><path d='M0-2C-4-11-14-13-17-9C-16-2-11 3-3 2C-9 5-8 10-10 17C-4 13-1 8 0 3C1 8 4 13 10 17C8 10 9 5 3 2C11 3 16-2 17-9C14-13 4-11 0-2Z'/><path d='M0-3Q-2-8-5-10M0-3Q2-8 5-10' stroke='${c}' stroke-width='1' fill='none'/></g>`
 
 export interface Cover { id: string; name: string; bg: string }
@@ -173,6 +173,7 @@ export const DOODLES: Record<string, string> = {
   morango: uri(tile(240, 220, strawberry(40, 40, 1.4, -15).replace(/#f07a8a/g, 'rgba(240,122,138,.14)').replace(/#6fbf73/g, 'rgba(111,191,115,.16)').replace(/#ffe3a3/g, 'rgba(255,255,255,.4)') + heart(170, 140, .8, 'rgba(255,143,171,.12)', 12) + heart(180, 30, .5, 'rgba(255,143,171,.1)'))),
   nuvem: uri(tile(260, 200, cloud(20, 30, 1.2, 'rgba(255,255,255,.7)') + cloud(150, 130, .9, 'rgba(255,255,255,.6)') + star(210, 40, .5, 'rgba(255,214,102,.35)'))),
   jardim: uri(tile(230, 210, flower(40, 40, 1.1, 'rgba(255,182,193,.22)', 'rgba(255,204,102,.3)') + flower(170, 150, .8, 'rgba(255,255,255,.5)', 'rgba(255,204,102,.3)') + dot(150, 40, 3, 'rgba(120,180,130,.15)'))),
+  creme: uri(tile(240, 220, bean(50, 50, 1.1, 'rgba(150,100,60,.16)', -25) + cup(175, 150, 1.4, 'rgba(150,100,60,.15)') + heart(172, 40, .7, 'rgba(200,120,100,.16)', 12) + dot(60, 165, 3, 'rgba(192,112,63,.2)'))),
   // místicos
   taro: uri(tile(260, 240, carta(56, 56, 1.1, 'rgba(240,196,101,.26)', -14) + sun(190, 60, .9, 'rgba(240,196,101,.24)') + moon(180, 180, .9, 'rgba(240,168,216,.24)', '#140a18') + star(70, 180, .6, 'rgba(169,139,255,.3)'))),
   cristais: uri(tile(240, 220, cristal(50, 56, 1.3, 'rgba(98,70,212,.2)', -14) + cristal(180, 160, 1, 'rgba(184,74,148,.2)', 18) + star(180, 50, .6, 'rgba(31,135,145,.26)') + star(60, 170, .4, 'rgba(98,70,212,.26)'))),
@@ -187,26 +188,5 @@ export const DOODLES: Record<string, string> = {
   alquimia: uri(tile(240, 220, potion(52, 56, 1.3, 'rgba(207,224,90,.2)', 'rgba(216,154,255,.3)') + `<g fill='none' stroke='rgba(240,184,74,.28)' stroke-width='2'><circle cx='180' cy='150' r='18'/><path d='M180 132L195.6 159H164.4Z'/></g>` + star(180, 48, .5, 'rgba(111,224,176,.3)') + dot(60, 170, 2.4, 'rgba(207,224,90,.3)'))),
   mariposa: uri(tile(260, 240, mariposa(60, 60, 1.4, 'rgba(189,238,180,.24)') + mariposa(195, 175, .9, 'rgba(217,184,255,.24)') + moon(195, 55, .8, 'rgba(255,227,154,.22)', '#07141b') + star(70, 180, .4, 'rgba(143,216,240,.3)'))),
 }
-
-/* ---------- enfeites dos temas místicos ---------- */
-const OURO: Record<string, string> = { taro: '#f0c465', eclipse: '#ffc06a', oraculo: '#9fd2ff', fenix: '#ffc46a', dragao: '#f0c65a', zodiaco: '#f2d283', alquimia: '#e8d05a', mariposa: '#ffe39a' }
-const CENTRO: Record<string, (c: string) => string> = {
-  taro: c => carta(0, 0, 1.7, c, 0), cristais: c => cristal(0, 4, 2, c, 0), eclipse: c => `<circle r='22' fill='none' stroke='${c}' stroke-width='5'/><circle cx='5' cy='-4' r='17' fill='none' stroke='${c}' stroke-width='1'/>`,
-  oraculo: c => olho(0, 0, 1.9, c), fenix: c => flame(0, 0, 2.4, c), dragao: c => flame(0, 0, 2.2, c) + `<path d='M-26 8Q0 34 26 8' stroke='${c}' stroke-width='3' fill='none' stroke-linecap='round'/>`,
-  bosque: c => cogumelo(0, 0, 2.2, c, c), zodiaco: c => `<path d='M-22 12L-10-12L4 2L20-16L24 14' stroke='${c}' stroke-width='1.6' fill='none'/>` + [[-22, 12], [-10, -12], [4, 2], [20, -16], [24, 14]].map(([x, y]) => star(x, y, .6, c)).join(''),
-  kitsune: c => `<path d='M-20-16L-24-36L-8-24Q0-27 8-24L24-36L20-16Q20 6 0 22Q-20 6-20-16Z' fill='none' stroke='${c}' stroke-width='3' stroke-linejoin='round'/><path d='M-12-8q5-5 9 1M3-7q4-6 9-1' stroke='${c}' stroke-width='2.4' fill='none' stroke-linecap='round'/>`,
-  fantasma: c => fantasminha(0, 0, 2.1, c), alquimia: c => `<circle r='26' fill='none' stroke='${c}' stroke-width='2'/><path d='M0-26L22.5 13H-22.5Z' fill='none' stroke='${c}' stroke-width='2'/><circle cy='0' r='11' fill='none' stroke='${c}' stroke-width='2'/>` + dot(0, 0, 3, c), mariposa: c => mariposa(0, 0, 2.2, c),
-}
-/** Mandala do cartão do dia: fases da lua em volta do símbolo do tema. */
-export function ornato(tema: string) {
-  const c = OURO[tema] ?? '#ffffff', volta = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => `<g transform='rotate(${i * 360 / n})'>${f(i)}</g>`).join('')
-  // cheia, minguante gibosa, meia, fina, nova, e de volta pelo outro lado
-  const FASES = ['', 'M0-7A7 7 0 0 1 0 7A3.5 7 0 0 1 0-7Z', 'M0-7A7 7 0 0 1 0 7Z', 'M0-7A7 7 0 0 1 0 7A4 7 0 0 0 0-7Z']
-  const lua = (i: number) => i === 0 ? `<circle cy='-84' r='7' fill='${c}'/>` : i === 4 ? `<circle cy='-84' r='6.5' fill='none' stroke='${c}' stroke-width='1.5'/>`
-    : `<path transform='translate(0 -84) scale(${i < 4 ? 1 : -1} 1)' d='${FASES[i < 4 ? i : 8 - i]}' fill='${c}'/>`
-  return uri(`<svg xmlns='http://www.w3.org/2000/svg' width='210' height='210' viewBox='-105 -105 210 210'><g fill='none' stroke='${c}'><circle r='100' stroke-width='1.5'/><circle r='68' stroke-width='1'/><circle r='62' stroke-width='1' stroke-dasharray='1.5 5'/>${volta(8, () => `<path d='M0-60Q12-48 0-38Q-12-48 0-60Z' stroke-width='1.2'/>`)}</g>${volta(8, lua)}${volta(8, i => `<g transform='rotate(22.5)'>${star(0, -84, i % 2 ? .3 : .4, c)}</g>`)}${CENTRO[tema]?.(c) ?? star(0, 0, 2, c)}</svg>`)
-}
-/** Linha com uma luazinha no meio, no lugar do traço embaixo do título (usada como máscara). */
-export const FILETE = uri(`<svg xmlns='http://www.w3.org/2000/svg' width='84' height='11' viewBox='0 0 84 11'><path d='M0 5.5H30M54 5.5H84' stroke='#000' stroke-width='1.6' stroke-linecap='round'/><circle cx='34' cy='5.5' r='1.4'/><circle cx='50' cy='5.5' r='1.4'/><path d='M44.5 1A4.8 4.8 0 1 0 44.5 10A5.6 5.6 0 0 1 44.5 1Z'/></svg>`)
 
 export const ICONS = ['🔮', '🦇', '🌙', '🖤', '🕯️', '🎃', '🐈‍⬛', '🥀', '🧪', '🧹', '📄', '📝', '📌', '📊', '📦', '🚚', '🏭', '💡', '✅', '🗓️', '🎯', '📈', '☕', '🌸', '🍓', '⭐', '🌙', '☁️', '🌿', '💖', '🧠', '📚', '✈️', '🏠', '🎨', '🐱', '🐶', '🧁', '🍀', '🔥']

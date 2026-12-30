@@ -4,12 +4,13 @@ import { createPortal } from 'react-dom'
 import { play } from '../lib/sound'
 import { km, Ritmo, type RitmoKai } from './kaiCalma'
 import { ExtraTemaNovo } from './KaiTemas'
-import { HAS_OWN_TOP, glifoDoTema, roupaDaKai, roupaDoTema } from '../lib/temasRoupa'
+import { HAS_OWN_TOP, glifoDoTema, temaMistico, roupaDaKai, roupaDoTema } from '../lib/temasRoupa'
 import { cobreAntena, itensVisiveis, roupaVenceTema, kaiLevel } from '../lib/niveis'
 import { Fantasia } from './KaiRoupas'
 import { NivelAtras, NivelFrente } from './KaiNiveis'
 import { MagiaAtras, MagiaFrente } from './KaiMagia'
-import { TRUQUES, TRUQUE_DO_TEMA, ehTruque, type Truque } from '../lib/truques'
+import { TRUQUES, ehTruque, type Truque } from '../lib/truques'
+import { simboloDoTema, truqueDoTema } from '../lib/ornatos'
 
 /*
  * Kai — o mascote do Kairotec: uma bolinha-lua com antena de estrelinha.
@@ -146,7 +147,7 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
         : <km.ellipse cx={cx + ex} cy={36 + ey} rx="3.2" animate={{ ry: blink ? .4 : 4.2 }} transition={{ duration: .07 }} fill="var(--kai-ink)" />
   const bracos = act === 'feitico' || act === 'desejo' || act === 'renasce' || act === 'some' // os dois para cima
   return <Ritmo.Provider value={ritmo}><svg width={size} height={size} viewBox="0 0 64 64" overflow="visible" className="kai-face" aria-hidden>
-    <MagiaAtras act={act} />
+    <MagiaAtras act={act} tema={form} />
     {/* transparente enquanto vira fantasma */}
     <km.g animate={{ opacity: act === 'some' ? [1, .3, .3, 1] : 1 }} transition={{ duration: act === 'some' ? 3 : 0, times: act === 'some' ? [0, .2, .8, 1] : undefined }}>
     <NivelAtras itens={itens} roupa={roupa} />
@@ -179,7 +180,7 @@ export const KaiFace = memo(function KaiFace({ size = 48, mood = 'idle', look = 
     {roupa && <Outfit o={roupa} />}
     <NivelFrente itens={itens} roupa={roupa} />
     </km.g>
-    <MagiaFrente act={act} />
+    <MagiaFrente act={act} tema={form} />
     {(act === 'sing' || act === 'sneeze') && <km.ellipse cx="32" cy="47" rx="2.4" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={act === 'sing' ? { ry: [0, 2.6, 1, 2.6, 1, 2.6, 0] } : { ry: [0, 1, 3.4, 0] }} transition={{ duration: act === 'sing' ? 1.8 : .9 }} />}
     {act === 'yawn' && <km.ellipse cx="32" cy="47" rx="3" fill="var(--kai-ink)" initial={{ ry: 0 }} animate={{ ry: [0, 4, 4, 0] }} transition={{ duration: 1.4 }} />}
     {mood === 'sleep' && <km.text x="48" y="18" fontSize="10" fill="var(--kai-ink)" opacity=".6" animate={{ y: [18, 12, 18], opacity: [.2, .7, .2] }} transition={{ repeat: Infinity, duration: 2.4 }}>z</km.text>}
@@ -204,12 +205,13 @@ function useLook(ref: React.RefObject<HTMLElement>) {
 /** Fumacinha, estrelinhas e corações que saem da Kai (camada por cima de tudo). */
 type Puff = { id: number; x: number; y: number; kind: 'smoke' | 'spark' | 'heart' | 'star' | 'note'; dx: number; dy: number; r: number }
 let puffId = 0
-function Particles({ puffs, glifo }: { puffs: Puff[]; /** a estrelinha do tema */ glifo: string }) {
+function Particles({ puffs, tema }: { puffs: Puff[]; tema: string }) {
+  const glifo = temaMistico(tema) ? glifoDoTema(tema) : undefined // os outros temas soltam o próprio símbolo
   return createPortal(<div className="kai-fx" aria-hidden>
     <AnimatePresence>{puffs.map(p => <motion.span key={p.id} className={`kai-p ${p.kind}`} style={{ left: p.x, top: p.y }}
       initial={{ opacity: p.kind === 'smoke' ? .7 : 1, scale: p.kind === 'smoke' ? .5 : .3, x: '-50%', y: '-50%', rotate: 0 }}
       animate={{ opacity: 0, scale: p.kind === 'smoke' ? 1.8 : 1.1, x: `calc(-50% + ${p.dx}px)`, y: `calc(-50% + ${p.dy}px)`, rotate: p.r }}
-      transition={{ duration: p.kind === 'smoke' ? .9 : 1.1, ease: 'easeOut' }}>{p.kind === 'heart' ? '💛' : p.kind === 'star' ? glifo : p.kind === 'note' ? (p.id % 2 ? '♪' : '♫') : ''}</motion.span>)}</AnimatePresence>
+      transition={{ duration: p.kind === 'smoke' ? .9 : 1.1, ease: 'easeOut' }}>{p.kind === 'heart' ? '💛' : p.kind === 'star' ? glifo ?? (p.id % 3 ? <svg width="17" height="17" viewBox="-13 -13 26 26" dangerouslySetInnerHTML={{ __html: simboloDoTema(tema) }} /> : '✦') : p.kind === 'note' ? (p.id % 2 ? '♪' : '♫') : ''}</motion.span>)}</AnimatePresence>
   </div>, document.body)
 }
 
@@ -243,7 +245,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   // estado atual sem "closure" velha + geração do arraste: um arraste novo cancela a volta anterior (evita a Kai travar)
   const stateRef = useRef(state); stateRef.current = state
   const gen = useRef(0), smoke = useRef<ReturnType<typeof setInterval>>()
-  const mood: Mood = state === 'drag' ? 'wow' : state === 'land' || act === 'cheer' || act === 'loop' || act === 'dance' || act === 'levita' || act === 'gemeas' || act === 'borboletas' ? 'happy' : act === 'heart' || act === 'boop' ? 'love' : act === 'bola' || act === 'some' || act === 'desejo' || act === 'vassoura' ? 'wow' : state === 'fly' ? 'wow' : dozing ? 'sleep' : forced ?? 'idle'
+  const mood: Mood = state === 'drag' ? 'wow' : state === 'land' || act === 'cheer' || act === 'loop' || act === 'dance' || act === 'levita' || act === 'gemeas' || act === 'borboletas' || act === 'malabares' || act === 'orbita' || act === 'floresce' || act === 'arcoiris' || act === 'surfe' ? 'happy' : act === 'heart' || act === 'boop' ? 'love' : act === 'bola' || act === 'some' || act === 'desejo' || act === 'vassoura' || act === 'raio' || act === 'fogos' || act === 'surpresa' || act === 'aviao' || act === 'equilibra' ? 'wow' : state === 'fly' ? 'wow' : dozing ? 'sleep' : forced ?? 'idle'
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const form = useKaiForm()
 
@@ -260,7 +262,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   }
 
   const doAct = async (pedido: KaiAct) => {
-    const a = (pedido === 'special' ? TRUQUE_DO_TEMA[form] ?? pedido : pedido) as KaiAct
+    const a = (pedido === 'special' ? truqueDoTema(form) ?? pedido : pedido) as KaiAct
     if (busy.current || stateRef.current !== 'idle' || !ref.current?.getClientRects().length) return // escondida (ex.: Kai do topo no PC) não faz gesto nem barulho
     busy.current = true; setDozing(false); lastMove.current = Date.now(); setAct(a)
     try {
@@ -268,23 +270,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
       else if (a === 'spin') await ctrl.start({ rotate: [0, 360], transition: { duration: .8, ease: 'easeInOut' } })
       else if (a === 'look') await ctrl.start({ rotate: [0, -10, 10, 0], transition: { duration: 1.4 } })
       else if (a === 'cheer') { emit('star', 8, 46); play('pop'); await ctrl.start({ y: [0, -18, 0, -10, 0], rotate: [0, -8, 8, 0], transition: { duration: .9 } }) }
-      else if (a === 'special') {
-        // cada forma tem o seu jeitinho
-        if (form === 'nuvem') await ctrl.start({ x: [0, 8, -6, 0], y: [0, -8, -4, 0], transition: { duration: 2.4, ease: 'easeInOut' } })
-        else if (form === 'gotico' || form === 'lavanda') { emit('star', 3, 20); await ctrl.start({ scaleX: [1, 1.18, .9, 1.12, 1], y: [0, -10, -6, -10, 0], transition: { duration: 1 } }) }
-        else if (form === 'abobora') await ctrl.start({ rotate: [0, -14, 12, -8, 5, 0], transition: { duration: 1.1 } })
-        else if (form === 'morango' || form === 'jardim') { emit('heart', 3, 22); await ctrl.start({ y: [0, -10, 0, -6, 0], scale: [1, 1.06, 1], transition: { duration: .8 } }) }
-        else if (form === 'bruxinha') { emit('star', 8, 40); await ctrl.start({ rotate: [0, 360], y: [0, -12, 0], transition: { duration: 1 } }) }
-        else if (form === 'cafe' || form === 'creme') await ctrl.start({ rotate: [0, 6, -6, 4, 0], scaleY: [1, .94, 1.04, 1], transition: { duration: 1.6 } })
-        else if (form === 'oceano') { emit('smoke', 4, 24); await ctrl.start({ x: [0, -6, 6, -4, 0], y: [0, -6, -2, -6, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
-        else if (form === 'sakura' || form === 'menta') { emit('heart', 2, 18); await ctrl.start({ rotate: [0, -8, 8, 0], y: [0, -8, 0], transition: { duration: 1.2 } }) }
-        else if (['meianoite', 'galaxia', 'aurora', 'neon', 'arcade', 'formatura', 'heroina', 'unicornio', 'fada', 'anjo', 'ninja'].includes(form)) { emit('star', 7, 40); await ctrl.start({ y: [0, -14, -10, -14, 0], rotate: [0, 8, -8, 0], transition: { duration: 1.6, ease: 'easeInOut' } }) }
-        else if (['cereja', 'pessego', 'uva', 'limao', 'matcha', 'chocolate', 'algodao', 'gatinho', 'colmeia', 'bambu', 'clinica', 'brasil'].includes(form)) { emit('heart', 3, 24); await ctrl.start({ y: [0, -10, 0, -6, 0], scaleX: [1, 1.1, .95, 1], transition: { duration: .9 } }) }
-        else if (['vulcao', 'ambar', 'dragao'].includes(form)) { emit('smoke', 5, 26); await ctrl.start({ scaleY: [1, .85, 1.15, 1], y: [0, 2, -8, 0], transition: { duration: .8 } }) }
-        else if (['petroleo', 'coral', 'ceu', 'areia', 'sereia', 'lagoa', 'pirata', 'chuva'].includes(form)) { emit('smoke', 3, 20); await ctrl.start({ x: [0, -7, 7, -5, 0], y: [0, -6, -2, -6, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
-        else if (form === 'noite') { emit('star', 5, 30); await ctrl.start({ y: [0, -4, 0], transition: { duration: 1.8 } }) }
-        else await ctrl.start({ y: [0, -12, 0], rotate: [0, 10, 0], transition: { duration: .9 } })
-      }
+      else if (a === 'special') await ctrl.start({ y: [0, -12, 0], rotate: [0, 10, 0], transition: { duration: .9 } }) // só nos temas sem truque (alto contraste e o que você monta)
       else if (ehTruque(a)) await truque(a)
       else if (a === 'dance') {
         // coreografia de ~5 s: passinho para os lados, giro, pulinhos amassando e pose final
@@ -336,7 +322,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
   const truque = async (a: Truque) => {
     const r = ref.current!.getBoundingClientRect(), lado = r.left > innerWidth / 2 ? -1 : 1, alto = r.top > innerHeight / 3 ? -1 : 1 // para dentro da tela
     const pausa = (ms: number) => new Promise(ok => setTimeout(ok, ms))
-    if (a !== 'vassoura' && a !== 'some') play('feitico')
+    if (!['vassoura', 'some', 'surfe', 'aviao', 'fogos'].includes(a)) play('feitico')
     if (a === 'levita') { await ctrl.start({ y: [0, -13, -10, -13, -10, 0], rotate: [0, -3, 3, -3, 3, 0], transition: { duration: 3.3, ease: 'easeInOut' } }); emit('star', 5, 30) }
     else if (a === 'feitico') { await ctrl.start({ y: [0, -3, -12, -12, 0], scale: [1, .94, 1.1, 1.1, 1], transition: { duration: 2.3, ease: 'easeInOut' } }); emit('star', 9, 48); await pausa(400) }
     else if (a === 'teleporta') {
@@ -358,6 +344,21 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
     }
     else if (a === 'borboletas') { await ctrl.start({ y: [0, -6, 0, -6, 0], rotate: [0, 5, -5, 5, 0], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('heart', 2, 20) }
     else if (a === 'desejo') { await ctrl.start({ rotate: [0, -10, 10, 0], transition: { duration: 1.7 } }); play('chime'); await ctrl.start({ y: [0, -14, 0, -6, 0], transition: { duration: .9 } }); emit('heart', 3, 24) }
+    else if (a === 'chuvinha') { await ctrl.start({ y: [0, -5, 0, -5, 0, -5, 0], rotate: [0, -7, 0, 7, 0, -7, 0], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('star', 4, 28) }
+    else if (a === 'malabares') { await ctrl.start({ x: [0, -3, 3, -3, 3, -3, 3, 0], rotate: [0, -4, 4, -4, 4, -4, 4, 0], transition: { duration: 3.5, ease: 'easeInOut' } }); emit('star', 5, 32) }
+    else if (a === 'bolha') { await ctrl.start({ y: [0, -14, -18, -14, -18, -16], rotate: [0, -5, 5, -5, 5, 0], transition: { duration: 3.2, ease: 'easeInOut' } }); play('pop'); await ctrl.start({ y: [-16, 0], scaleY: [1, .82, 1.06, 1], transition: { duration: .4 } }) }
+    else if (a === 'orbita') { await ctrl.start({ y: [0, -8, -5, -8, 0], scale: [1, 1.06, 1.06, 1.06, 1], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('star', 6, 36) }
+    else if (a === 'raio') { await pausa(850); play('boing'); await ctrl.start({ x: [0, -4, 4, -4, 4, -2, 0], scale: [1, 1.14, 1.05, 1.12, 1.05, 1], filter: ['brightness(1)', 'brightness(1.5)', 'brightness(1)', 'brightness(1.4)', 'brightness(1)'], transition: { duration: .8 } }); emit('star', 8, 46); await pausa(700) }
+    else if (a === 'surfe') { play('whoosh'); await ctrl.start({ x: [0, 14 * lado, 24 * lado, 12 * lado, 26 * lado, 0], y: [0, -8, 2, -10, 0, 0], rotate: [0, -10, 6, -10, 4, 0], transition: { duration: 3.3, ease: 'easeInOut' } }) }
+    else if (a === 'floresce') { await ctrl.start({ scaleY: [1, .84, 1.08, 1, 1, 1], scaleX: [1, 1.1, .95, 1, 1, 1], rotate: [0, 0, 0, -5, 5, 0], transition: { duration: 3.4 } }); emit('heart', 3, 24) }
+    else if (a === 'fogos') { for (let i = 0; i < 3; i++) { play('pop'); await ctrl.start({ y: [0, -14, 0], scaleY: [1, 1.06, .9, 1], transition: { duration: .75 } }) } await pausa(1000) }
+    else if (a === 'arcoiris') { await pausa(700); await ctrl.start({ y: [0, -20, 0, -10, 0], rotate: [0, -8, 0, 8, 0], transition: { duration: 1.6 } }); emit('star', 7, 42); await pausa(1100) }
+    else if (a === 'aviao') {
+      play('whoosh'); const rastro = setInterval(() => emit('smoke', 1, 10), 200)
+      try { await ctrl.start({ x: [0, 40 * lado, 84 * lado, 60 * lado, 24 * lado, 0], y: [0, 22 * alto, 34 * alto, 64 * alto, 40 * alto, 0], rotate: [0, -8, 8, -6, 8, 0], transition: { duration: 3.3, ease: 'easeInOut' } }) } finally { clearInterval(rastro) }
+    }
+    else if (a === 'surpresa') { await ctrl.start({ rotate: [0, -3, 3, -3, 3, 0], transition: { duration: 1.1 } }); play('pop'); await ctrl.start({ y: [0, -14, 0, -6, 0], scale: [1, 1.08, 1], transition: { duration: .9 } }); await pausa(1200) }
+    else if (a === 'equilibra') { await ctrl.start({ x: [0, 0, 5, -5, 4, -4, 0], rotate: [0, 0, 5, -5, 4, -4, 0], transition: { duration: 2.7, ease: 'easeInOut' } }); play('boing'); await ctrl.start({ y: [0, 3, -6, 0], transition: { duration: .7 } }) }
     else if (a === 'gemeas') await ctrl.start({ y: [0, 0, -7, 0, 0], scale: [1, .94, 1, 1, 1], transition: { duration: 3, times: [0, .25, .5, .72, 1] } })
     else {
       emit('smoke', 3, 18); await ctrl.start({ scaleY: [1, .5, .12], scaleX: [1, 1.1, .5], opacity: [1, .8, 0], y: [0, 6, 18], transition: { duration: .8 } })
@@ -461,5 +462,5 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
       </svg>
     </motion.span></span>}</AnimatePresence>
     {dozing && <motion.span className="kai-zz" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0], y: [0, -14], x: [0, 6] }} transition={{ repeat: NO_CELULAR ? 2 : Infinity, duration: 2.4 }}>z</motion.span>}
-  </motion.button><Particles puffs={puffs} glifo={glifoDoTema(form)} /></>
+  </motion.button><Particles puffs={puffs} tema={form} /></>
 }

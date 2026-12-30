@@ -2,7 +2,7 @@
  * Cada roupinha da Kai traz um tema completo: fundo, cores e a Kai já vestida.
  * O tema fica nas pastas "Roupas da Kai", "Fantasias da Kai" e "Místicos" do seletor de temas.
  */
-export interface TemaRoupa { id: string; roupa: string; name: string; dark: boolean; c: [string, string, string]; /** das fantasias (não vem de conquista) */ fantasia?: boolean; /** pasta Místicos: ganha também os enfeites de [data-mistico] */ mistico?: boolean; /** a estrelinha que a Kai solta neste tema */ glifo?: string }
+export interface TemaRoupa { id: string; roupa: string; name: string; dark: boolean; c: [string, string, string]; /** das fantasias (não vem de conquista) */ fantasia?: boolean; /** pasta Místicos: os enfeites ficam em CENTRO, lib/ornatos.ts */ mistico?: boolean; /** a estrelinha que a Kai solta neste tema */ glifo?: string }
 export const TEMAS_ROUPA: TemaRoupa[] = [
   { id: 'show', roupa: 'fone', name: 'Show 🎧', dark: true, c: ['#0f0a1a', '#5a1f6b', '#ff6ad5'] },
   { id: 'praia', roupa: 'oculos', name: 'Praia 😎', dark: false, c: ['#fff8ec', '#1aa3b5', '#0a7f90'] },

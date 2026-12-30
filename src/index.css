@@ -2834,15 +2834,15 @@ html.densa .titem { min-height: 26px; }
 :is([data-theme="cristais"], [data-theme="bosque"], [data-theme="kitsune"], [data-theme="fantasma"]) .hero { color: #fff; }
 :is([data-theme="cristais"], [data-theme="bosque"], [data-theme="kitsune"], [data-theme="fantasma"]) .hero .split b { color: #fff !important; }
 :is([data-theme="cristais"], [data-theme="bosque"], [data-theme="kitsune"], [data-theme="fantasma"]) .hero .split .gold { color: #fff; }
-/* frufrus dos temas místicos: mandala no cartão do dia, luazinha sob o título e fio dourado (tudo parado, sem pesar) */
-[data-mistico] .hero { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kai-star) 38%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--kai-star) 16%, transparent); }
-[data-mistico] .hero::after { right: -34px; top: 50%; width: 210px; height: 210px; margin-top: -105px; border-radius: 0; background: var(--ornato) center / contain no-repeat; mask: none; opacity: .36; }
+/* enfeites do tema (lib/ornatos.ts): mandala no cartão do dia, símbolo sob o título e fio dourado (tudo parado, sem pesar) */
+[data-enfeite] .hero { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fio) 38%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--fio) 16%, transparent); }
+[data-enfeite] .hero::after { right: -34px; top: 50%; width: 210px; height: 210px; margin-top: -105px; border-radius: 0; background: var(--ornato) center / contain no-repeat; mask: linear-gradient(90deg, rgba(0,0,0,.25), #000 50%); opacity: .36; } /* mais fraca do lado do texto */
 /* asas e caudas não encostam no nome do tema */
 .tsw-n:is([data-theme="fenix"], [data-theme="dragao"], [data-theme="kitsune"], [data-theme="mariposa"]) .kai-face { margin: 0 5px 0 3px; }
-[data-mistico] .head h1:has(+ p) { margin-bottom: 9px; }
-[data-mistico] .page > .head:has(h1 + p) { margin-bottom: 9px; } /* o que o título ganhou sai daqui: a tela fixa não cresce */
-@media (min-width: 900px) { [data-mistico] .kai-float { gap: 19px; } }
-[data-mistico] .head h1::after { bottom: -8px; height: 10px; width: 76px; border-radius: 0; mask: var(--filete) left center / contain no-repeat; }
+[data-enfeite] .head h1:has(+ p) { margin-bottom: 9px; }
+[data-enfeite] .page > .head:has(h1 + p) { margin-bottom: 9px; } /* o que o título ganhou sai daqui: a tela fixa não cresce */
+@media (min-width: 900px) { [data-enfeite] .kai-float { gap: 19px; } }
+[data-enfeite] .head h1::after { bottom: -8px; height: 10px; width: 76px; border-radius: 0; mask: var(--filete) left center / contain no-repeat; }
 /* pastas de temas */
 .pastas-tema { display: grid; gap: 8px; }
 .pasta-tema { border: 1px solid var(--line); border-radius: 14px; background: var(--card-2); }
