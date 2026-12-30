@@ -16,6 +16,7 @@ import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { DO_TEMA, TEMAS_ROUPA, roupaDaKai, temaDaRoupa, type TemaRoupa } from '../lib/temasRoupa'
 import { TRUQUES } from '../lib/truques'
+import { abrirCarta } from '../lib/carta'
 import { ITENS_LOJA, NOMES_CAT, itemEmUso, type CategoriaLoja } from '../lib/loja'
 import { iso } from '../lib/date'
 import { season } from '../lib/life'
@@ -170,7 +171,7 @@ export default function Assistant() {
         </Dobra>
         <Dobra titulo="🪄 Truques da Kai" sub={`${TRUQUES.length} truques mágicos · toque para ver`} {...dobra('truques')}>
           <small className="muted">Ela também faz sozinha de vez em quando, ou quando você pede “faz um truque”.</small>
-          <div className="truques">{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => {
+          <div className="truques"><button className="loja-i" onClick={abrirCarta}><span className="loja-e">🎴</span><small>Carta do dia</small></button>{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => {
             const kai = document.querySelector('.ai-topo'); if (kai && kai.getBoundingClientRect().top < 60) kai.scrollIntoView({ block: 'center', behavior: 'smooth' }) // no celular a Kai fica lá em cima
             kaiDo(t.id) }}><span className="loja-e">{t.icone}</span><small>{t.nome}</small></button>)}</div>
         </Dobra>

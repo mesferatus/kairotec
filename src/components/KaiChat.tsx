@@ -25,6 +25,7 @@ import { requestNote } from '../lib/nav'
 import { duplicadas, frequentes, pautaDoProjeto, resumoLocal, tarefasDaAta } from '../lib/kaiextras'
 import { Ic } from './Ic'
 import { TRUQUES, truquePedido } from '../lib/truques'
+import { abrirCarta, cartaDoDia, pedeCarta } from '../lib/carta'
 import { comIcones } from '../lib/comIcones'
 
 /** Toque na Kai dentro da conversa: um gesto surpresa. */
@@ -129,6 +130,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       setTimeout(() => kaiDo('dance'), 400); setMood('happy')
       return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃', 'Olha o passinho! 🕺', 'Bora dançar!'][Math.floor(Math.random() * 3)] + ` 🎵 “${nomeDaMusica(data.settings.theme)}”, a música deste tema.` }, pedido)
     }
+    if (!anexo && pedeCarta(pedido)) { setTimeout(abrirCarta, 400); const c = cartaDoDia(); return answer({ acoes: [], intent: 'carta', texto: `🃏 Sua carta de hoje é **${c.nome}**: ${c.recado}` }, pedido) }
     // "faz um truque", "voa de vassoura": a Kai faz na hora
     const tq = anexo ? undefined : truquePedido(pedido)
     if (tq) { setTimeout(() => kaiDo(tq.id), 400); setMood('happy'); return answer({ acoes: [], intent: 'truque', texto: `${tq.icone} ${['Olha só!', 'Atenção… lá vai!', 'Um, dois, três…'][Math.floor(Math.random() * 3)]} **${tq.nome}**.` }, pedido) }

@@ -15,6 +15,8 @@ import { msConnected, msPullExcel, msSyncCalendar, msUploadExcel } from './msgra
 import { logErro } from './diag'
 import { play } from './sound'
 import { solDoDia, LUGAR_PADRAO } from './sol'
+import { temaDoDia } from './surpresa'
+import { iso } from './date'
 
 export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
   const { replaceAll, setSettings, toast } = useAcoes()
@@ -31,6 +33,11 @@ export function useTarefasDeFundo(data: Data, live: MutableRefObject<Data>) {
     const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', tick)
     return () => { clearInterval(i); mq.removeEventListener?.('change', tick) }
   }, [data.settings.temaAuto]) // eslint-disable-line react-hooks/exhaustive-deps
+  // tema surpresa: troca uma vez por dia (se você escolher outro, ele fica até amanhã)
+  useEffect(() => {
+    const troca = () => { const s = live.current.settings, hoje = iso(new Date()); if (s.temaSurpresa && s.temaSurpresa < hoje) setSettings({ theme: temaDoDia(new Date(), s.temasFav), temaSurpresa: hoje }) }
+    troca(); const i = setInterval(troca, 60000); return () => clearInterval(i)
+  }, [data.settings.temaSurpresa]) // eslint-disable-line react-hooks/exhaustive-deps
   // revisão semanal automática: a partir de sexta, uma vez por semana
   useEffect(() => {
     const rev = () => {

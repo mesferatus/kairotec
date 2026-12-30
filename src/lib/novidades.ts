@@ -6,6 +6,12 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30f', data: '30/12/2026', itens: [
+    '🪷 Os detalhes do tema chegaram ao app inteiro: calendário, colunas de Entregas, janelas, cartões vazios e o item aberto do menu.',
+    '🎴 Carta do dia: toque no botão do cartão colorido do Início (ou peça “carta do dia” à Kai) e ela vira um recado para hoje.',
+    '💜 Marque seus temas favoritos com o coração, sorteie um com “Tema surpresa” ou deixe trocar sozinho todo dia, em Ajustes → Aparência.',
+    '🗂️ Entregas no PC com mais espaço para os títulos, Início sem linhas cortadas, e “almoço meio-dia” já vira horário.',
+  ] },
   { id: '2026-12-30e', data: '30/12/2026', itens: [
     '🎨 Todos os temas antigos ganharam detalhes: cada um tem um símbolo só dele, numa mandala no cartão do dia, embaixo dos títulos e no que a Kai solta.',
     '🎪 Mais 12 truques da Kai com o símbolo do tema: malabares, surfe, bolha gigante, fogos, arco-íris, caixa surpresa… Cada tema tem o seu gesto preferido.',
