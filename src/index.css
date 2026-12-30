@@ -3572,3 +3572,88 @@ textarea.ntitle { display: block; resize: none; field-sizing: content; overflow:
   .aj-busca { flex: 1 1 0; min-width: 0; margin-right: 0; } .aj-busca .input { width: 100%; padding-left: 12px; padding-right: 8px; }
 }
 @media (max-width: 400px) { .head .seg button { padding-left: 6px; padding-right: 6px; } }
+
+/* ---------- símbolo do tema nas outras telas (lib/ornatos.ts): desenho parado, some no alto contraste ---------- */
+/* calendário: linha do tema sob os dias da semana e o símbolo no dia de hoje */
+[data-enfeite] .xl th { padding-bottom: 15px; }
+[data-enfeite] .xl th::after, [data-enfeite] .mcal-h::after { content: ''; position: absolute; left: 10px; bottom: 4px; width: 62px; height: 8px; background: var(--accent); opacity: .6; mask: var(--filete) left center / contain no-repeat; pointer-events: none; }
+[data-enfeite] .mcal-h { position: relative; padding-bottom: 12px; margin-bottom: 4px; }
+[data-enfeite] .mcal-h::after { left: 50%; bottom: 2px; width: 92px; height: 11px; margin-left: -46px; mask-position: center; }
+[data-enfeite] .xl td:has(.n .today) { background: var(--simbolo) 35px 5px / 17px no-repeat, var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+[data-enfeite] .mday.today { position: relative; }
+[data-enfeite] .mday.today::after { content: ''; position: absolute; top: -3px; right: calc(50% - 25px); width: 16px; height: 16px; background: var(--simbolo) center / contain no-repeat; }
+[data-enfeite] .wday.today { background: var(--simbolo) right 54px top 15px / 20px no-repeat, linear-gradient(var(--accent-soft), var(--accent-soft)), var(--card); }
+[data-enfeite] .cl-dia.hoje { background: var(--simbolo) 8px 8px / 15px no-repeat, linear-gradient(var(--accent-soft), var(--accent-soft)), var(--card); }
+[data-enfeite] .week .hcol.today b::after { content: ''; display: inline-block; width: 15px; height: 15px; margin-left: 4px; background: var(--simbolo) center / contain no-repeat; }
+/* entregas: linha do tema na cor de cada coluna */
+[data-enfeite] .board .col:not(.col-fechada) .col-h { position: relative; padding-bottom: 17px; }
+[data-enfeite] .board .col:not(.col-fechada) .col-h::after { content: ''; position: absolute; left: 4px; bottom: 4px; width: 78px; height: 9px; background: var(--cc, var(--accent)); opacity: .85; mask: var(--filete) left center / contain no-repeat; pointer-events: none; }
+/* janelas: fio por dentro da borda, linha sob o título e a mandala apagadinha no canto */
+[data-enfeite] .modal { box-shadow: 0 20px 60px rgba(0,0,0,.4), inset 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent); }
+[data-enfeite] .modal-h { position: relative; isolation: isolate; padding-bottom: 14px; }
+[data-enfeite] .modal-h::after { content: ''; position: absolute; left: 22px; bottom: 1px; width: 84px; height: 10px; background: var(--accent); mask: var(--filete) left center / contain no-repeat; pointer-events: none; }
+[data-enfeite] .modal-h::before { content: ''; position: absolute; z-index: -1; right: 0; top: 0; width: 180px; height: 100%; background: var(--accent); opacity: .16; mask: var(--ornato) right 26px top -52px / 150px no-repeat; pointer-events: none; }
+/* vazio: a mandala atrás do ícone e do texto (não muda o tamanho de nada) */
+[data-enfeite] .empty { position: relative; isolation: isolate; }
+[data-enfeite] .empty::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; background: var(--accent); opacity: .2; mask: radial-gradient(circle, transparent 29px, #000 30px), var(--ornato) center / contain no-repeat; mask-composite: intersect; pointer-events: none; } /* só a moldura: o miolo é do ícone */
+[data-enfeite] .page > .dash .card-b:has(> .semana-bts:last-child) { position: relative; isolation: isolate; }
+[data-enfeite] .page > .dash .card-b:has(> .semana-bts:last-child)::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 62px; bottom: 0; background: var(--accent); opacity: .2; mask: var(--ornato) center / auto 190px no-repeat; pointer-events: none; }
+/* menu: mandala no item aberto (PC) e o símbolo em cima do ícone (celular) */
+@media (min-width: 900px) {
+  [data-enfeite] .side .nav-pill { overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+  [data-enfeite] .side .nav-pill::after { content: ''; position: absolute; right: -14px; top: 50%; width: 70px; height: 70px; margin-top: -35px; background: var(--accent); opacity: .3; mask: var(--ornato) center / contain no-repeat; }
+}
+@media (max-width: 899px) { [data-enfeite] .side .nav-pill::after { content: ''; position: absolute; right: -5px; top: -6px; width: 16px; height: 16px; background: var(--simbolo) center / contain no-repeat; } }
+
+/* carta do dia */
+.carta-b { position: absolute; z-index: 2; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; background: rgba(0,0,0,.42); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.carta-b:hover { background: rgba(0,0,0,.6); }
+.carta-b:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.carta-bg { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.6); perspective: 1200px; }
+.carta { position: relative; width: min(320px, 100%); max-height: 100%; transform-style: preserve-3d; }
+.carta-frente, .carta-costas { border-radius: 24px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.carta-costas { position: absolute; inset: 0; transform: rotateY(180deg); background: center / 78% no-repeat, radial-gradient(circle at 50% 40%, var(--hero-a), var(--hero-b)); border: 6px double rgba(255,255,255,.5); }
+.carta-frente { position: relative; display: grid; justify-items: center; gap: 8px; padding: 26px 24px 24px; text-align: center; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0,0,0,.5), inset 0 0 0 7px var(--card), inset 0 0 0 8.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+.carta-sel { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.carta-sel::before { content: ''; position: absolute; inset: 0; background: var(--accent); opacity: .5; mask: radial-gradient(circle, transparent 28%, #000 29%), var(--m) center / contain no-repeat; mask-composite: intersect; }
+.carta-sel i { width: 62px; height: 62px; background: center / contain no-repeat; }
+.carta-frente small { color: var(--muted); font-size: 12px; font-weight: 600; }
+.carta-frente h2 { margin: 0; font-family: var(--f-titulo); font-size: 23px; letter-spacing: -.02em; }
+.carta-frente p { margin: 0; font-size: 16px; line-height: 1.45; }
+.carta-gesto { width: 100%; margin-top: 6px; padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.45; }
+.carta-gesto b { display: block; font-size: 12px; }
+.carta-frente > .btn { position: absolute; top: 14px; right: 14px; }
+
+/* temas favoritos */
+.tsw-w { position: relative; display: grid; min-width: 0; }
+.tsw-fav { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; font-size: 15px; cursor: pointer; }
+.tsw-fav.on { background: #fff; color: #d6336c; } .tsw-fav.on svg { fill: currentColor; }
+.tsw-fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Início: "entrega" cabe antes da bolinha */
+.tl::before { left: 65px; }
+.tl-i { grid-template-columns: 54px 16px minmax(0, 1fr); }
+@media (min-width: 900px) {
+  /* listas do Início mostram só linhas inteiras */
+  @supports (height: round(down, 100%, 40px)) {
+    .page > .dash .card-b:has(> .scroll > .list-row) { overflow: hidden; }
+    .page > .dash .scroll:has(> .list-row) { height: round(down, 100%, 38px) !important; scroll-snap-type: y mandatory; }
+    .page > .dash .scroll > .list-row { height: 38px; min-height: 0; padding-top: 0; padding-bottom: 0; scroll-snap-align: start; }
+  }
+  /* cartões com linhas de alturas diferentes: a de baixo some aos poucos, em vez de aparecer pela metade */
+  .page > .dash .scroll:not(:has(> .list-row, > .empty)) { padding-bottom: 20px; mask: linear-gradient(#000 calc(100% - 24px), transparent); }
+  /* menu: o botão de recolher não encosta na fala da Kai */
+  .app:not(.compact) .side { padding-bottom: 96px; }
+  /* Entregas: etiquetas usam a largura toda do cartão, e o quadro usa a da tela */
+  .page:has(> .fill > .board) { padding-left: 20px; padding-right: 20px; max-width: none; }
+  .page:has(> .fill > .board) > .head { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
+  .page > .fill > .board { gap: 10px; }
+  .page > .fill > .board .col { padding: 10px 8px; }
+  .page > .fill > .board .tcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; padding: 10px; }
+  .page > .fill > .board .tcard > .body { display: contents; }
+  .page > .fill > .board .tcard .t { font-size: 14px; line-height: 1.35; margin: 0; align-self: center; overflow-wrap: anywhere; }
+  .page > .fill > .board .tcard .play { position: absolute; right: 8px; bottom: 8px; } /* só aparece com o mouse: não guarda uma linha vazia */
+  .page > .fill > .board .tcard :is(.meta, .ck-barra) { grid-column: 1 / -1; min-width: 0; }
+}
+/* celular: a data do prazo aparece inteira (a hora desce para a linha de baixo) */
+@media (max-width: 899px) { .prazo-l { flex-wrap: wrap; } .prazo-l > .input { flex: 1 1 100% !important; } }

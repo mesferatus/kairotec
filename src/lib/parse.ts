@@ -4,6 +4,7 @@ import { addDays, iso, pad, plusHour } from './date'
 /*
  * Interpreta uma frase em português e devolve o que criar.
  *   "Reunião com fornecedor amanhã 14h #bi"        → evento amanhã 14:00–15:00 no projeto BI
+ *   "Almoço sexta meio-dia"                        → evento sexta 12:00–13:00
  *   "Entregar dashboard sexta !alta ~4h"           → tarefa com prazo na sexta, prioridade alta, 4h
  *   "nota: ideias para o modelo de estoque #ideia" → nota
  */
@@ -105,6 +106,12 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
   take(/\s(!media|!média|!)(?=\s)/i, () => { out.priority = 'media' })
   take(/\s(!baixa)(?=\s)/i, () => { out.priority = 'baixa' })
 
+  // "meio-dia e meia", "meia-noite": viram número; meia-noite é a que fecha o dia dito ("sexta meia-noite" = 0h de sábado)
+  s = s.replace(/(\d(?:h|:)?(?:\d{2})?)?(\s)(?:(?:ao|at[ée] o|às|as) )?meio[- ]dia( e meia)?(?=\s)/gi, (_, h: string | undefined, e: string, m?: string) => `${h ? `${h} às ` : e}${m ? '12h30' : '12h'}`)
+  let meiaNoite = false
+  s = s.replace(/(\d(?:h|:)?(?:\d{2})?)\s?(?:-|at[ée](?: a| à)?|[àa]s?)\s?meia[- ]noite(?=\s)/i, '$1 às 24h')
+  take(/\s(?:[àa] )?meia[- ]noite(?=\s)/i, () => { out.start = '00:00'; meiaNoite = true })
+
   // horário: 14h, 14h30, 14:30, às 9, 14h-15h, 14h às 16h
   const T = String.raw`(\d{1,2})(?:(?:h|:)(\d{2})?|h)`
   const hora = (h: string, m?: string) => +h < 24 && +(m ?? 0) < 60 ? `${pad(+h)}:${m ?? '00'}` : undefined
@@ -155,6 +162,8 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
     const wd = WEEK[norm(m[1])]; let diff = (wd - base.getDay() + 7) % 7; if (diff === 0) diff = 7
     out.date = iso(addDays(base, diff))
   })
+
+  if (meiaNoite && !out.repeat) out.date = iso(addDays(out.date ? new Date(`${out.date}T12:00`) : base, 1))
 
   // #projeto ou #tag
   s = s.replace(/\s#([\p{L}\w-]+)/gu, (_, t: string) => {

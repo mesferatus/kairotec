@@ -121,6 +121,8 @@ export const simboloDoTema = (tema: string): string => {
   const e = ENFEITES[tema], mistico = CENTRO[tema]?.(THEMES.find(t => t.id === tema)?.c[2] ?? '#ffd36b')
   return e ? S[e[0]](e[3], e[4]) : mistico ? `<g transform='scale(.36)'>${mistico}</g>` : S.estrela('#ffd36b', '#ffffff')
 }
+/** O mesmo símbolo como imagem de fundo (cantos do calendário, janelas e menu). */
+export const simboloUri = (tema: string) => uri(`<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='-13 -13 26 26'>${simboloDoTema(tema)}</svg>`)
 /** Todo tema tem enfeites, menos o de alto contraste (acessibilidade) e o que você monta. */
 export const temEnfeite = (tema: string) => temaMistico(tema) || !!ENFEITES[tema]
 

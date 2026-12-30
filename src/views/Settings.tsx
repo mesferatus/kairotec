@@ -24,6 +24,7 @@ import type { Data } from '../lib/types'
 import { confirmar, perguntar, avisar } from '../components/Dialogo'
 import { lerErros, limparErros, relatorio } from '../lib/diag'
 import { TEMAS_ROUPA } from '../lib/temasRoupa'
+import { sorteiaTema, trocaFavorito } from '../lib/surpresa'
 
 import { solDoDia, LUGAR_PADRAO } from '../lib/sol'
 import { noAndroid } from '../lib/widgetsCelular'
@@ -50,11 +51,20 @@ function PastaTema({ aberta, titulo, children }: { aberta: boolean; titulo: Reac
   return <details className="pasta-tema" open={aberta} onToggle={e => { if (e.currentTarget.open) setAbriu(true) }}><summary>{titulo}</summary>{(abriu || aberta) && children}</details>
 }
 
+/** Um tema do seletor, com o coração para marcar como favorito. */
+function TemaItem({ id }: { id: string }) {
+  const { data: { settings: s }, setSettings } = useStore(), t = THEMES.find(x => x.id === id)!, fav = !!s.temasFav?.includes(id)
+  return <div className="tsw-w"><button className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
+          <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div><span className="pv-e" aria-hidden>{t.name.slice(nomeTema(t.name).length).trim()}</span></div>
+          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} pura /><b>{nomeTema(t.name)}</b></span></button>
+    <button className={`tsw-fav ${fav ? 'on' : ''}`} aria-pressed={fav} aria-label={`${nomeTema(t.name)}: favorito`} title={fav ? 'Tirar dos favoritos' : 'Marcar como favorito'} onClick={() => { setSettings({ temasFav: trocaFavorito(s.temasFav, id) }); play('pop') }}><Ic n="heart" /></button></div>
+}
+
 /** Busca nos Ajustes: onde fica cada opção e o que muda se ligar. */
 const BUSCA_AJ: [string, string, string][] = [
   ['voce', 'Seu nome', 'nome usuário saudação'], ['voce', 'Seu aniversário', 'aniversário festa kai'], ['voce', 'Semana começa', 'segunda domingo calendário'],
   ['voce', 'Sons fofinhos', 'som barulho silêncio áudio'], ['voce', 'PIN para abrir', 'senha pin bloqueio digital segurança'], ['voce', 'Travar sozinho sem uso', 'bloqueio automático tempo'],
-  ['tema', 'Aparência', 'cor cores visual aparência escuro claro'], ['tema', 'Monte seu tema', 'meu tema personalizar cores'], ['tema', 'Trocar sozinho pelo horário', 'tema automático noite dia sistema'],
+  ['tema', 'Aparência', 'cor cores visual aparência escuro claro'], ['tema', 'Tema surpresa', 'sortear tema aleatório todo dia mudar sozinho'], ['tema', 'Favoritos', 'temas favoritos coração'], ['tema', 'Monte seu tema', 'meu tema personalizar cores'], ['tema', 'Trocar sozinho pelo horário', 'tema automático noite dia sistema'],
   ['avisos', 'Não perturbe durante reuniões', 'silêncio reunião lembrete'], ['tema', 'Cores para daltonismo', 'daltônico acessibilidade cores'], ['tema', 'Modo uma mão no celular', 'celular polegar'],
   ['tema', 'Vibrar de leve', 'vibração celular'], ['tema', 'Fundo animado do tema', 'estrelas folhas neve animação'], ['tema', 'Ícones coloridos no menu', 'emoji ícones'],
   ['voce', 'Kai reage ao clima do dia', 'clima tempo chuva previsão'], ['voce', 'Diário da Kai', 'diário página mês'], ['tema', 'Menos animação', 'leve pc fraco movimento animação'],
@@ -239,10 +249,15 @@ export default function Settings() {
           </details>
         </Sec>
         <Sec id="tema" {...p} icon={<span className="sec-sw" style={{ background: `linear-gradient(135deg, ${cur.c[1]}, ${cur.c[2]})` }} />} title="Aparência" sub={`tema ${semEmoji(cur.name).trim()}`}>
-          <div className="pastas-tema">{PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{comIcones(pa.nome)}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
-            <div className="themes">{pa.temas.map(id => THEMES.find(x => x.id === id)!).map(t => <button key={t.id} className={`tsw ${s.theme === t.id ? 'on' : ''}`} onClick={() => setSettings({ theme: t.id, temaAuto: undefined })}>
-          <div className="pv" style={{ background: t.c[0] }}><div style={{ background: t.c[1] }} /><div style={{ padding: 8, display: 'grid', gap: 5, alignContent: 'start' }}><i style={{ height: 6, width: '60%', borderRadius: 4, background: t.c[2] }} /><i style={{ height: 6, width: '80%', borderRadius: 4, background: t.c[1] }} /><i style={{ height: 6, width: '40%', borderRadius: 4, background: t.c[1] }} /></div><span className="pv-e" aria-hidden>{t.name.slice(nomeTema(t.name).length).trim()}</span></div>
-          <span className="tsw-n" data-theme={t.id}><KaiFace size={26} form={t.id} pura /><b>{nomeTema(t.name)}</b></span></button>)}</div></PastaTema>)}
+          <div className="pastas-tema">
+            <div className="row wrap" style={{ gap: 8, alignItems: 'center' }}>
+              <Btn variant="sm soft" onClick={() => { const n = sorteiaTema(s.theme, s.temasFav); setSettings({ theme: n, temaAuto: undefined }); play('chime'); toast(`🎁 Tema surpresa: ${THEMES.find(x => x.id === n)!.name}`) }}><Ic n="wand-sparkles" /> Tema surpresa</Btn>
+              <label className="row" style={{ gap: 8, fontSize: 13 }}><input type="checkbox" checked={!!s.temaSurpresa} onChange={e => setSettings({ temaSurpresa: e.target.checked ? iso(new Date()) : undefined, ...(e.target.checked ? { temaAuto: undefined } : {}) })} /> Trocar sozinho todo dia</label>
+              <small className="aj-dica" style={{ flexBasis: '100%', margin: 0 }}>{(s.temasFav?.length ?? 0) >= 2 ? 'O sorteio é só entre os seus favoritos.' : 'Toque no coração de 2 ou mais temas para sortear só entre os favoritos.'}</small></div>
+            {!!s.temasFav?.length && <PastaTema aberta titulo={<><b><Ic n="heart" /> Favoritos</b><small className="muted">{s.temasFav.length} {s.temasFav.length === 1 ? 'tema' : 'temas'}</small></>}>
+              <div className="themes">{s.temasFav.filter(id => THEMES.some(x => x.id === id)).map(id => <TemaItem key={id} id={id} />)}</div></PastaTema>}
+            {PASTAS_TEMA.map(pa => <PastaTema key={pa.id} aberta={pa.temas.includes(s.theme) || (pa.id === 'roupas' && !PASTAS_TEMA.some(x => x.temas.includes(s.theme)))} titulo={<><b>{comIcones(pa.nome)}</b><small className="muted">{pa.temas.length} {pa.temas.length === 1 ? "tema" : "temas"}</small><span className="pasta-sw">{pa.temas.slice(0, 5).map(id => { const t = THEMES.find(x => x.id === id)!; return <i key={id} style={{ background: `linear-gradient(135deg, ${t.c[1]}, ${t.c[2]})` }} /> })}</span></>}>
+            <div className="themes">{pa.temas.map(id => <TemaItem key={id} id={id} />)}</div></PastaTema>)}
             <details className="pasta-tema" open={s.theme === 'meu'}><summary><b><Ic n="palette" /> Feito por você</b><small className="muted">1 tema</small></summary>
             <div className="themes">
             <button className={`tsw ${s.theme === 'meu' ? 'on' : ''}`} onClick={() => setSettings({ theme: 'meu', temaAuto: undefined, temaProprio: s.temaProprio ?? TEMA_PADRAO })}>
@@ -260,7 +275,7 @@ export default function Settings() {
             {contraste(meu.fundo, meu.texto) < 4.5 && <small style={{ color: 'var(--warn)', display: 'block', marginTop: 6 }}><Ic n="triangle-alert" /> Pouco contraste entre fundo e texto ({contraste(meu.fundo, meu.texto).toFixed(1)}:1). O ideal é 4,5:1 ou mais.</small>}
           </div>}
           <div className="auto-theme">
-            <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b><Ic n="sun-moon" /> Trocar sozinho pelo horário</b></label>
+            <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!s.temaAuto} onChange={e => setSettings({ ...(e.target.checked ? { temaSurpresa: undefined } : {}), temaAuto: e.target.checked ? { dia: LIGHT.includes(s.theme) ? s.theme : 'creme', noite: LIGHT.includes(s.theme) ? 'kai' : s.theme, de: 7, ate: 19 } : undefined })} /> <b><Ic n="sun-moon" /> Trocar sozinho pelo horário</b></label>
             {s.temaAuto && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <span className="muted"><Ic n="sun" /> Dia</span><select className="input" style={{ width: 'auto' }} value={s.temaAuto.dia} onChange={e => setSettings({ temaAuto: { ...s.temaAuto!, dia: e.target.value } })}>{PASTAS_TEMA.map(pa => <optgroup key={pa.id} label={semEmoji(pa.nome)}>{pa.temas.map(id => <option key={id} value={id}>{THEMES.find(x => x.id === id)!.name}</option>)}</optgroup>)}</select>
               <Seg value={s.temaAuto.sistema ? 'aparelho' : s.temaAuto.sol ? 'sol' : 'hora'} onChange={v => setSettings({ temaAuto: { ...s.temaAuto!, sistema: v === 'aparelho' || undefined, sol: v === 'sol' || undefined } })} options={[{ v: 'hora', l: 'Pelo horário' }, { v: 'sol', l: 'Pelo sol' }, { v: 'aparelho', l: 'Igual ao aparelho' }]} />
