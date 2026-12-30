@@ -264,22 +264,29 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
     const ids = new Set(fresh.map(f => f.id)); setTimeout(() => setPuffs(p => p.filter(x => !ids.has(x.id))), 1200)
   }
 
+  /** Um passo do gesto. Apertar a Kai corta a animação no meio (o arraste segura a posição) e aí o `start` nunca responde:
+   *  sem um tempo máximo ela ficaria "ocupada" para sempre, sem atender a mais nenhum truque. */
+  const anima = (passo: { transition: { duration: number } } & Record<string, unknown>) => {
+    let t = 0
+    return Promise.race([ctrl.start(passo as Parameters<typeof ctrl.start>[0]), new Promise(ok => { t = window.setTimeout(ok, passo.transition.duration * 1000 + 250) })]).finally(() => clearTimeout(t))
+  }
+
   const doAct = async (pedido: KaiAct) => {
     const a = (pedido === 'special' ? truqueDoTema(form) ?? pedido : pedido) as KaiAct
     if (busy.current || stateRef.current !== 'idle' || !ref.current?.getClientRects().length) return // escondida (ex.: Kai do topo no PC) não faz gesto nem barulho
     busy.current = true; setDozing(false); lastMove.current = Date.now(); setAct(a)
     try {
-      if (a === 'hop') await ctrl.start({ y: [0, -14, 0, -5, 0], scaleY: [1, 1.08, .9, 1.04, 1], transition: { duration: .7 } })
-      else if (a === 'spin') await ctrl.start({ rotate: [0, 360], transition: { duration: .8, ease: 'easeInOut' } })
-      else if (a === 'look') await ctrl.start({ rotate: [0, -10, 10, 0], transition: { duration: 1.4 } })
-      else if (a === 'cheer') { emit('star', 8, 46); play('pop'); await ctrl.start({ y: [0, -18, 0, -10, 0], rotate: [0, -8, 8, 0], transition: { duration: .9 } }) }
-      else if (a === 'special') await ctrl.start({ y: [0, -12, 0], rotate: [0, 10, 0], transition: { duration: .9 } }) // só nos temas sem truque (alto contraste e o que você monta)
+      if (a === 'hop') await anima({ y: [0, -14, 0, -5, 0], scaleY: [1, 1.08, .9, 1.04, 1], transition: { duration: .7 } })
+      else if (a === 'spin') await anima({ rotate: [0, 360], transition: { duration: .8, ease: 'easeInOut' } })
+      else if (a === 'look') await anima({ rotate: [0, -10, 10, 0], transition: { duration: 1.4 } })
+      else if (a === 'cheer') { emit('star', 8, 46); play('pop'); await anima({ y: [0, -18, 0, -10, 0], rotate: [0, -8, 8, 0], transition: { duration: .9 } }) }
+      else if (a === 'special') await anima({ y: [0, -12, 0], rotate: [0, 10, 0], transition: { duration: .9 } }) // só nos temas sem truque (alto contraste e o que você monta)
       else if (ehTruque(a)) await truque(a)
       else if (a === 'segredo') {
         // cada tema tem o seu (lib/segredos.ts): ela treme, vira o símbolo do tema, dá o recado e volta
         const r = ref.current.getBoundingClientRect(), { frase } = segredoDoTema(form), largo = Math.min(230, innerWidth - 24)
         play('feitico'); navigator.vibrate?.([8, 60, 8])
-        await ctrl.start({ rotate: [0, -7, 7, -9, 9, 0], scale: [1, 1.04, 1.08, 1.12, 1.16, 1], transition: { duration: .7 } })
+        await anima({ rotate: [0, -7, 7, -9, 9, 0], scaleX: [1, 1.04, 1.08, 1.12, 1.16, 1], scaleY: [1, 1.04, 1.08, 1.12, 1.16, 1], transition: { duration: .7 } })
         play('pop'); emit('star', 6, 60)
         const acima = r.top > 130
         setFala({ frase, x: Math.max(12, Math.min(innerWidth - largo - 12, r.left + r.width / 2 - largo / 2)), y: acima ? r.top - r.height * .55 : r.bottom + r.height * .55, acima })
@@ -290,45 +297,45 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
       else if (a === 'dance') {
         // coreografia de ~5 s: passinho para os lados, giro, pulinhos amassando e pose final
         play('danca'); emit('note', 5, 36)
-        await ctrl.start({ x: [0, -9, 0, 9, 0, -9, 0, 9, 0], y: [0, -7, 0, -7, 0, -7, 0, -7, 0], rotate: [0, -16, 0, 16, 0, -16, 0, 16, 0], transition: { duration: 1.8, ease: 'easeInOut' } })
+        await anima({ x: [0, -9, 0, 9, 0, -9, 0, 9, 0], y: [0, -7, 0, -7, 0, -7, 0, -7, 0], rotate: [0, -16, 0, 16, 0, -16, 0, 16, 0], transition: { duration: 1.8, ease: 'easeInOut' } })
         emit('note', 4, 30)
-        await ctrl.start({ rotate: [0, 360], y: [0, -16, 0], scale: [1, 1.08, 1], transition: { duration: .8, ease: 'easeInOut' } })
-        await ctrl.start({ scaleY: [1, .82, 1.16, .86, 1.12, 1], scaleX: [1, 1.16, .9, 1.12, .92, 1], y: [0, 3, -12, 3, -10, 0], transition: { duration: 1.2 } })
+        await anima({ rotate: [0, 360], y: [0, -16, 0], scale: [1, 1.08, 1], transition: { duration: .8, ease: 'easeInOut' } })
+        await anima({ scaleY: [1, .82, 1.16, .86, 1.12, 1], scaleX: [1, 1.16, .9, 1.12, .92, 1], y: [0, 3, -12, 3, -10, 0], transition: { duration: 1.2 } })
         emit('note', 4, 34)
-        await ctrl.start({ x: [0, -6, 6, -6, 6, 0], rotate: [0, -22, 22, -22, 22, 0], transition: { duration: 1 } })
+        await anima({ x: [0, -6, 6, -6, 6, 0], rotate: [0, -22, 22, -22, 22, 0], transition: { duration: 1 } })
         emit('star', 8, 44)
-        await ctrl.start({ y: [0, -18, 0], rotate: [0, -8, 0], scale: [1, 1.12, 1], transition: { duration: .6 } })
+        await anima({ y: [0, -18, 0], rotate: [0, -8, 0], scale: [1, 1.12, 1], transition: { duration: .6 } })
       }
-      else if (a === 'jelly') await ctrl.start({ scaleX: [1, 1.22, .86, 1.1, .96, 1], scaleY: [1, .8, 1.14, .94, 1.03, 1], transition: { duration: .8 } })
-      else if (a === 'float') { emit('star', 4, 26); await ctrl.start({ y: [0, -16, -14, -16, 0], rotate: [0, -4, 4, -2, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
-      else if (a === 'shake') await ctrl.start({ x: [0, -5, 5, -4, 4, -2, 0], transition: { duration: .55 } })
-      else if (a === 'flip') { play('whoosh'); await ctrl.start({ y: [0, -26, -20, 0], rotate: [0, -180, -360, -360], transition: { duration: .9, ease: 'easeOut' } }); emit('star', 6, 30); await ctrl.start({ scaleY: [1, .82, 1.06, 1], transition: { duration: .35 } }) }
-      else if (a === 'peek') { await ctrl.start({ scale: [1, .15], opacity: [1, 0], transition: { duration: .35 } }); await new Promise(r => setTimeout(r, 700)); emit('star', 6, 28); play('pop'); await ctrl.start({ scale: [.15, 1.2, 1], opacity: [0, 1, 1], transition: { duration: .45 } }) }
-      else if (a === 'sneeze') { await ctrl.start({ scaleY: [1, 1.1], y: [0, -3], transition: { duration: .5 } }); emit('smoke', 5, 26); await ctrl.start({ scaleY: [1.1, .86, 1], y: [-3, 2, 0], x: [0, 6, 0], transition: { duration: .45 } }) }
-      else if (a === 'sing') { const t = setInterval(() => emit('note', 1, 26), 380); await ctrl.start({ rotate: [0, -6, 6, -6, 6, 0], y: [0, -3, 0, -3, 0], transition: { duration: 1.9, ease: 'easeInOut' } }); clearInterval(t) }
-      else if (a === 'stretch') await ctrl.start({ scaleY: [1, 1.22, 1.18, .92, 1], scaleX: [1, .88, .9, 1.06, 1], transition: { duration: 1.3 } })
-      else if (a === 'nod') await ctrl.start({ rotate: [0, 6, 0, 6, 0], y: [0, 2, 0, 2, 0], transition: { duration: .7 } })
-      else if (a === 'wiggle') await ctrl.start({ rotate: [0, -12, 12, -10, 10, -6, 6, 0], transition: { duration: .9 } })
-      else if (a === 'tada') { emit('star', 10, 50); play('pop'); await ctrl.start({ scale: [1, .9, 1.2, 1.2, 1], rotate: [0, -6, 6, -4, 0], y: [0, 2, -10, -10, 0], transition: { duration: 1 } }) }
-      else if (a === 'boop') { emit('heart', 2, 16); await ctrl.start({ scaleX: [1, 1.25, .9, 1.05, 1], scaleY: [1, .75, 1.12, .97, 1], transition: { duration: .5 } }) }
-      else if (a === 'bow') await ctrl.start({ rotate: [0, 0, 0], y: [0, 5, 5, 0], scaleY: [1, .86, .86, 1], transition: { duration: 1.1, times: [0, .3, .7, 1] } })
-      else if (a === 'roll') { play('whoosh'); await ctrl.start({ x: [0, 26, 26, 0], rotate: [0, 360, 360, 0], transition: { duration: 1.6, times: [0, .4, .6, 1], ease: 'easeInOut' } }) }
-      else if (a === 'listen') await ctrl.start({ rotate: [0, -12, -12, 0], y: [0, -2, -2, 0], transition: { duration: 1, times: [0, .2, .8, 1] } })
-      else if (a === 'bounce') { emit('star', 5, 30); await ctrl.start({ y: [0, -16, 0, -10, 0, -4, 0], scaleY: [1, 1.06, .86, 1.04, .92, 1, 1], transition: { duration: 1 } }) }
-      else if (a === 'sway') await ctrl.start({ rotate: [0, 8, -8, 8, -8, 0], x: [0, 4, -4, 4, -4, 0], transition: { duration: 2.4, ease: 'easeInOut' } })
+      else if (a === 'jelly') await anima({ scaleX: [1, 1.22, .86, 1.1, .96, 1], scaleY: [1, .8, 1.14, .94, 1.03, 1], transition: { duration: .8 } })
+      else if (a === 'float') { emit('star', 4, 26); await anima({ y: [0, -16, -14, -16, 0], rotate: [0, -4, 4, -2, 0], transition: { duration: 2.2, ease: 'easeInOut' } }) }
+      else if (a === 'shake') await anima({ x: [0, -5, 5, -4, 4, -2, 0], transition: { duration: .55 } })
+      else if (a === 'flip') { play('whoosh'); await anima({ y: [0, -26, -20, 0], rotate: [0, -180, -360, -360], transition: { duration: .9, ease: 'easeOut' } }); emit('star', 6, 30); await anima({ scaleY: [1, .82, 1.06, 1], transition: { duration: .35 } }) }
+      else if (a === 'peek') { await anima({ scale: [1, .15], opacity: [1, 0], transition: { duration: .35 } }); await new Promise(r => setTimeout(r, 700)); emit('star', 6, 28); play('pop'); await anima({ scale: [.15, 1.2, 1], opacity: [0, 1, 1], transition: { duration: .45 } }) }
+      else if (a === 'sneeze') { await anima({ scaleY: [1, 1.1], y: [0, -3], transition: { duration: .5 } }); emit('smoke', 5, 26); await anima({ scaleY: [1.1, .86, 1], y: [-3, 2, 0], x: [0, 6, 0], transition: { duration: .45 } }) }
+      else if (a === 'sing') { const t = setInterval(() => emit('note', 1, 26), 380); await anima({ rotate: [0, -6, 6, -6, 6, 0], y: [0, -3, 0, -3, 0], transition: { duration: 1.9, ease: 'easeInOut' } }); clearInterval(t) }
+      else if (a === 'stretch') await anima({ scaleY: [1, 1.22, 1.18, .92, 1], scaleX: [1, .88, .9, 1.06, 1], transition: { duration: 1.3 } })
+      else if (a === 'nod') await anima({ rotate: [0, 6, 0, 6, 0], y: [0, 2, 0, 2, 0], transition: { duration: .7 } })
+      else if (a === 'wiggle') await anima({ rotate: [0, -12, 12, -10, 10, -6, 6, 0], transition: { duration: .9 } })
+      else if (a === 'tada') { emit('star', 10, 50); play('pop'); await anima({ scale: [1, .9, 1.2, 1.2, 1], rotate: [0, -6, 6, -4, 0], y: [0, 2, -10, -10, 0], transition: { duration: 1 } }) }
+      else if (a === 'boop') { emit('heart', 2, 16); await anima({ scaleX: [1, 1.25, .9, 1.05, 1], scaleY: [1, .75, 1.12, .97, 1], transition: { duration: .5 } }) }
+      else if (a === 'bow') await anima({ rotate: [0, 0, 0], y: [0, 5, 5, 0], scaleY: [1, .86, .86, 1], transition: { duration: 1.1, times: [0, .3, .7, 1] } })
+      else if (a === 'roll') { play('whoosh'); await anima({ x: [0, 26, 26, 0], rotate: [0, 360, 360, 0], transition: { duration: 1.6, times: [0, .4, .6, 1], ease: 'easeInOut' } }) }
+      else if (a === 'listen') await anima({ rotate: [0, -12, -12, 0], y: [0, -2, -2, 0], transition: { duration: 1, times: [0, .2, .8, 1] } })
+      else if (a === 'bounce') { emit('star', 5, 30); await anima({ y: [0, -16, 0, -10, 0, -4, 0], scaleY: [1, 1.06, .86, 1.04, .92, 1, 1], transition: { duration: 1 } }) }
+      else if (a === 'sway') await anima({ rotate: [0, 8, -8, 8, -8, 0], x: [0, 4, -4, 4, -4, 0], transition: { duration: 2.4, ease: 'easeInOut' } })
       else if (a === 'walk') {
         // passeio: anda de pulinhos para um lado e volta (só um pouquinho, sem sair da tela)
         const lado = (ref.current?.getBoundingClientRect().left ?? 0) > innerWidth / 2 ? -1 : 1
-        await ctrl.start({ x: [0, 14 * lado, 28 * lado, 42 * lado, 42 * lado, 28 * lado, 14 * lado, 0], y: [0, -6, 0, -6, 0, -6, 0, 0], rotate: [0, 6 * lado, 0, 6 * lado, 0, -6 * lado, 0, 0], transition: { duration: 2.6, ease: 'easeInOut' } })
+        await anima({ x: [0, 14 * lado, 28 * lado, 42 * lado, 42 * lado, 28 * lado, 14 * lado, 0], y: [0, -6, 0, -6, 0, -6, 0, 0], rotate: [0, 6 * lado, 0, 6 * lado, 0, -6 * lado, 0, 0], transition: { duration: 2.6, ease: 'easeInOut' } })
       }
-      else if (a === 'heart') { emit('heart', 5, 30); await ctrl.start({ scale: [1, 1.15, 1], transition: { duration: .5 } }) }
+      else if (a === 'heart') { emit('heart', 5, 30); await anima({ scaleX: [1, 1.15, 1], scaleY: [1, 1.15, 1], transition: { duration: .5 } }) } // sem `scale`: com o dedo nela, o whileTap segura essa propriedade e o gesto não terminaria
       else if (a === 'loop') {
         // pirueta no ar com foguete
         setState('fly'); mira(0); setTilt(0); play('whoosh')
         let n = 0; const tick = setInterval(() => emit(n++ % 3 ? 'smoke' : 'star', 1, 10), 55)
-        await ctrl.start({ y: [0, -60, -90, -60, 0], x: [0, 30, 0, -30, 0], rotate: [0, 90, 180, 270, 360], transition: { duration: 1.3, ease: 'easeInOut' } })
+        await anima({ y: [0, -60, -90, -60, 0], x: [0, 30, 0, -30, 0], rotate: [0, 90, 180, 270, 360], transition: { duration: 1.3, ease: 'easeInOut' } })
         clearInterval(tick); emit('star', 10, 50); setState('land'); play('boing')
-        await ctrl.start({ scaleY: [1, .8, 1.08, 1], scaleX: [1, 1.15, .96, 1], rotate: 0, transition: { duration: .45 } }); setState('idle')
+        await anima({ scaleY: [1, .8, 1.08, 1], scaleX: [1, 1.15, .96, 1], rotate: 0, transition: { duration: .45 } }); setState('idle')
       } else await new Promise(r => setTimeout(r, a === 'wave' ? 1300 : 1400))
     } finally { setAct(undefined); setFala(undefined); busy.current = false; ctrl.set({ rotate: 0, scale: 1, opacity: 1, scaleX: 1, scaleY: 1, filter: 'none' }) }
   }
@@ -338,46 +345,46 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
     const r = ref.current!.getBoundingClientRect(), lado = r.left > innerWidth / 2 ? -1 : 1, alto = r.top > innerHeight / 3 ? -1 : 1 // para dentro da tela
     const pausa = (ms: number) => new Promise(ok => setTimeout(ok, ms))
     if (!['vassoura', 'some', 'surfe', 'aviao', 'fogos'].includes(a)) play('feitico')
-    if (a === 'levita') { await ctrl.start({ y: [0, -13, -10, -13, -10, 0], rotate: [0, -3, 3, -3, 3, 0], transition: { duration: 3.3, ease: 'easeInOut' } }); emit('star', 5, 30) }
-    else if (a === 'feitico') { await ctrl.start({ y: [0, -3, -12, -12, 0], scale: [1, .94, 1.1, 1.1, 1], transition: { duration: 2.3, ease: 'easeInOut' } }); emit('star', 9, 48); await pausa(400) }
+    if (a === 'levita') { await anima({ y: [0, -13, -10, -13, -10, 0], rotate: [0, -3, 3, -3, 3, 0], transition: { duration: 3.3, ease: 'easeInOut' } }); emit('star', 5, 30) }
+    else if (a === 'feitico') { await anima({ y: [0, -3, -12, -12, 0], scale: [1, .94, 1.1, 1.1, 1], transition: { duration: 2.3, ease: 'easeInOut' } }); emit('star', 9, 48); await pausa(400) }
     else if (a === 'teleporta') {
       const some = { scale: [1, 1.1, .05], rotate: [0, 40, 360], opacity: [1, 1, 0], transition: { duration: .55 } }, volta = { scale: [.05, 1.15, 1], rotate: 0, opacity: [0, 1, 1], transition: { duration: .4 } }
-      await ctrl.start(some); emit('star', 5, 26); ctrl.set({ x: 54 * lado }); await pausa(150)
-      await ctrl.start(volta); emit('star', 5, 26); await pausa(500)
-      await ctrl.start(some); ctrl.set({ x: 0 }); play('pop'); await ctrl.start(volta); emit('star', 7, 34)
+      await anima(some); emit('star', 5, 26); ctrl.set({ x: 54 * lado }); await pausa(150)
+      await anima(volta); emit('star', 5, 26); await pausa(500)
+      await anima(some); ctrl.set({ x: 0 }); play('pop'); await anima(volta); emit('star', 7, 34)
     }
-    else if (a === 'bola') { await ctrl.start({ y: [0, -5, -3, -5, 0], rotate: [0, -5, 5, -3, 0], transition: { duration: 3.3, ease: 'easeInOut' } }); emit('star', 6, 34) }
-    else if (a === 'cartas') { await ctrl.start({ y: [0, 2, 0, 2, 0], rotate: [0, 0, -4, 4, 0], transition: { duration: 3.1 } }); emit('star', 6, 38) }
+    else if (a === 'bola') { await anima({ y: [0, -5, -3, -5, 0], rotate: [0, -5, 5, -3, 0], transition: { duration: 3.3, ease: 'easeInOut' } }); emit('star', 6, 34) }
+    else if (a === 'cartas') { await anima({ y: [0, 2, 0, 2, 0], rotate: [0, 0, -4, 4, 0], transition: { duration: 3.1 } }); emit('star', 6, 38) }
     else if (a === 'vassoura') {
       play('whoosh'); const rastro = setInterval(() => emit('star', 1, 14), 130)
-      try { await ctrl.start({ x: [0, 34 * lado, 78 * lado, 92 * lado, 48 * lado, 0], y: [0, 26 * alto, 38 * alto, 62 * alto, 58 * alto, 0], rotate: [0, -10, 6, -12, 8, 0], transition: { duration: 3.2, ease: 'easeInOut' } }) } finally { clearInterval(rastro) }
+      try { await anima({ x: [0, 34 * lado, 78 * lado, 92 * lado, 48 * lado, 0], y: [0, 26 * alto, 38 * alto, 62 * alto, 58 * alto, 0], rotate: [0, -10, 6, -12, 8, 0], transition: { duration: 3.2, ease: 'easeInOut' } }) } finally { clearInterval(rastro) }
     }
-    else if (a === 'some') { play('whoosh'); await ctrl.start({ y: [0, -10, -6, -12, 0], x: [0, 7, -7, 5, 0], transition: { duration: 3, ease: 'easeInOut' } }) }
+    else if (a === 'some') { play('whoosh'); await anima({ y: [0, -10, -6, -12, 0], x: [0, 7, -7, 5, 0], transition: { duration: 3, ease: 'easeInOut' } }) }
     else if (a === 'pocao') {
       await pausa(1300); play('boing')
-      await ctrl.start({ scale: [1, .82, 1.32, 1.2, 1.3, 1], filter: ['hue-rotate(0deg)', 'hue-rotate(90deg)', 'hue-rotate(180deg)', 'hue-rotate(250deg)', 'hue-rotate(310deg)', 'hue-rotate(360deg)'], transition: { duration: 2 } }); emit('smoke', 4, 26)
+      await anima({ scale: [1, .82, 1.32, 1.2, 1.3, 1], filter: ['hue-rotate(0deg)', 'hue-rotate(90deg)', 'hue-rotate(180deg)', 'hue-rotate(250deg)', 'hue-rotate(310deg)', 'hue-rotate(360deg)'], transition: { duration: 2 } }); emit('smoke', 4, 26)
     }
-    else if (a === 'borboletas') { await ctrl.start({ y: [0, -6, 0, -6, 0], rotate: [0, 5, -5, 5, 0], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('heart', 2, 20) }
-    else if (a === 'desejo') { await ctrl.start({ rotate: [0, -10, 10, 0], transition: { duration: 1.7 } }); play('chime'); await ctrl.start({ y: [0, -14, 0, -6, 0], transition: { duration: .9 } }); emit('heart', 3, 24) }
-    else if (a === 'chuvinha') { await ctrl.start({ y: [0, -5, 0, -5, 0, -5, 0], rotate: [0, -7, 0, 7, 0, -7, 0], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('star', 4, 28) }
-    else if (a === 'malabares') { await ctrl.start({ x: [0, -3, 3, -3, 3, -3, 3, 0], rotate: [0, -4, 4, -4, 4, -4, 4, 0], transition: { duration: 3.5, ease: 'easeInOut' } }); emit('star', 5, 32) }
-    else if (a === 'bolha') { await ctrl.start({ y: [0, -14, -18, -14, -18, -16], rotate: [0, -5, 5, -5, 5, 0], transition: { duration: 3.2, ease: 'easeInOut' } }); play('pop'); await ctrl.start({ y: [-16, 0], scaleY: [1, .82, 1.06, 1], transition: { duration: .4 } }) }
-    else if (a === 'orbita') { await ctrl.start({ y: [0, -8, -5, -8, 0], scale: [1, 1.06, 1.06, 1.06, 1], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('star', 6, 36) }
-    else if (a === 'raio') { await pausa(850); play('boing'); await ctrl.start({ x: [0, -4, 4, -4, 4, -2, 0], scale: [1, 1.14, 1.05, 1.12, 1.05, 1], filter: ['brightness(1)', 'brightness(1.5)', 'brightness(1)', 'brightness(1.4)', 'brightness(1)'], transition: { duration: .8 } }); emit('star', 8, 46); await pausa(700) }
-    else if (a === 'surfe') { play('whoosh'); await ctrl.start({ x: [0, 14 * lado, 24 * lado, 12 * lado, 26 * lado, 0], y: [0, -8, 2, -10, 0, 0], rotate: [0, -10, 6, -10, 4, 0], transition: { duration: 3.3, ease: 'easeInOut' } }) }
-    else if (a === 'floresce') { await ctrl.start({ scaleY: [1, .84, 1.08, 1, 1, 1], scaleX: [1, 1.1, .95, 1, 1, 1], rotate: [0, 0, 0, -5, 5, 0], transition: { duration: 3.4 } }); emit('heart', 3, 24) }
-    else if (a === 'fogos') { for (let i = 0; i < 3; i++) { play('pop'); await ctrl.start({ y: [0, -14, 0], scaleY: [1, 1.06, .9, 1], transition: { duration: .75 } }) } await pausa(1000) }
-    else if (a === 'arcoiris') { await pausa(700); await ctrl.start({ y: [0, -20, 0, -10, 0], rotate: [0, -8, 0, 8, 0], transition: { duration: 1.6 } }); emit('star', 7, 42); await pausa(1100) }
+    else if (a === 'borboletas') { await anima({ y: [0, -6, 0, -6, 0], rotate: [0, 5, -5, 5, 0], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('heart', 2, 20) }
+    else if (a === 'desejo') { await anima({ rotate: [0, -10, 10, 0], transition: { duration: 1.7 } }); play('chime'); await anima({ y: [0, -14, 0, -6, 0], transition: { duration: .9 } }); emit('heart', 3, 24) }
+    else if (a === 'chuvinha') { await anima({ y: [0, -5, 0, -5, 0, -5, 0], rotate: [0, -7, 0, 7, 0, -7, 0], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('star', 4, 28) }
+    else if (a === 'malabares') { await anima({ x: [0, -3, 3, -3, 3, -3, 3, 0], rotate: [0, -4, 4, -4, 4, -4, 4, 0], transition: { duration: 3.5, ease: 'easeInOut' } }); emit('star', 5, 32) }
+    else if (a === 'bolha') { await anima({ y: [0, -14, -18, -14, -18, -16], rotate: [0, -5, 5, -5, 5, 0], transition: { duration: 3.2, ease: 'easeInOut' } }); play('pop'); await anima({ y: [-16, 0], scaleY: [1, .82, 1.06, 1], transition: { duration: .4 } }) }
+    else if (a === 'orbita') { await anima({ y: [0, -8, -5, -8, 0], scale: [1, 1.06, 1.06, 1.06, 1], transition: { duration: 3.4, ease: 'easeInOut' } }); emit('star', 6, 36) }
+    else if (a === 'raio') { await pausa(850); play('boing'); await anima({ x: [0, -4, 4, -4, 4, -2, 0], scale: [1, 1.14, 1.05, 1.12, 1.05, 1], filter: ['brightness(1)', 'brightness(1.5)', 'brightness(1)', 'brightness(1.4)', 'brightness(1)'], transition: { duration: .8 } }); emit('star', 8, 46); await pausa(700) }
+    else if (a === 'surfe') { play('whoosh'); await anima({ x: [0, 14 * lado, 24 * lado, 12 * lado, 26 * lado, 0], y: [0, -8, 2, -10, 0, 0], rotate: [0, -10, 6, -10, 4, 0], transition: { duration: 3.3, ease: 'easeInOut' } }) }
+    else if (a === 'floresce') { await anima({ scaleY: [1, .84, 1.08, 1, 1, 1], scaleX: [1, 1.1, .95, 1, 1, 1], rotate: [0, 0, 0, -5, 5, 0], transition: { duration: 3.4 } }); emit('heart', 3, 24) }
+    else if (a === 'fogos') { for (let i = 0; i < 3; i++) { play('pop'); await anima({ y: [0, -14, 0], scaleY: [1, 1.06, .9, 1], transition: { duration: .75 } }) } await pausa(1000) }
+    else if (a === 'arcoiris') { await pausa(700); await anima({ y: [0, -20, 0, -10, 0], rotate: [0, -8, 0, 8, 0], transition: { duration: 1.6 } }); emit('star', 7, 42); await pausa(1100) }
     else if (a === 'aviao') {
       play('whoosh'); const rastro = setInterval(() => emit('smoke', 1, 10), 200)
-      try { await ctrl.start({ x: [0, 40 * lado, 84 * lado, 60 * lado, 24 * lado, 0], y: [0, 22 * alto, 34 * alto, 64 * alto, 40 * alto, 0], rotate: [0, -8, 8, -6, 8, 0], transition: { duration: 3.3, ease: 'easeInOut' } }) } finally { clearInterval(rastro) }
+      try { await anima({ x: [0, 40 * lado, 84 * lado, 60 * lado, 24 * lado, 0], y: [0, 22 * alto, 34 * alto, 64 * alto, 40 * alto, 0], rotate: [0, -8, 8, -6, 8, 0], transition: { duration: 3.3, ease: 'easeInOut' } }) } finally { clearInterval(rastro) }
     }
-    else if (a === 'surpresa') { await ctrl.start({ rotate: [0, -3, 3, -3, 3, 0], transition: { duration: 1.1 } }); play('pop'); await ctrl.start({ y: [0, -14, 0, -6, 0], scale: [1, 1.08, 1], transition: { duration: .9 } }); await pausa(1200) }
-    else if (a === 'equilibra') { await ctrl.start({ x: [0, 0, 5, -5, 4, -4, 0], rotate: [0, 0, 5, -5, 4, -4, 0], transition: { duration: 2.7, ease: 'easeInOut' } }); play('boing'); await ctrl.start({ y: [0, 3, -6, 0], transition: { duration: .7 } }) }
-    else if (a === 'gemeas') await ctrl.start({ y: [0, 0, -7, 0, 0], scale: [1, .94, 1, 1, 1], transition: { duration: 3, times: [0, .25, .5, .72, 1] } })
+    else if (a === 'surpresa') { await anima({ rotate: [0, -3, 3, -3, 3, 0], transition: { duration: 1.1 } }); play('pop'); await anima({ y: [0, -14, 0, -6, 0], scale: [1, 1.08, 1], transition: { duration: .9 } }); await pausa(1200) }
+    else if (a === 'equilibra') { await anima({ x: [0, 0, 5, -5, 4, -4, 0], rotate: [0, 0, 5, -5, 4, -4, 0], transition: { duration: 2.7, ease: 'easeInOut' } }); play('boing'); await anima({ y: [0, 3, -6, 0], transition: { duration: .7 } }) }
+    else if (a === 'gemeas') await anima({ y: [0, 0, -7, 0, 0], scale: [1, .94, 1, 1, 1], transition: { duration: 3, times: [0, .25, .5, .72, 1] } })
     else {
-      emit('smoke', 3, 18); await ctrl.start({ scaleY: [1, .5, .12], scaleX: [1, 1.1, .5], opacity: [1, .8, 0], y: [0, 6, 18], transition: { duration: .8 } })
-      play('whoosh'); await ctrl.start({ scaleY: [.12, 1.25, .95, 1], scaleX: [.5, .9, 1.05, 1], opacity: [0, 1, 1, 1], y: [18, -14, 0, 0], transition: { duration: 1.1 } }); emit('star', 10, 50)
+      emit('smoke', 3, 18); await anima({ scaleY: [1, .5, .12], scaleX: [1, 1.1, .5], opacity: [1, .8, 0], y: [0, 6, 18], transition: { duration: .8 } })
+      play('whoosh'); await anima({ scaleY: [.12, 1.25, .95, 1], scaleX: [.5, .9, 1.05, 1], opacity: [0, 1, 1, 1], y: [18, -14, 0, 0], transition: { duration: 1.1 } }); emit('star', 10, 50)
     }
   }
 
