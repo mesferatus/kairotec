@@ -8,7 +8,7 @@ const dados = { version: 1, updatedAt: '2026-01-01T00:00:00Z', projects: [], not
     { id: 'e1', title: 'Reunião única', date: hoje, start: '09:00', end: '10:00' },
     // semanal começando hoje: cobre também apagar o primeiro dia da série
     { id: 'e2', title: 'Almoço', date: hoje, start: '12:00', end: '13:00', repeat: 'semanal' }],
-  settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999', noiteDia: hoje } }
+  settings: { theme: 'cafe', userName: 'Teste', weekStart: 1, autoExcel: false, autoCloud: false, onboarded: true, tourKai: true, novidadesVistas: '9999', noiteDia: hoje, briefDia: hoje } }
 
 for (const modo of ['mes', 'lista'] as const) test(`botão direito apaga no calendário (${modo})`, async ({ page, isMobile }) => {
   await page.addInitScript(([d, m]) => { localStorage.setItem('kairotec:data', JSON.stringify(d)); localStorage.setItem('kairotec:cal', m as string); sessionStorage.setItem('kairotec:splash', '1') }, [dados, modo] as const)

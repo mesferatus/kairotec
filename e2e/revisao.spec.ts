@@ -57,3 +57,17 @@ test('celular: botões do cartão com área de toque de pelo menos 40 px e filtr
   })
   expect(m.cabe).toBeGreaterThanOrEqual(m.texto); expect(m.seg).toBeLessThanOrEqual(1); expect(m.fim).toBeLessThanOrEqual(361)
 })
+
+test('celular: um aviso novo não esconde o Desfazer', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'no PC cabem três avisos')
+  // sem briefDia: o Resumo do dia aparece sozinho poucos segundos depois de abrir
+  const d = base(hoje, [T('a', 'Apagar esta', { due: hoje })])
+  await abrir(page, { ...d, settings: { ...d.settings, briefDia: undefined } }, 'entregas')
+  await page.locator('.tcard[data-task="a"]').click({ button: 'right' })
+  await page.getByText('Apagar', { exact: false }).last().click()
+  const desfazer = page.locator('.toast', { hasText: 'lixeira' }).getByRole('button', { name: 'Desfazer' })
+  await expect(page.locator('.toast', { hasText: 'Resumo do dia' })).toBeInViewport({ ratio: 1 })
+  if (process.env.PRINT) await page.screenshot({ path: process.env.PRINT })
+  await desfazer.click()
+  await expect(page.locator('.tcard[data-task="a"]')).toBeVisible()
+})

@@ -1,6 +1,6 @@
 import { juntarDias } from './diario'
 import type { Data } from './types'
-import { maisRecente } from './carimbo'
+import { juntarAjustes, maisRecente } from './carimbo'
 import { lerSegredo, gravarSegredo } from './segredo'
 
 /*
@@ -103,6 +103,7 @@ export function mergeData(local: Data, remote: Data): Data {
   const newer = <T extends { updatedAt?: string }>(l: T, r: T) => ((r.updatedAt ?? '') > (l.updatedAt ?? '') ? r : l)
   const diario = new Map((remote.diario ?? []).map(x => [x.date, x])); (local.diario ?? []).forEach(x => diario.set(x.date, x))
   const habitos = byId(local.habitos, remote.habitos, (l, r) => ({ ...l, days: [...new Set([...l.days, ...r.days])].sort() }))
+  const ajustes = juntarAjustes(local, remote)
   const junto: Data = {
     ...remote, ...local,
     projects: byId(local.projects, remote.projects, maisRecente), tasks: byId(local.tasks, remote.tasks, maisRecente), events: byId(local.events, remote.events, maisRecente),
@@ -113,7 +114,7 @@ export function mergeData(local: Data, remote: Data): Data {
     listas: byId(local.listas, remote.listas, maisRecente),
     cartoes: { ...remote.cartoes, ...local.cartoes },
     habitos, diario: [...diario.values()], diarioDias: byId(local.diarioDias, remote.diarioDias, juntarDias),
-    settings: { ...remote.settings, ...local.settings, kai: byId((local.settings.kai ?? []).map(k => ({ ...k, id: k.frase })), (remote.settings.kai ?? []).map(k => ({ ...k, id: k.frase }))).map(({ frase, intent }) => ({ frase, intent })), kaiXp: Math.max(local.settings.kaiXp ?? 0, remote.settings.kaiXp ?? 0), diasDeUso: [...new Set([...(local.settings.diasDeUso ?? []), ...(remote.settings.diasDeUso ?? [])])].sort().slice(-400) },
+    ajustesEm: ajustes.ajustesEm, settings: { ...ajustes.settings, kai: byId((local.settings.kai ?? []).map(k => ({ ...k, id: k.frase })), (remote.settings.kai ?? []).map(k => ({ ...k, id: k.frase }))).map(({ frase, intent }) => ({ frase, intent })), kaiXp: Math.max(local.settings.kaiXp ?? 0, remote.settings.kaiXp ?? 0), diasDeUso: [...new Set([...(local.settings.diasDeUso ?? []), ...(remote.settings.diasDeUso ?? [])])].sort().slice(-400) },
     updatedAt: new Date().toISOString(),
   }
   // só agora: juntar as listas acima tira daqui o que voltou

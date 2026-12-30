@@ -212,7 +212,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const uf = ultimaFeita.current
     if (!action && uf && Date.now() - uf.at < 2500 && /^(✓ )?Conclu[ií]da(?!s)/.test(msg)) { ultimaFeita.current = undefined; action = { label: 'Desfazer', run: () => mut(d => ({ ...d, tasks: d.tasks.filter(x => x.id !== uf.nova).map(x => x.id === uf.id ? { ...x, status: uf.status, doneAt: undefined } : x) })) } }
     // o tempo na tela é contado em components/Barra.tsx, que para enquanto o mouse está em cima
-    setToasts(t => [...t.slice(-2), { id: uid(), msg, action, extra }]) }
+    setToasts(t => { const desf = t.filter(x => x.action?.label === 'Desfazer').pop(); return [...t.filter((x, i) => i >= t.length - 2 || x === desf), { id: uid(), msg, action, extra }] }) }
 
   useEffect(() => { loadHandles().then(h => setSync({ cloudName: h.cloud?.name, excelName: h.excel?.name })) }, [])
 
@@ -291,7 +291,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const jump = (from: React.MutableRefObject<Data[]>, to: React.MutableRefObject<Data[]>) => {
     const prev = from.current.pop(); if (!prev) return false
     to.current.push(ref.current); lastPush.current = 0
-    const n = { ...carimbar(ref.current, prev), settings: ref.current.settings, updatedAt: new Date().toISOString() }; ref.current = n; setData(n); return true
+    const atual = ref.current, n = { ...carimbar(atual, { ...prev, settings: atual.settings, ajustesEm: atual.ajustesEm }), updatedAt: new Date().toISOString() }; ref.current = n; setData(n); return true
   }
   /** faz a mudança e mostra o aviso com Desfazer, que volta só ela (o que você fez depois fica) */
   const mutComDesfazer = (msg: string, fn: (d: Data) => Data) => {
