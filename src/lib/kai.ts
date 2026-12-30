@@ -113,6 +113,7 @@ const priorities = (d: Data, now: Date) => [...open(d)].sort((a, b) => {
 const clean = (s: string) => s.replace(/[?.,;]/g, ' ')
 /** "me lembra de X às 15h / amanhã 9h / em 30 min / daqui 2 horas" → texto + horário. */
 export function reminderFrom(d: Data, text: string, now = new Date()) {
+  text = text.replace(/[,;.]?\s*(e\s+)?n[aã]o\s+(me\s+)?deix\w*\s+(eu\s+)?esquecer(\s+(de|que))?/i, ' ').replace(/^\s*(eu\s+)?(preciso|tenho que|tenho de)\s+/i, '').trim()
   let t = text.replace(/^\s*(kai,?\s*)?(me\s+lembr\w*|lembre-me|me\s+avis\w*|me\s+notific\w*|lembrete:?|cria(r)?\s+(um\s+)?lembrete)\s*(de|para|pra|que|:)?\s*/i, '')
   let at: Date | undefined
   const rel = t.match(/\b(?:em|daqui(?: a)?)\s+(\d+|uma?|meia)\s*(min\w*|h\w*|hora\w*)\b/i)
@@ -152,10 +153,17 @@ export const INTENTS: Intent[] = [
   { id: 'criar', label: 'Criar tarefa, evento ou nota', exemplo: 'cria tarefa revisar OTIF sexta !alta', peso: 2, regras: [CREATE],
     run: ({ d, text, now }) => {
       const n = norm(text)
+      // "cria três tarefas: comprar etiquetas, ligar pro seguro amanhã e revisar a rota sexta" → uma tarefa para cada item
+      const varias = text.match(/\btarefas?\b[^:]{0,40}:\s*([\s\S]+)$/i)?.[1]
+      const itens = varias && /[,;\n]/.test(varias) ? varias.split(/\s*[,;\n]\s*(?:e\s+)?|\s+e\s+(?=[\p{L}]+(?:ar|er|ir)\b)/iu).map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(x => x.length > 2) : []
+      if (itens.length > 1) {
+        const ps = itens.slice(0, 12).map(x => ({ x, p: parseQuick(clean(x), d.projects, now) }))
+        return { acoes: ps.map(({ x, p }) => { const t = p.title || x; return { tipo: 'criar_tarefa' as const, titulo: t.charAt(0).toUpperCase() + t.slice(1), prazo: p.date, prioridade: p.priority, horas: p.estimate, projeto: P(d, p.projectId) } }), texto: `Preparei ${ps.length} tarefas. Confira e desmarque o que não quiser:` }
+      }
       let rest = text.replace(/^\s*(me\s+)?\S+\s*/i, '').replace(/^(uma?\s+)?(tarefa|task|evento|reuniao|reunião|compromisso|nota|lembrete)\s*(de|para|pra|:)?\s*/i, '')
       const p = parseQuick(clean(rest), d.projects, now)
       const kind = /\b(evento|reuniao|compromisso|marca|marque|agenda|agende)\b/.test(n) ? 'event' : /\b(nota|anota|anote|anotar)\b/.test(n) ? 'note' : p.kind
-      rest = p.title || rest
+      rest = (p.title || rest).replace(/^uma?\s+(?=\S+\s)/i, '')
       if (!rest.trim()) return { acoes: [], texto: 'Claro! O que você quer criar? Ex.: “cria tarefa revisar OTIF sexta”.' }
       if (kind === 'event') {
         const data = p.date ?? today(now), inicio = p.start ?? usualTime(d, text) ?? '09:00', fim = p.end ?? `${String(Math.min(23, +inicio.slice(0, 2) + 1)).padStart(2, '0')}:${inicio.slice(3)}`
@@ -222,18 +230,36 @@ export const INTENTS: Intent[] = [
       const prazo = p.date && p.date !== t.due ? p.date : iso(nextWorkday(new Date((t.due ?? today(now)) + 'T12:00')))
       return { acoes: [{ tipo: 'mover_prazo', id: t.id, prazo }], texto: `Mudo “${t.title}” de ${t.due ? fmt(t.due) : 'sem prazo'} para ${fmt(prazo)}?` }
     } },
-  { id: 'concluir', label: 'Concluir uma tarefa', exemplo: 'terminei o dashboard', peso: 2, regras: [/\b(conclui|concluir|conclua|terminei|termina|finalizei|finaliza|acabei|feito|feita|fiz|entreguei|marca como feit\w*)\b/],
+  { id: 'concluir', label: 'Concluir uma tarefa', exemplo: 'terminei o dashboard', peso: 2, regras: [/\b(conclui|concluir|conclua|terminei|termina|finalizei|finaliza|acabei|feito|feita|fiz|entreguei|marca como feit\w*)\b/, /\bja (mandei|enviei|resolvi|revisei|fechei|publiquei|atualizei|montei)\b/],
     run: ({ d, text }) => {
       const t = findTaskByText(d, text)
       return t ? { acoes: [{ tipo: 'concluir', id: t.id }], texto: `Uhuu! 🎉 Marco “${t.title}” como concluída?` } : { acoes: [], texto: 'Qual tarefa você terminou? Diga um pedaço do nome.' }
     } },
-  { id: 'dia', label: 'Ver a agenda de um dia', exemplo: 'o que tenho amanhã?', regras: [/\b(hoje|amanha|agenda|compromisso|reunio|reuniao|o que tenho|tenho o que|dia)\b/, /\b(segunda|terca|quarta|quinta|sexta|sabado|domingo|\d{1,2}\/\d{1,2})\b/],
+  { id: 'dia', label: 'Ver a agenda de um dia', exemplo: 'o que tenho amanhã?', regras: [/\b(hoje|amanha|agenda|compromisso|reunio|reuniao|o que tenho|tenho o que|dia)\b/, /\b(segunda|terca|quarta|quinta|sexta|sabado|domingo|\d{1,2}\/\d{1,2})\b/, /\bresumo (do meu dia|de hoje)\b/, /\bresumo (do meu dia|de hoje)\b/],
     run: ({ d, text, now }) => ({ acoes: [], texto: dayText(d, parseQuick(clean(text), d.projects, now).date ?? today(now), now) }) },
   { id: 'semana', label: 'Resumo da semana', exemplo: 'como está minha semana?', regras: [/\b(semana|proximos dias|7 dias)\b/],
     run: ({ d, now }) => ({ acoes: [], texto: `Sua semana:\n${Array.from({ length: 7 }, (_, i) => { const ds = iso(addDays(now, i)), e = eventsOn(d.events, ds).length, t = open(d).filter(x => x.due === ds).length; return `• ${WD[addDays(now, i).getDay()].slice(0, 3)} ${fmt(ds)}: ${e || t ? [e && plural(e, 'compromisso', 'compromissos'), t && plural(t, 'entrega', 'entregas')].filter(Boolean).join(' · ') : 'livre'}` }).join('\n')}` }) },
+  { id: 'lista_feitas', label: 'Ver o que já concluí', exemplo: 'o que eu terminei essa semana?', peso: 5, regras: [/\b(o que|quais|que|quais tarefas|que tarefas)( e que)?( eu)?( ja)? (terminei|conclui|fiz|entreguei|finalizei)\b/, /^(?!quant).*\b(tarefas|entregas) (que )?(eu )?(ja )?(concluidas|terminadas|feitas|fiz|terminei|conclui)\b/],
+    run: ({ d, n, now }) => {
+      const hoje = today(now), ini = iso(startOfWeek(now, d.settings.weekStart))
+      const [de, ate, nome] = /\bontem\b/.test(n) ? [iso(addDays(now, -1)), iso(addDays(now, -1)), 'ontem'] : /\bhoje\b/.test(n) ? [hoje, hoje, 'hoje'] : /\bmes\b/.test(n) ? [hoje.slice(0, 8) + '01', hoje, 'neste mês']
+        : /semana (passada|anterior)/.test(n) ? [iso(addDays(startOfWeek(now, d.settings.weekStart), -7)), iso(addDays(startOfWeek(now, d.settings.weekStart), -1)), 'na semana passada'] : [ini, hoje, 'nesta semana']
+      const xs = d.tasks.filter(t => t.status === 'done' && t.doneAt && t.doneAt.slice(0, 10) >= de && t.doneAt.slice(0, 10) <= ate).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!))
+      return { acoes: [], texto: xs.length ? `Você concluiu ${plural(xs.length, 'tarefa', 'tarefas')} ${nome}:\n${list(xs.slice(0, 20).map(t => `${t.title} (${fmt(t.doneAt!.slice(0, 10))})`), '')}` : `Nenhuma tarefa concluída ${nome} ainda.` }
+    } },
+  { id: 'esperando', label: 'Ver de quem espero resposta', exemplo: 'de quem estou esperando resposta?', peso: 5, regras: [/\b(quem|quais|o que|que)\b.*\b(esperando|aguardando|me deve\w*)\b/, /\b(esperando|aguardando) (resposta|retorno)\b/],
+    run: ({ d, now }) => {
+      const xs = open(d).filter(t => t.esperando).sort((a, b) => a.esperando!.desde.localeCompare(b.esperando!.desde))
+      return { acoes: [], texto: xs.length ? `Você está esperando:\n${list(xs.map(t => { const n = Math.max(0, Math.round((new Date(today(now) + 'T12:00').getTime() - new Date(t.esperando!.desde.slice(0, 10) + 'T12:00').getTime()) / 864e5)); return `**${t.esperando!.quem}**: ${t.title} (há ${plural(n, 'dia', 'dias')})` }), '')}\n\nQuer que eu escreva a cobrança? Diga “escreve a cobrança de [tarefa]”.` : 'Ninguém está te devendo resposta. Para marcar, abra a tarefa e preencha “Esperando por”.' }
+    } },
+  { id: 'lembretes', label: 'Ver meus lembretes', exemplo: 'quais lembretes eu tenho?', peso: 5, regras: [/\b(quais|meus|ver|mostra|que|tenho)\b.*\blembretes\b/],
+    run: ({ d, now }) => {
+      const xs = (d.lembretes ?? []).filter(l => !l.done && (l.lugar || new Date(l.at) >= now)).sort((a, b) => a.at.localeCompare(b.at))
+      return { acoes: [], texto: xs.length ? `Seus lembretes 🔔\n${list(xs.slice(0, 15).map(l => { if (l.lugar) return `${l.texto} (ao chegar em ${d.settings.lugares?.find(x => x.id === l.lugar)?.nome ?? 'um lugar salvo'})`; const x = new Date(l.at), ds = iso(x); return `${l.texto}: ${ds === today(now) ? 'hoje' : ds === iso(addDays(now, 1)) ? 'amanhã' : `${WD[x.getDay()].toLowerCase()}, ${fmt(ds)}`} às ${hhmm(x.getHours() * 60 + x.getMinutes())}` }), '')}` : 'Nenhum lembrete marcado. Diga, por exemplo, “me lembra de ligar pro fornecedor às 15h”.' }
+    } },
   { id: 'atrasadas', label: 'Ver o que está atrasado', exemplo: 'o que está atrasado?', regras: [/\b(atrasad|atraso|vencid|passou do prazo|passaram do prazo|perdi o prazo|fora do prazo)\w*/, /\b(passaram|passou|estourou|estouraram) (do|o) prazo\b/],
     run: ({ d, now }) => { const m = metrics(d); if (m.overdue >= 3) return { acoes: [], texto: `Estão atrasadas (${m.overdue}):\n\n| Tarefa | Era para | Atraso |\n|---|---|---|\n${m.overdueList.slice(0, 12).map(t => `| ${t.title.replace(/\|/g, '/')} | ${fmt(t.due)} | ${Math.round((new Date(today(now) + 'T12:00').getTime() - new Date(t.due + 'T12:00').getTime()) / 864e5)} dias |`).join('\n')}\n\nQuer que eu adie? Diga “adia [tarefa] para [dia]”.` }
-      return { acoes: [], texto: m.overdue ? `Estão atrasadas:\n${list(m.overdueList.map(t => `${t.title} — era ${fmt(t.due)}`), '')}\n\nQuer que eu adie? Diga “adia [tarefa] para [dia]”.` : 'Nada atrasado! 🎉' } } },
+      return { acoes: [], texto: m.overdue ? `Estão atrasadas:\n${list(m.overdueList.map(t => `${t.title}: era ${fmt(t.due)}, ${plural(Math.round((new Date(today(now) + 'T12:00').getTime() - new Date(t.due + 'T12:00').getTime()) / 864e5), 'dia', 'dias')} de atraso`), '')}\n\nQuer que eu adie? Diga “adia [tarefa] para [dia]”.` : 'Nada atrasado! 🎉' } } },
   { id: 'prioridade', label: 'O que fazer agora', exemplo: 'por onde eu começo?', regras: [/\b(prioridade|priorizar|comeco|começo|agora|primeiro|urgente|importante|o que (eu )?faco)\b/],
     run: ({ d, now }) => { const top = priorities(d, now).slice(0, 3); return { acoes: [], texto: top.length ? `Eu começaria por:\n${top.map((t, i) => `${i + 1}. ${t.title}${t.due ? ` — ${fmt(t.due)}` : ''}${t.priority === 'alta' ? ' 🔥' : ''}`).join('\n')}` : 'Nenhuma tarefa aberta. Aproveita! ☕' } } },
   { id: 'risco', label: 'Ver o que está em risco', exemplo: 'tem algo em risco?', regras: [/\b(risco|arriscad|perigo|apertad)\w*/],
@@ -265,7 +291,7 @@ export const INTENTS: Intent[] = [
       const hits = [...d.notes, ...diarioComoNotas(d)].filter(n => !n.trashed && !n.privada && q.some(w => norm(n.title + ' ' + n.body).includes(w))).slice(0, 6)
       return { acoes: [], texto: hits.length ? `Achei nas notas:\n${list(hits.map(n => `${n.icon ?? '📄'} ${n.title}`), '')}` : `Não achei nada sobre “${q.join(' ')}” nas notas.` }
     } },
-  { id: 'lembrete', label: 'Criar um lembrete', exemplo: 'me lembra de ligar pro fornecedor às 15h', peso: 3, regras: [/\b(me lembr\w*|lembre-me|me avis\w*|lembrete|me notific\w*)\b/],
+  { id: 'lembrete', label: 'Criar um lembrete', exemplo: 'me lembra de ligar pro fornecedor às 15h', peso: 3, regras: [/\b(me lembr\w*|lembre-me|me avis\w*|lembrete|me notific\w*|nao (me )?deix\w* (eu )?esquecer)\b/],
     run: ({ d, text, now }) => {
       const lg = lugarNoTexto(text, d.settings.lugares)
       if (lg.lugar) { const r = reminderFrom(d, lg.resto, now); return { acoes: [{ tipo: 'lembrete', texto: r.texto, at: LONGE, lugar: lg.lugar.id, lugarNome: lg.lugar.nome }], texto: `Combinado! Te aviso quando você chegar em ${lg.lugar.nome} 📍` } }
@@ -346,9 +372,12 @@ const BASE: Record<string, string[]> = {
     'bota na lista', 'tenho que entregar', 'inclui uma atividade', 'registra uma pendencia', 'cadastra tarefa', 'quero adicionar uma tarefa', 'nova atividade pra sexta'],
   mover: ['adia essa tarefa', 'muda o prazo', 'passa pra semana que vem', 'empurra pra segunda', 'remarca o relatorio', 'joga pra frente', 'prorroga a entrega', 'nao vou conseguir hoje deixa pra amanha', 'troca a data', 'atrasa um dia'],
   concluir: ['terminei', 'ja fiz', 'pode marcar como feito', 'finalizei o relatorio', 'acabei', 'entreguei', 'pronto ta feito', 'resolvido', 'consegui terminar', 'fechei a planilha', 'enviei o relatorio'],
-  dia: ['o que tenho hoje', 'minha agenda', 'tenho reuniao amanha', 'quais compromissos', 'o que tem pra sexta', 'como ta meu dia', 'tenho algo marcado', 'que horas e a reuniao', 'qual meu proximo compromisso', 'to livre amanha'],
+  dia: ['o que tenho hoje', 'minha agenda', 'tenho reuniao amanha', 'quais compromissos', 'o que tem pra sexta', 'como ta meu dia', 'tenho algo marcado', 'que horas e a reuniao', 'qual meu proximo compromisso', 'to livre amanha', 'resumo do meu dia', 'me da um resumo do dia'],
   semana: ['como esta minha semana', 'proximos dias', 'visao da semana', 'resumo da semana', 'o que vem por ai', 'agenda da semana', 'semana que vem ta cheia'],
-  atrasadas: ['o que esta atrasado', 'tarefas vencidas', 'perdi algum prazo', 'o que passou do prazo', 'pendencias atrasadas', 'to devendo alguma coisa', 'esqueci algo', 'o que ficou pra tras'],
+  atrasadas: ['o que esta atrasado', 'tarefas vencidas', 'perdi algum prazo', 'o que passou do prazo', 'pendencias atrasadas', 'to devendo alguma coisa', 'esqueci algo', 'o que ficou pra tras', 'quais tarefas estao atrasadas e ha quantos dias'],
+  lista_feitas: ['o que eu terminei essa semana', 'o que eu fiz hoje', 'quais tarefas conclui', 'tarefas concluidas do mes', 'o que entreguei ontem', 'o que ja fiz esse mes'],
+  esperando: ['de quem estou esperando resposta', 'quem esta me devendo retorno', 'o que estou aguardando', 'quais tarefas estao esperando alguem'],
+  lembretes: ['quais lembretes eu tenho', 'meus lembretes', 'mostra os lembretes marcados', 'que lembretes tenho hoje'],
   prioridade: ['por onde comeco', 'o que faco agora', 'qual a prioridade', 'o que e mais urgente', 'me da um foco', 'to perdida', 'o que e mais importante', 'qual a proxima tarefa', 'me orienta'],
   risco: ['tem algo em risco', 'o que pode atrasar', 'ta apertado', 'algum perigo', 'vou dar conta', 'tem gargalo', 'capacidade da semana'],
   progresso: ['como estou indo', 'meus numeros', 'quantas tarefas tenho', 'meu desempenho', 'estou produtiva', 'quantas entreguei', 'meu otif', 'minha taxa de entrega'],
@@ -369,6 +398,17 @@ const BASE: Record<string, string[]> = {
 /** Quanto o modelo acerta frases que nunca viu (validação "deixa um de fora"), em %. */
 /** Exemplos de fábrica + o exemplo e o nome de cada intenção. */
 const TREINO: Record<string, string[]> = Object.fromEntries(Object.entries(BASE).map(([k, xs]) => { const i = INTENTS.find(x => x.id === k); return [k, i ? [...xs, i.exemplo, i.label] : xs] }))
+/** datas, dias e palavras de ligação que não mudam o assunto do pedido */
+const NEUTRA = /^(hoje|amanha|ontem|segunda|terca|quarta|quinta|sexta|sabado|domingo|feira|dia|semana|mes|proxim[ao]s?|que|vem|passad[ao]|favor|por|oque|quais|qual|mim|gente|aqui|sou|sera|algo|alguma|coisa|coisas|\d[\d/:h]*)$/
+/**
+ * A frase inteira é sobre esta intenção? "o que está atrasado?" sim; "o que falta no relatório de OTIF?" não (sobra "falta", "otif").
+ * Quando sobra assunto, a resposta pronta das regras não serve e o cérebro grande responde.
+ */
+export function coberta(text: string, intent: string): boolean {
+  const i = INTENTS.find(x => x.id === intent); if (!i) return false
+  const conhecidas = new Set([...(TREINO[intent] ?? []), ...INTENTS.filter(x => x.id === intent).flatMap(x => [x.exemplo, x.label])].flatMap(words))
+  return words(text).every(w => NEUTRA.test(w) || conhecidas.has(w) || (w.length > 4 && [...conhecidas].some(c => c.length > 4 && c.slice(0, 5) === w.slice(0, 5))))
+}
 const amostras = (taught: Taught[]) => [...Object.entries(TREINO).flatMap(([label, xs]) => xs.map(text => ({ text, label }))), ...taught.map(t => ({ text: t.frase, label: t.intent, weight: t.peso ?? 2 }))]
 export const brainAccuracy = (taught: Taught[] = []) => Math.round(accuracy(amostras(taught)) * 100)
 /** A mesma medida sem travar a tela (null = cancelada no meio). */

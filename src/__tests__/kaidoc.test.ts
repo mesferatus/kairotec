@@ -21,7 +21,7 @@ describe('Kai nas páginas', () => {
   it('extrai tarefas de checklist aberto e do texto', () => {
     const a = extractActions(d, page)
     expect(a).toEqual(expect.arrayContaining([{ tipo: 'criar_tarefa', titulo: 'Atualizar o painel de lead time' }, expect.objectContaining({ tipo: 'criar_tarefa', titulo: expect.stringMatching(/curva ABC/) })]))
-    expect(a.some(x => 'titulo' in x && /Enviar ata/.test(x.titulo))).toBe(false)
+    expect(a.some(x => 'titulo' in x && /Enviar ata/.test(x.titulo ?? ''))).toBe(false)
   })
   it('checklist e tags', () => {
     expect(toChecklist('comprar café, revisar KPIs e depois mandar email; ligar pro fornecedor')).toEqual(['comprar café', 'revisar KPIs e depois mandar email', 'ligar pro fornecedor'])

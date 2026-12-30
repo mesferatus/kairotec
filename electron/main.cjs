@@ -476,7 +476,7 @@ ipcMain.handle('kairotec:cerebro-arquivo', () => cerebro.escolherArquivo())
 ipcMain.handle('kairotec:cerebro-conversar', (e, msgs, opts) => cerebro.conversar(Array.isArray(msgs) ? msgs : [], opts || {},
   opts?.aosPoucos ? t => { if (!e.sender.isDestroyed()) e.sender.send('kairotec:cerebro-pedaco', t) } : undefined))
 ipcMain.handle('kairotec:cerebro-desligar', () => cerebro.descarregar())
-ipcMain.handle('kairotec:cerebro-aquecer', () => cerebro.aquecer())
+ipcMain.handle('kairotec:cerebro-aquecer', (_e, instrucoes) => cerebro.aquecer(typeof instrucoes === 'string' ? instrucoes : undefined))
 ipcMain.handle('kairotec:procurar-update', async () => {
   const atual = app.getVersion()
   if (!atualizador) return { estado: 'dev', atual }
