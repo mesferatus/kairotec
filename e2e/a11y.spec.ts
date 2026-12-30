@@ -31,7 +31,8 @@ test('telas principais sem problemas graves de acessibilidade', async ({ page })
 })
 
 const TEMAS = ['kai', 'cafe', 'vinho', 'oliva', 'noite', 'creme', 'morango', 'nuvem', 'jardim', 'lavanda', 'bruxinha', 'gotico', 'abobora', 'menta', 'oceano', 'sakura', 'meianoite', 'aurora', 'grafite', 'floresta', 'cereja', 'ambar', 'galaxia', 'neon', 'chocolate', 'petroleo', 'vulcao', 'uva', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'papel', 'matcha', 'contraste', 'show', 'praia', 'festa', 'escritorio', 'realeza', 'espaco', 'primavera', 'cozinha', 'magia', 'atelie',
-  'pirata', 'faroeste', 'misterio', 'sereia', 'fada', 'ninja', 'viking', 'colmeia', 'gatinho', 'jurassico', 'lagoa', 'formatura', 'clinica', 'arcade', 'anjo', 'unicornio', 'heroina', 'brasil', 'chuva', 'bambu']
+  'pirata', 'faroeste', 'misterio', 'sereia', 'fada', 'ninja', 'viking', 'colmeia', 'gatinho', 'jurassico', 'lagoa', 'formatura', 'clinica', 'arcade', 'anjo', 'unicornio', 'heroina', 'brasil', 'chuva', 'bambu',
+  'taro', 'cristais', 'eclipse', 'oraculo', 'fenix', 'dragao', 'bosque', 'zodiaco', 'kitsune', 'fantasma', 'alquimia', 'mariposa']
 for (const tema of TEMAS) {
   test(`contraste no tema ${tema}`, async ({ page }) => {
     await abrir(page, tema)

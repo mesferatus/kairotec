@@ -4,7 +4,8 @@ import { KAI_LEVELS, itensVisiveis, kaiLevel, lugaresLivres, roupaVenceTema } fr
 import { DO_TEMA, TEMAS_ROUPA, aoTrocarTema, roupaDaKai, roupaDoTema, soltarRoupaPresa } from '../lib/temasRoupa'
 import { THEMES, LIGHT, temaExiste } from '../lib/temas'
 import { OUTFITS } from '../lib/wellbeing'
-import { DOODLES } from '../lib/art'
+import { DOODLES, ornato } from '../lib/art'
+import { TRUQUES, TRUQUE_DO_TEMA, ehTruque, truquePedido } from '../lib/truques'
 import { runIntent } from '../lib/kai'
 import type { Data } from '../lib/types'
 
@@ -12,8 +13,8 @@ const css = readFileSync('src/index.css', 'utf8'), desenhos = readFileSync('src/
 
 describe('fantasias e temas da Kai', () => {
   it('cada fantasia tem nome, desenho, cores no CSS e desenho de fundo', () => {
-    const f = TEMAS_ROUPA.filter(t => t.fantasia)
-    expect(f).toHaveLength(20)
+    const f = TEMAS_ROUPA.filter(t => t.fantasia || t.mistico)
+    expect(f).toHaveLength(32)
     for (const t of f) {
       expect(OUTFITS[t.roupa], t.roupa).toBeTruthy()
       expect(desenhos, t.roupa).toContain(`case '${t.roupa}':`)
@@ -25,6 +26,12 @@ describe('fantasias e temas da Kai', () => {
       expect(roupaDoTema(t.id)).toBe(t.roupa)
     }
   })
+  it('tema místico tem enfeite próprio e um truque que combina', () => {
+    for (const t of TEMAS_ROUPA.filter(x => x.mistico)) {
+      expect(ornato(t.id), t.id).toContain('svg'); expect(t.glifo, t.id).toBeTruthy()
+      if (t.id !== 'dragao') expect(ehTruque(TRUQUE_DO_TEMA[t.id]), t.id).toBe(true) // o dragão solta fumacinha
+    }
+  })
   it('não repete tema nem roupa', () => {
     expect(new Set(THEMES.map(t => t.id)).size).toBe(THEMES.length)
     expect(new Set(TEMAS_ROUPA.map(t => t.roupa)).size).toBe(TEMAS_ROUPA.length)
@@ -34,6 +41,7 @@ describe('fantasias e temas da Kai', () => {
     expect(runIntent('tema', d, 'muda o tema para chuva').tema).toBe('chuva')
     expect(runIntent('tema', d, 'muda o tema para uva').tema).toBe('uva')
     expect(runIntent('tema', d, 'muda o tema para sereia').tema).toBe('sereia')
+    for (const [f, id] of [['tarô', 'taro'], ['dragão', 'dragao'], ['fênix', 'fenix'], ['oráculo', 'oraculo'], ['bosque encantado', 'bosque'], ['zodíaco', 'zodiaco'], ['raposa', 'kitsune'], ['mariposa lunar', 'mariposa'], ['fantasminha', 'fantasma']]) expect(runIntent('tema', d, `muda o tema para ${f}`).tema, f).toBe(id)
   })
   it('reabrir o app mantém o tema escolhido; só troca se ele não existe', () => {
     for (const t of THEMES) expect(temaExiste(t.id)).toBe(true)
@@ -41,12 +49,23 @@ describe('fantasias e temas da Kai', () => {
   })
 })
 
+describe('truques da Kai', () => {
+  it('entende o pedido na conversa', () => {
+    for (const [f, id] of [['Kai, voa de vassoura!', 'vassoura'], ['mostra a bola de cristal', 'bola'], ['levita', 'levita'], ['faz um feitiço', 'feitico'], ['bebe uma poção', 'pocao'], ['vira fantasma', 'some'], ['abre as cartas', 'cartas'], ['se teletransporta', 'teleporta'], ['faz um pedido', 'desejo'], ['vira três', 'gemeas'], ['renasce', 'renasce'], ['chama as borboletas', 'borboletas']]) expect(truquePedido(f)?.id, f).toBe(id)
+    for (const f of ['faz um truque', 'Faz uma mágica, Kai!', 'faz outro truque', 'me mostra um truque']) expect(truquePedido(f, () => 0), f).toBe(TRUQUES[0])
+  })
+  it('não confunde com tarefa, tema ou pergunta', () => {
+    for (const f of ['comprar vassoura amanhã', 'muda o tema para magia', 'faz um pedido de compra para o fornecedor sexta', 'faz um pedido de compra', 'faz um relatório', 'cria tarefa levitar a caixa', 'tira as cartas do correio segunda', 'faz o truque da planilha sexta'])
+      expect(truquePedido(f), f).toBeUndefined()
+  })
+})
+
 describe('níveis da Kai', () => {
   it('sobem em ordem e param no último', () => {
     const xs = KAI_LEVELS.map(l => l.xp)
-    expect(xs).toEqual([...xs].sort((a, b) => a - b)); expect(KAI_LEVELS).toHaveLength(16)
+    expect(xs).toEqual([...xs].sort((a, b) => a - b)); expect(KAI_LEVELS).toHaveLength(20)
     expect(kaiLevel(0).n).toBe(1); expect(kaiLevel(400).n).toBe(6); expect(kaiLevel(649).n).toBe(6); expect(kaiLevel(650).n).toBe(7)
-    expect(kaiLevel(99999)).toMatchObject({ n: 16, pct: 100, next: undefined })
+    expect(kaiLevel(99999)).toMatchObject({ n: 20, pct: 100, next: undefined })
   })
   it('cada acessório liga e desliga; o antigo volta quando o novo sai', () => {
     expect([...itensVisiveis(1)]).toEqual([])

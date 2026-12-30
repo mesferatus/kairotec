@@ -16,6 +16,10 @@ export const KAI_LEVELS = [
   { id: 'anel', xp: 4300, name: 'Kai planetária', item: 'anel de planeta', icone: '🪐' },
   { id: 'planetas', xp: 5200, name: 'Kai galáctica', item: 'planetinhas em órbita', icone: '🌌' },
   { id: 'aura', xp: 6200, name: 'Kai infinita', item: 'aura dourada', icone: '♾️' },
+  { id: 'gema', xp: 7300, name: 'Kai vidente', item: 'gema na testa', icone: '💎' },
+  { id: 'borboletas', xp: 8500, name: 'Kai feiticeira', item: 'borboletas de luz', icone: '🦋' },
+  { id: 'luas', xp: 9800, name: 'Kai mística', item: 'arco das luas', icone: '🌗' },
+  { id: 'circulo', xp: 11200, name: 'Kai eterna', item: 'círculo mágico', icone: '🔯' },
 ]
 export const kaiLevel = (xp = 0) => {
   let i = 0; while (i + 1 < KAI_LEVELS.length && xp >= KAI_LEVELS[i + 1].xp) i++
@@ -39,10 +43,11 @@ export function itensVisiveis(lv: number, desligados: string[] = [], postos: str
  * está vestida (senão os óculos do nível 4 apareciam por cima do tapa-olho, a coroa por cima do chapéu…).
  */
 const CABECA = new Set(['festa', 'coroa', 'natal', 'anonovo', 'halloween', 'junina', 'pascoa', 'chef', 'mago', 'boina', 'astronauta', 'flor',
-  'pirata', 'cowboy', 'detetive', 'sereia', 'fada', 'ninja', 'viking', 'abelha', 'dino', 'sapo', 'formatura', 'medica', 'anjo', 'unicornio', 'torcida', 'chuva', 'gatinho', 'panda'])
+  'pirata', 'cowboy', 'detetive', 'sereia', 'fada', 'ninja', 'viking', 'abelha', 'dino', 'sapo', 'formatura', 'medica', 'anjo', 'unicornio', 'torcida', 'chuva', 'gatinho', 'panda',
+  'cartomante', 'cristais', 'eclipse', 'oraculo', 'fenix', 'dragao', 'cogumelo', 'zodiaco', 'kitsune', 'fantasma', 'alquimista', 'mariposa'])
 const ROSTO = new Set(['oculos', 'carnaval', 'pirata', 'ninja', 'gamer', 'heroina', 'panda', 'dino', 'sapo', 'chuva'])
-const PESCOCO = new Set(['gravata', 'natal', 'cowboy', 'abelha', 'gatinho', 'medica', 'heroina', 'torcida', 'ninja', 'dino', 'sapo', 'chuva', 'panda'])
-const COSTAS = new Set(['sereia', 'fada', 'abelha', 'anjo', 'heroina'])
+const PESCOCO = new Set(['gravata', 'natal', 'cowboy', 'abelha', 'gatinho', 'medica', 'heroina', 'torcida', 'ninja', 'dino', 'sapo', 'chuva', 'panda', 'fantasma'])
+const COSTAS = new Set(['sereia', 'fada', 'abelha', 'anjo', 'heroina', 'eclipse', 'fenix', 'dragao', 'zodiaco', 'kitsune', 'mariposa'])
 /** Quais lugares estão livres para os acessórios de nível com esta roupinha. */
 export const lugaresLivres = (roupa?: string) => ({ cabeca: !CABECA.has(roupa ?? ''), rosto: !ROSTO.has(roupa ?? ''), pescoco: !PESCOCO.has(roupa ?? ''), costas: !COSTAS.has(roupa ?? '') })
 /**

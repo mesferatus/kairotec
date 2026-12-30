@@ -6,6 +6,11 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30d', data: '30/12/2026', itens: [
+    '🔮 12 temas místicos, cada um com fantasia da Kai, fundo, enfeites nas telas e música: Tarô, Cristais, Eclipse, Oráculo, Fênix, Dragão, Bosque, Zodíaco, Kitsune, Fantasminha, Alquimia e Mariposa.',
+    '🪄 A Kai aprendeu 12 truques: levita, voa de vassoura, lê a bola de cristal, vira três… Diga “faz um truque” ou abra Truques na tela dela.',
+    '🦋 Enfeites novos: gema na testa, borboletas de luz, arco das luas e círculo mágico, além de bichinhos, brilhos, fundos e um som de feitiço na Lojinha.',
+  ] },
   { id: '2026-12-30c', data: '30/12/2026', itens: [
     '🧾 O Recibo do dia voltou a abrir na área de trabalho do PC, e está em Ajustes → Widgets → Adicionar.',
     '📱 Novo no Android: a impressorinha como widget da tela inicial. Instale o app novo e toque em Adicionar em Ajustes → Widgets.',

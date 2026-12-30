@@ -38,6 +38,18 @@ export const ITENS_LOJA: ItemLoja[] = [
   { id: 'festa-abobora', cat: 'festa', nome: 'Abóboras', icone: '🎃', desc: 'Comemorações com abóboras' },
   { id: 'aura-lua', cat: 'aura', nome: 'Luar', icone: '🌙', desc: 'A Kai fica na luz do luar' },
   { id: 'pet-rena', cat: 'pet', nome: 'Renazinha', icone: '🦌', desc: 'Uma renazinha do lado da Kai' },
+  { id: 'festa-magia', cat: 'festa', nome: 'Bolas de cristal', icone: '🔮', desc: 'Comemorações com magia no ar' },
+  { id: 'festa-borboletas', cat: 'festa', nome: 'Revoada de borboletas', icone: '🦋', desc: 'Comemorações com borboletas' },
+  { id: 'pet-coruja', cat: 'pet', nome: 'Corujinha', icone: '🦉', desc: 'Uma coruja sábia perto da Kai' },
+  { id: 'pet-dragao', cat: 'pet', nome: 'Dragãozinho', icone: '🐉', desc: 'Um dragãozinho de estimação' },
+  { id: 'pet-fantasma', cat: 'pet', nome: 'Fantasminha', icone: '👻', desc: 'Um fantasminha camarada' },
+  { id: 'pet-raposa', cat: 'pet', nome: 'Raposinha', icone: '🦊', desc: 'Uma raposinha esperta' },
+  { id: 'aura-magia', cat: 'aura', nome: 'Névoa mágica', icone: '💜', desc: 'Um brilho lilás e azul em volta da Kai' },
+  { id: 'aura-fogo', cat: 'aura', nome: 'Chama viva', icone: '🔥', desc: 'A Kai brilha como brasa' },
+  { id: 'som-feitico', cat: 'som', nome: 'Feitiço', icone: '🪄', desc: 'Concluir tarefa solta um feitiço' },
+  { id: 'fundo-luas', cat: 'fundo', nome: 'Luas e estrelas', icone: '🌙', desc: 'Luazinhas brilhando no fundo' },
+  { id: 'fundo-borboletas', cat: 'fundo', nome: 'Borboletas', icone: '🦋', desc: 'Borboletas passeando no fundo' },
+  { id: 'fundo-brasas', cat: 'fundo', nome: 'Brasas', icone: '🔥', desc: 'Faíscas subindo devagar' },
 ]
 export const NOMES_CAT: Record<CategoriaLoja, string> = { festa: '🎉 Comemoração', pet: '🐾 Bichinho', aura: '✨ Brilho', som: '🔊 Som de concluir', fundo: '🌌 Fundo animado' }
 

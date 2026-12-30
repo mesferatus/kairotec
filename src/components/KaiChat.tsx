@@ -24,10 +24,11 @@ import { lerAnexo, type Anexo } from '../lib/anexo'
 import { requestNote } from '../lib/nav'
 import { duplicadas, frequentes, pautaDoProjeto, resumoLocal, tarefasDaAta } from '../lib/kaiextras'
 import { Ic } from './Ic'
+import { TRUQUES, truquePedido } from '../lib/truques'
 import { comIcones } from '../lib/comIcones'
 
 /** Toque na Kai dentro da conversa: um gesto surpresa. */
-const BRINCAR: KaiAct[] = ['hop', 'spin', 'jelly', 'heart', 'flip', 'wiggle', 'tada', 'boop', 'bow', 'roll', 'sing', 'peek']
+const BRINCAR: KaiAct[] = ['hop', 'spin', 'jelly', 'heart', 'flip', 'wiggle', 'tada', 'boop', 'bow', 'roll', 'sing', 'peek', ...TRUQUES.map(t => t.id)]
 /** Sugestões embaixo da caixa: mudam com a hora do dia (e sexta à tarde tem revisão). */
 const chipsDaHora = (agora = new Date()) => {
   const h = agora.getHours(), sexta = agora.getDay() === 5
@@ -128,6 +129,9 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       setTimeout(() => kaiDo('dance'), 400); setMood('happy')
       return answer({ acoes: [], intent: 'danca', texto: ['Solta o som! 💃', 'Olha o passinho! 🕺', 'Bora dançar!'][Math.floor(Math.random() * 3)] + ` 🎵 “${nomeDaMusica(data.settings.theme)}”, a música deste tema.` }, pedido)
     }
+    // "faz um truque", "voa de vassoura": a Kai faz na hora
+    const tq = anexo ? undefined : truquePedido(pedido)
+    if (tq) { setTimeout(() => kaiDo(tq.id), 400); setMood('happy'); return answer({ acoes: [], intent: 'truque', texto: `${tq.icone} ${['Olha só!', 'Atenção… lá vai!', 'Um, dois, três…'][Math.floor(Math.random() * 3)]} **${tq.nome}**.` }, pedido) }
     // "Resume: <texto>" sem o cérebro: resumo das frases principais
     const pResumo = pedido.match(/^\s*resume:\s*([\s\S]{20,})$/i)?.[1]
     if (pResumo && llmMode() === 'off') return answer({ acoes: [], intent: 'resumo-texto', texto: resumoLocal(pResumo) }, pedido)
