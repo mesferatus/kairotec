@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import type { Data } from './types'
 import { eventsOn } from './recur'
 import { visualImpressora } from './impressora'
-import { simboloUri } from './ornatos'
+import { simboloSrc } from './ornatos'
 import { redesenharWidgets } from './widgetsCelular'
 
 let last = ''
@@ -30,7 +30,7 @@ const simbolos: Record<string, string> = {}
 async function simboloPng(tema: string): Promise<string> {
   if (tema in simbolos) return simbolos[tema]
   try {
-    const img = new Image(); img.src = simboloUri(tema); await img.decode()
+    const img = new Image(); img.src = simboloSrc(tema); await img.decode()
     const c = document.createElement('canvas'); c.width = c.height = 72
     c.getContext('2d')!.drawImage(img, 0, 0, 72, 72)
     return simbolos[tema] = c.toDataURL('image/png').split(',')[1] ?? ''

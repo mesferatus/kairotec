@@ -33,7 +33,7 @@ public class ReciboTest {
     Calendar c = Calendar.getInstance();
     String hoje = String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
     JSONObject o = new JSONObject("{items:[{t:'Relatorio de estoque com um nome bem comprido',d:'" + hoje + "'},{t:'Velha',d:'2020-01-01'}],events:[{t:'Reunião diária',d:'" + hoje + "',s:'09:00'}]}");
-    o.put("impressora", new JSONObject().put("forma", forma).put("papelForma", papel).put("glifo", "✦").put("corpoA", cores[0]).put("corpoB", cores[1]).put("rotulo", cores[2]).put("papel", cores[3]));
+    o.put("impressora", new JSONObject().put("forma", forma).put("papelForma", papel).put("glifo", "✦").put("corpoA", cores[0]).put("corpoB", cores[1]).put("rotulo", cores[2]).put("papel", cores[3]).put("simbolo", "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAZUlEQVR42mNgGAUEACOxCk9E9fxHF7NYVsJIsQXYDCbFIkZKDCbGIiZqGY5LHxOtI5mJWq7HpZ++PqDU9djMoX8cjFqA1wJiyhZSczT9g4hSX6DrH5hIJtcX2PQNXH1ArRpt6AMANXssIqvgjusAAAAASUVORK5CYII="));
     android.content.SharedPreferences.Editor ed = ctx.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE).edit();
     if (dados) ed.putString("widget", o.toString()); else ed.remove("widget");
     ed.commit();

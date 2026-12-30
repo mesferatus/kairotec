@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { KaiFace } from './Kai'
 import { dayLines, type Line } from './Receipt'
 import { FORMAS, linhaSep, PAPEIS, varsImpressora, visualImpressora, type VisualImpressora } from '../lib/impressora'
-import { simboloUri } from '../lib/ornatos'
+import { simboloSrc } from '../lib/ornatos'
 import { THEMES } from '../lib/temas'
 import { semEmoji } from '../lib/comIcones'
 import type { Data, EstiloImpressora } from '../lib/types'
@@ -16,7 +16,7 @@ export function Impressora({ linhas, visiveis, imprimindo, visual: v, rotulo, ka
       <div className="rc-body">
         <span className={`rc-led ${imprimindo ? 'on' : ''}`} />
         <span className="rc-label">{rotulo}</span>
-        <img className="rc-simb" src={simboloUri(v.tema)} alt="" draggable={false} />
+        <img className="rc-simb" src={simboloSrc(v.tema)} alt="" draggable={false} />
         {botao}
       </div>
       <div className="rc-slot" />
@@ -24,9 +24,9 @@ export function Impressora({ linhas, visiveis, imprimindo, visual: v, rotulo, ka
     <div className="rc-paper-wrap" ref={papelRef}>
       <div className="rc-paper" id={id}>
         {linhas.slice(0, visiveis).map((l, i) => <div key={i} className={`rc-${l.k}`}>{l.k === 'sep' ? linhaSep(v.glifo) : l.t}</div>)}
-        {visiveis > 0 && visiveis >= linhas.length && <div className="rc-tear" />}
       </div>
     </div>
+    {visiveis > 0 && <div className="rc-tear" />}
   </div>
 }
 

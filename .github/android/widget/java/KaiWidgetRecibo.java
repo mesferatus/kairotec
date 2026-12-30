@@ -201,7 +201,7 @@ public class KaiWidgetRecibo extends AppWidgetProvider {
     try {
       byte[] png = e == null ? new byte[0] : Base64.decode(e.optString("simbolo", ""), Base64.DEFAULT);
       Bitmap s = png.length == 0 ? null : BitmapFactory.decodeByteArray(png, 0, png.length);
-      if (s != null) { p.setFilterBitmap(true); c.drawBitmap(s, null, new RectF(ix + iw - 38, iy + 9, ix + iw - 14, iy + 33), p); c.drawBitmap(s, null, new RectF(ix + 14, iy + 9, ix + 38, iy + 33), p); }
+      if (s != null) { float sy = iy + ("retro".equals(forma) ? 18 : 22); p.setFilterBitmap(true); p.setColor(corPapel); c.drawCircle(ix + iw - 28, sy, 14, p); c.drawBitmap(s, null, new RectF(ix + iw - 38, sy - 10, ix + iw - 18, sy + 10), p); }
     } catch (Exception ignored) { }
     return b;
   }
