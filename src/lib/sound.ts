@@ -3,7 +3,7 @@
  * Liga/desliga em Ajustes → Você. Volume baixinho de propósito.
  */
 import { partitura } from './musicas'
-export type Name = 'pop' | 'tap' | 'chime' | 'fanfare' | 'boing' | 'whoosh' | 'tick' | 'ding' | 'send' | 'coin' | 'danca' | 'sino-vento'
+export type Name = 'pop' | 'tap' | 'chime' | 'fanfare' | 'boing' | 'whoosh' | 'tick' | 'ding' | 'send' | 'coin' | 'danca' | 'sino-vento' | 'feitico'
 let on = true
 /** som de concluir tarefa (a loja da Kai troca) */
 let somConcluir: Name = 'pop'
@@ -20,7 +20,7 @@ function ac() {
 /* cada família de tema tem seu "timbre": o mesmo som num tom diferente */
 let tom = 1, onda: OscillatorType | undefined, temaAtual: string | undefined
 const TOM: Record<string, [number, OscillatorType?]> = { praia: [1.12], festa: [1.19, 'triangle'], show: [1.26, 'triangle'], espaco: [.84, 'sine'], galaxia: [.84, 'sine'], meianoite: [.89], noite: [.89], magia: [1.33, 'sine'], bruxinha: [1.33, 'sine'], realeza: [.94, 'triangle'], cozinha: [1.06], primavera: [1.12, 'sine'], jardim: [1.12, 'sine'], gotico: [.79, 'triangle'], neon: [1.19, 'square'],
-  arcade: [1.26, 'square'], sereia: [1.12, 'sine'], fada: [1.33, 'sine'], anjo: [1.26, 'sine'], unicornio: [1.26, 'sine'], pirata: [.89, 'triangle'], misterio: [.84, 'triangle'], viking: [.79, 'triangle'], ninja: [.89, 'triangle'], gatinho: [1.19], colmeia: [1.12, 'triangle'] }
+  arcade: [1.26, 'square'], sereia: [1.12, 'sine'], fada: [1.33, 'sine'], anjo: [1.26, 'sine'], unicornio: [1.26, 'sine'], pirata: [.89, 'triangle'], misterio: [.84, 'triangle'], viking: [.79, 'triangle'], ninja: [.89, 'triangle'], gatinho: [1.19], taro: [.94, 'triangle'], cristais: [1.33, 'sine'], eclipse: [.79, 'sine'], oraculo: [.89, 'sine'], fenix: [1.06, 'triangle'], dragao: [.79, 'triangle'], bosque: [1.12, 'sine'], zodiaco: [1.19, 'sine'], kitsune: [1.12, 'triangle'], fantasma: [.84, 'sine'], alquimia: [.94, 'sine'], mariposa: [1.26, 'sine'], colmeia: [1.12, 'triangle'] }
 export const setTemaSom = (tema?: string) => { const t = TOM[tema ?? ''] ?? [1]; tom = t[0]; onda = t[1]; temaAtual = tema }
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', vol = .08, slide?: number) {
   const c = ac(); if (!c) return
@@ -77,6 +77,7 @@ export function play(n: Name) {
       case 'tick': noise(0, .025, .05); break
       case 'danca': tocarMusica(); break
       case 'sino-vento': [1760, 2093, 1568, 2349, 1976].forEach((f, i) => tone(f, i * .12 + (i % 2) * .03, .7, 'sine', .035)); break
+      case 'feitico': [784, 932, 1175, 1397, 1865].forEach((f, i) => tone(f, i * .065, .5, 'sine', .035)); break
       case 'ding': tone(1568, 0, .5, 'sine', .07); tone(2093, .02, .6, 'sine', .03); break
     }
   } catch { /* sem áudio */ }

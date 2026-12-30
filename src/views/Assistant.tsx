@@ -3,7 +3,7 @@ import { pegarAbaKai } from '../lib/nav'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { semanticOn, setSemantic, indexNotes } from '../lib/rag'
 import { hasKey, llmMode, llmModel, LOCAL_MODELS, setLlm, webgpuOk, loadLocal, serverUrl, serverModel, SERVER_URL, SERVER_MODEL, pcBrain, PC_BRAIN, type LlmMode } from '../lib/llm'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
@@ -14,7 +14,8 @@ import { KaiFace, kaiDo, kaiLevel, KAI_LEVELS, OutfitPreview } from '../componen
 import { itensLigados, itensVisiveis, TROCADO_POR } from '../lib/niveis'
 import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
-import { DO_TEMA, TEMAS_ROUPA, roupaDaKai, temaDaRoupa } from '../lib/temasRoupa'
+import { DO_TEMA, TEMAS_ROUPA, roupaDaKai, temaDaRoupa, type TemaRoupa } from '../lib/temasRoupa'
+import { TRUQUES } from '../lib/truques'
 import { ITENS_LOJA, NOMES_CAT, itemEmUso, type CategoriaLoja } from '../lib/loja'
 import { iso } from '../lib/date'
 import { season } from '../lib/life'
@@ -158,14 +159,20 @@ export default function Assistant() {
               {tm && <button className={`ko-tema-b ${data.settings.theme === tm.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: tm.id, kaiOutfit: DO_TEMA, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${tm.name} (a Kai já vem vestida)`}>🎨 {tm.name}</button>}
             </div> })}
           </div>
-          <b className="ko-sub">🎭 Fantasias</b>
+          {([['🔮 Místicas', t => t.mistico], ['🎭 Fantasias', t => t.fantasia]] as [string, (t: TemaRoupa) => boolean | undefined][]).map(([nome, da]) => <Fragment key={nome}><b className="ko-sub">{nome}</b>
           <div className="kai-ward">
-            {TEMAS_ROUPA.filter(t => t.fantasia).map(t => <div key={t.id} className="ko-wrap">
+            {TEMAS_ROUPA.filter(da).map(t => <div key={t.id} className="ko-wrap">
               <button title={OUTFITS[t.roupa]} className={`kai-outfit ${vestida === t.roupa ? 'on' : ''}`} onClick={() => { setSettings({ kaiOutfit: t.roupa }); play('pop') }}>
                 <span className="ko-face"><OutfitPreview o={t.roupa} /></span><small>{OUTFITS[t.roupa].replace(/ \S+$/, '')}</small></button>
               <button className={`ko-tema-b ${data.settings.theme === t.id ? 'on' : ''}`} onClick={() => { setSettings({ theme: t.id, kaiOutfit: DO_TEMA, temaAuto: undefined }); play('chime') }} title={`Usar o tema ${t.name} (a Kai já vem vestida)`}>🎨 {t.name}</button>
             </div>)}
-          </div>
+          </div></Fragment>)}
+        </Dobra>
+        <Dobra titulo="🪄 Truques da Kai" sub={`${TRUQUES.length} truques mágicos · toque para ver`} {...dobra('truques')}>
+          <small className="muted">Ela também faz sozinha de vez em quando, ou quando você pede “faz um truque”.</small>
+          <div className="truques">{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => {
+            const kai = document.querySelector('.ai-topo'); if (kai && kai.getBoundingClientRect().top < 60) kai.scrollIntoView({ block: 'center', behavior: 'smooth' }) // no celular a Kai fica lá em cima
+            kaiDo(t.id) }}><span className="loja-e">{t.icone}</span><small>{t.nome}</small></button>)}</div>
         </Dobra>
         <Dobra titulo="🛍️ Lojinha da Kai" sub="bichinhos, brilhos, sons e fundos · tudo livre" {...dobra('loja')}>
           {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => { const emUso = itemEmUso(data, cat)?.id; return <div key={cat} className="loja-cat">

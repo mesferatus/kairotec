@@ -109,6 +109,19 @@ export const MUSICAS: Record<string, Musica> = {
   brasil: ['Gol de placa', 'samba', 67, 'maior', '4.45.4.2 0.24.5.. 6.65.4.2 3.21.0..', '0514'],
   chuva: ['Pulando poças', 'jazz', 72, 'penta', '0..2.3 5..3.2 3..5.7 5.32.0', '0230'],
   bambu: ['Soneca do panda', 'sinos', 62, 'penta', '0---2- 3---5- 3-2-3- 2---0-', '0230'],
+  // místicos
+  taro: ['A carta da vez', 'valsa', 67, 'harmonica', '4.5.4. 2.1.0. 3.4.6. 7.4.0.', '0340'],
+  cristais: ['Canto das ametistas', 'sinos', 74, 'lidio', '0-4-7- 6-4-2- 1-5-8- 7-4-0-', '0140'],
+  eclipse: ['Sombra no sol', 'suspense', 58, 'oriental', '0...1... 4...3... 5.4.1... 1...0...', '0010'],
+  oraculo: ['Olho que tudo vê', 'ninar', 64, 'japonesa', '0-1- 3-4- 5-3- 1-0-', '0010'],
+  fenix: ['Das cinzas ao céu', 'marcha', 64, 'harmonica', '0.0.2.4. 4.5.6.7. 5.4.6.8. 9.8.7...', '0347'],
+  dragao: ['Voo do dragão', 'tribal', 60, 'japonesa', '0.0.4... 5.4.2... 5.7.5... 4.1.0...', '0000'],
+  bosque: ['Roda dos cogumelos', 'faroeste', 72, 'dorico', '0.2421 0.2453 4.6542 3.210.', '0360'],
+  zodiaco: ['Mapa das estrelas', 'sinos', 67, 'dorico', '0-3-5- 6-5-3- 2-4-7- 5-2-0-', '0360'],
+  kitsune: ['Festa das raposas', 'marcha', 69, 'japonesa', '0.1.3.4. 5.4.3... 4.5.7.5. 3.1.0...', '0030'],
+  fantasma: ['Buu na varanda', 'jazz', 74, 'harmonica', '0..4.. 0..6.5 4.3.2. 1.6.0.', '0304'],
+  alquimia: ['Chumbo em ouro', 'chip', 60, 'harmonica', '0.4.3.2. 1.4.3.1. 2.5.4.2. 6.7.0...', '0310'],
+  mariposa: ['Asas ao luar', 'ninar', 71, 'dorico', '4567 6-42 3546 2-0-', '0360'],
 }
 /** A música deste tema (tema sem música própria toca a original). */
 const musicaDe = (tema?: string) => (tema && Object.keys(MUSICAS).includes(tema) ? MUSICAS[tema] : MUSICAS.meu)

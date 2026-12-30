@@ -18,7 +18,8 @@ import { mudancas } from './historico'
 import { nextDate } from './recur'
 import { syncAll, loadHandles, type SyncState } from './sync'
 import { juntarJanelas, mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
-import { DOODLES } from './art'
+import { DOODLES, FILETE, ornato } from './art'
+import { temaMistico } from './temasRoupa'
 import { temaExiste } from './temas'
 import { aoTrocarTema, soltarRoupaPresa } from './temasRoupa'
 import { logoSvg } from '../components/Logo'
@@ -254,6 +255,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme
     aplicarTema(document.documentElement, theme, temaProprio)
     document.documentElement.style.setProperty('--doodle', DOODLES[theme] ?? 'none')
+    const raiz = document.documentElement // enfeites dos temas místicos (index.css, [data-mistico])
+    if (temaMistico(theme)) { raiz.dataset.mistico = '1'; raiz.style.setProperty('--ornato', ornato(theme)); raiz.style.setProperty('--filete', FILETE) }
+    else { delete raiz.dataset.mistico; raiz.style.removeProperty('--ornato'); raiz.style.removeProperty('--filete') }
     // favicon e cor da barra com as cores do tema
     requestAnimationFrame(() => {
       const cs = getComputedStyle(document.documentElement), v = (k: string) => cs.getPropertyValue(k).trim()

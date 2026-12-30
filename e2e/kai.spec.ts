@@ -58,3 +58,15 @@ test('link de página compartilhada mostra o texto só para leitura', async ({ p
   await expect(page.getByText('só leitura')).toBeVisible()
   await expect(page.getByText('Doca 1')).toBeVisible()
 })
+
+test('truques: pelo pedido na conversa e pela seção da tela da Kai', async ({ page }) => {
+  await abrir(page)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'assistente' })))
+  await page.getByRole('button', { name: /Truques da Kai/ }).click()
+  await page.locator('.truques button', { hasText: 'Virar fantasma' }).click()
+  await expect(page.locator('.ai-topo .kai-face').getByText('buu!')).toBeAttached({ timeout: 8000 })
+  await expect(page.locator('.kai-face').getByText('buu!')).toHaveCount(0, { timeout: 8000 }) // toca uma vez e some
+  const campo = page.locator('.ai-input input.input'); await campo.fill('Kai, vira fantasma'); await campo.press('Enter')
+  await expect(page.getByText('Virar fantasma').first()).toBeVisible()
+  await expect(page.locator('.ai-topo .kai-face').getByText('buu!')).toBeAttached({ timeout: 8000 })
+})

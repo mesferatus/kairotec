@@ -32,12 +32,12 @@ import { Ic } from '../components/Ic'
 import { comIcones, semEmoji } from '../lib/comIcones'
 /** Pastas do seletor de temas. */
 const PASTAS_TEMA: { id: string; nome: string; temas: string[] }[] = [
-  { id: 'roupas', nome: '👗 Roupas da Kai', temas: TEMAS_ROUPA.filter(t => !t.fantasia).map(t => t.id) },
+  { id: 'roupas', nome: '👗 Roupas da Kai', temas: TEMAS_ROUPA.filter(t => !t.fantasia && !t.mistico).map(t => t.id) },
   { id: 'fantasias', nome: '🎭 Fantasias da Kai', temas: TEMAS_ROUPA.filter(t => t.fantasia).map(t => t.id) },
+  { id: 'misticos', nome: '🔮 Místicos', temas: [...TEMAS_ROUPA.filter(t => t.mistico).map(t => t.id), 'bruxinha', 'gotico', 'abobora'] },
   { id: 'classicos', nome: '🌙 Clássicos', temas: ['kai', 'cafe', 'vinho', 'oliva', 'noite', 'grafite', 'creme', 'papel'] },
   { id: 'escuros', nome: '🌌 Escuros', temas: ['meianoite', 'aurora', 'galaxia', 'neon', 'oceano', 'floresta', 'petroleo', 'cereja', 'ambar', 'vulcao', 'uva', 'chocolate'] },
   { id: 'claros', nome: '🌸 Claros', temas: ['morango', 'nuvem', 'jardim', 'lavanda', 'menta', 'sakura', 'pessego', 'limao', 'ceu', 'areia', 'algodao', 'coral', 'matcha'] },
-  { id: 'misticos', nome: '🔮 Místicos', temas: ['bruxinha', 'gotico', 'abobora'] },
   { id: 'acess', nome: '♿ Acessibilidade', temas: ['contraste'] },
 ]
 
