@@ -266,7 +266,7 @@ export function KaiBuddy({ size = 44, onTap, label = 'Falar com a Kai', mood: fo
 
   /** Um passo do gesto. Apertar a Kai corta a animação no meio (o arraste segura a posição) e aí o `start` nunca responde:
    *  sem um tempo máximo ela ficaria "ocupada" para sempre, sem atender a mais nenhum truque. */
-  const anima = (passo: { transition: { duration: number } } & Record<string, unknown>) => {
+  const anima = (passo: { transition: { duration: number; [k: string]: unknown }; [k: string]: unknown }) => {
     let t = 0
     return Promise.race([ctrl.start(passo as Parameters<typeof ctrl.start>[0]), new Promise(ok => { t = window.setTimeout(ok, passo.transition.duration * 1000 + 250) })]).finally(() => clearTimeout(t))
   }
