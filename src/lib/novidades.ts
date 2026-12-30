@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30g', data: '30/12/2026', itens: [
+    '🧾 No PC, o Recibo do dia virou um widget como os outros: arraste, mude o tamanho e trave. Ele fica na área de trabalho e volta quando o app abre.',
+    '🎨 Impressorinha com tema: escolha as cores, o formato do papel (nuvem, pergaminho, ingresso…) e o da impressora. Vale no app, no PC e no Android.',
+  ] },
   { id: '2026-12-30f', data: '30/12/2026', itens: [
     '🪷 Os detalhes do tema chegaram ao app inteiro: calendário, colunas de Entregas, janelas, cartões vazios e o item aberto do menu.',
     '🎴 Carta do dia: toque no botão do cartão colorido do Início (ou peça “carta do dia” à Kai) e ela vira um recado para hoje.',

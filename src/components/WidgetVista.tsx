@@ -5,9 +5,10 @@ import { eventsOn } from '../lib/recur'
 import { iso } from '../lib/date'
 import { Ic } from './Ic'
 import { comIcones } from '../lib/comIcones'
+import { ReciboWidget } from './Impressora'
 
 /** desenho de um widget da área de trabalho — usado na janelinha do PC e na prévia da tela Widgets */
-export function WidgetVista({ cfg, data, foto, previa, onTexto }: { cfg: WidgetCfg; data: Data | null; foto?: string | null; previa?: boolean; onTexto?: (t: string) => void }) {
+export function WidgetVista({ cfg, data, foto, previa, vez, onTexto }: { cfg: WidgetCfg; data: Data | null; foto?: string | null; previa?: boolean; /** aumenta para imprimir o recibo de novo */ vez?: number; onTexto?: (t: string) => void }) {
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setAgora(new Date()), cfg.seg || (cfg.tipo === 'foco' && data?.timer) ? 1000 : 15000); return () => clearInterval(t) }, [cfg.seg, cfg.tipo, data?.timer])
   const k = (cfg.tamanho ?? 100) / 100
@@ -17,7 +18,7 @@ export function WidgetVista({ cfg, data, foto, previa, onTexto }: { cfg: WidgetC
     backdropFilter: cfg.fundo === 'vidro' ? 'blur(14px)' : undefined,
     ['--wk' as string]: k,
   }
-  return <div className={`wv wv-${cfg.tipo} ${cfg.fundo === 'nenhum' ? 'sem-fundo' : ''} ${previa ? 'previa' : ''}`} style={estilo}>{cfg.tipo === 'notas' ? <Notinha cfg={cfg} onTexto={onTexto} previa={previa} /> : conteudo(cfg, data, agora, foto)}</div>
+  return <div className={`wv wv-${cfg.tipo} ${cfg.fundo === 'nenhum' ? 'sem-fundo' : ''} ${previa ? 'previa' : ''}`} style={estilo}>{cfg.tipo === 'notas' ? <Notinha cfg={cfg} onTexto={onTexto} previa={previa} /> : cfg.tipo === 'recibo' ? <ReciboWidget data={data} previa={previa} vez={vez} /> : conteudo(cfg, data, agora, foto)}</div>
 }
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)

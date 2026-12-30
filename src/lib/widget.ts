@@ -3,6 +3,9 @@ import { iso, addDays } from './date'
 import { Capacitor } from '@capacitor/core'
 import type { Data } from './types'
 import { eventsOn } from './recur'
+import { visualImpressora } from './impressora'
+import { simboloUri } from './ornatos'
+import { redesenharWidgets } from './widgetsCelular'
 
 let last = ''
 const eventsBetween = (d: Data, a: string, b: string) => {
@@ -22,6 +25,17 @@ export function marcasDoMes(d: Data, now: Date): Record<string, string> {
   }
   return out
 }
+const simbolos: Record<string, string> = {}
+/** o símbolo do tema como PNG (o widget do Android não desenha SVG); vazio se não der */
+async function simboloPng(tema: string): Promise<string> {
+  if (tema in simbolos) return simbolos[tema]
+  try {
+    const img = new Image(); img.src = simboloUri(tema); await img.decode()
+    const c = document.createElement('canvas'); c.width = c.height = 72
+    c.getContext('2d')!.drawImage(img, 0, 0, 72, 72)
+    return simbolos[tema] = c.toDataURL('image/png').split(',')[1] ?? ''
+  } catch { return simbolos[tema] = '' }
+}
 export async function updateWidget(d: Data) {
   try {
     if (!Capacitor.isNativePlatform()) return
@@ -29,7 +43,9 @@ export async function updateWidget(d: Data) {
     const hoje = d.tasks.filter(x => x.status !== 'done' && x.due && x.due <= t).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
     const lim = iso(addDays(now, 14))
     const atras = hoje.filter(x => x.due! < t).length
+    const visual = visualImpressora(d.settings)
     const payload = JSON.stringify({
+      impressora: { ...visual, simbolo: await simboloPng(visual.tema) },
       hello: `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${d.settings.userName ? `, ${d.settings.userName.split(' ')[0]}` : ''}!`,
       sub: hoje.length ? `${hoje.length} para hoje${atras ? ` · ${atras} atrasada${atras > 1 ? 's' : ''}` : ''}` : 'Dia livre ✿',
       tasks: hoje.map(x => x.title),
@@ -44,6 +60,7 @@ export async function updateWidget(d: Data) {
     last = payload
     const { Preferences } = await import('@capacitor/preferences')
     await Preferences.set({ key: 'widget', value: payload })
+    redesenharWidgets()
   } catch { /* fora do Android */ }
 }
 

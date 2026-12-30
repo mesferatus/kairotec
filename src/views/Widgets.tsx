@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { Page, Card, Btn, Icon, Seg } from '../components/ui'
+import { PersonalizarImpressora, ReciboWidget } from '../components/Impressora'
 import { WidgetVista } from '../components/WidgetVista'
 import { confirmar } from '../components/Dialogo'
-import { CORES, ESCALAS, FONTES, TIPOS, novoWidget } from '../lib/widgets'
+import { CORES, ESCALAS, FONTES, TIPOS, ligarRecibo, novoWidget } from '../lib/widgets'
 import type { WidgetCfg, WidgetTipo } from '../lib/types'
 import { Ic } from '../components/Ic'
 import { comIcones } from '../lib/comIcones'
@@ -22,24 +23,23 @@ export default function Widgets() {
   const desk = window.kairotecDesktop
   const [sel, setSel] = useState<string | undefined>(ws[0]?.id)
   const cur = ws.find(w => w.id === sel)
-  const [recibo, setRecibo] = useState<{ manha: boolean; visivel: boolean; recolhido: boolean } | null>(null)
-  // o recibo também fecha pelo ✕ dele: ao voltar para cá, confere de novo
-  useEffect(() => {
-    const ler = () => { void desk?.widget?.({}).then(setRecibo).catch(() => {}) }
-    ler(); window.addEventListener('focus', ler)
-    return () => window.removeEventListener('focus', ler)
-  }, [desk])
-  const mexerRecibo = async (p: { mostrar?: boolean; esconder?: boolean }) => {
-    try { setRecibo(await desk!.widget!(p)); toast(p.mostrar ? '🧾 Recibo no canto direito da área de trabalho' : 'Recibo escondido') } catch { toast('Não consegui abrir o recibo. Atualize o app em Ajustes e tente de novo') }
-  }
   const celular = noAndroid()
   const noCelular = async (t: WidgetCelular) => {
     if (!await adicionarNoCelular(t)) toast('Seu celular não deixa adicionar por aqui. Segure o dedo na tela inicial, toque em Widgets e procure Kairotec')
   }
 
+  const [manha, setManha] = useState<boolean | null>(null)
+  useEffect(() => { void desk?.widget?.({}).then(r => setManha(r.manha)).catch(() => {}) }, [desk])
   const salvar = (lista: WidgetCfg[]) => setSettings({ widgets: lista })
   const muda = (p: Partial<WidgetCfg>) => cur && salvar(ws.map(w => w.id === cur.id ? { ...w, ...p } : w))
-  const adicionar = (t: WidgetTipo) => { const w = novoWidget(t); salvar([...ws, w]); setSel(w.id); if (!desk) toast('Prévia criada. Os widgets aparecem na área de trabalho só no app do PC') }
+  const adicionar = (t: WidgetTipo) => {
+    if (t === 'recibo') { // é um só: se já existe, liga e imprime de novo
+      const l = ligarRecibo(ws); salvar(l); setSel(l.find(w => w.tipo === 'recibo')!.id)
+      if (ws.some(w => w.tipo === 'recibo' && w.ativo)) void desk?.widget?.({ mostrar: true })
+      if (!desk) toast('Prévia criada. Na área de trabalho ele aparece só no app do PC')
+      return
+    }
+    const w = novoWidget(t); salvar([...ws, w]); setSel(w.id); if (!desk) toast('Prévia criada. Os widgets aparecem na área de trabalho só no app do PC') }
   const remover = async () => { if (cur && await confirmar(`Apagar o widget ${TIPOS.find(t => t.tipo === cur.tipo)?.nome}?`)) { const r = ws.filter(w => w.id !== cur.id); salvar(r); setSel(r[0]?.id) } }
   const avisoFotos = (r: { total: number } | null) => { if (r) toast(r.total ? `${r.total} ${r.total === 1 ? 'foto escolhida' : 'fotos escolhidas'} 🖼️` : 'Nenhuma foto encontrada (jpg, jpeg, png, webp, gif, bmp)') }
   const escolherPasta = async () => { if (cur && desk?.fotosPasta) avisoFotos(await desk.fotosPasta(cur.id)) }
@@ -51,6 +51,7 @@ export default function Widgets() {
       {!apkComWidgets() && <div className="wd-aviso"><Ic n="smartphone" /> Para adicionar por aqui e ter o Recibo do dia, instale o app novo por cima do atual. Seus dados continuam. <a href={APK_URL} target="_blank" rel="noreferrer">Baixar o app novo</a></div>}
       {WIDGETS_CELULAR.map(w => <div key={w.tipo} className="list-row"><span style={{ fontSize: 20 }}><Ic n={w.icone} /></span><div style={{ flex: 1 }}><b>{w.nome}</b><div className="muted" style={{ fontSize: 12 }}>{w.desc}</div></div>
         {apkComWidgets() && <Btn variant="sm" aria-label={`Adicionar ${w.nome} à tela inicial`} onClick={() => noCelular(w.tipo)}>Adicionar</Btn>}</div>)}
+      <details className="im-det"><summary>Personalizar a impressorinha</summary><div className="wd-prev im-prev"><ReciboWidget data={data} previa /></div><PersonalizarImpressora data={data} onMuda={impressora => setSettings({ impressora })} /></details>
       <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Se nada aparecer ao tocar em Adicionar, segure o dedo num espaço vazio da tela inicial, toque em Widgets e procure Kairotec.</div>
     </Card>}
     {!desk && <div className="wd-aviso"><Ic n="monitor" /> {celular ? 'Abaixo, os widgets do PC: eles' : 'Os widgets'} aparecem na área de trabalho só no app do PC (.exe). Aqui você monta e vê a prévia; a configuração vai junto pela sincronização.</div>}
@@ -58,28 +59,29 @@ export default function Widgets() {
     <div className="wd-grade">
       <Card title="Na sua tela">
         <div className="wd-lista">
-          <div className="list-row"><span style={{ fontSize: 20 }}><Ic n="receipt-text" /></span><div style={{ flex: 1 }}><b>Recibo do dia</b><div className="muted" style={{ fontSize: 12 }}>Impressorinha no canto direito, toda manhã. ▴ recolhe.</div></div>
-            {desk?.widget && recibo && <><label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={recibo.manha} onChange={async e => setRecibo(await desk.widget!({ manha: e.target.checked }))} /> toda manhã</label>
-              <Btn variant="sm" onClick={() => mexerRecibo(recibo.visivel ? { esconder: true } : { mostrar: true })}>{recibo.visivel ? 'Esconder' : 'Mostrar'}</Btn></>}
-          </div>
+          {!ws.length && <div className="muted" style={{ fontSize: 13 }}>Nenhum widget ainda. Escolha um abaixo.</div>}
           {ws.map(w => { const t = TIPOS.find(x => x.tipo === w.tipo)!; return <div key={w.id} className={`list-row wd-item ${w.id === sel ? 'on' : ''}`} role="button" tabIndex={0} onClick={() => setSel(w.id)} onKeyDown={e => { if (e.key === 'Enter') setSel(w.id) }}>
             <span style={{ fontSize: 20 }}>{comIcones(t.icon)}</span><div style={{ flex: 1 }}><b>{t.nome}</b>{w.tipo === 'contagem' && w.titulo ? <span className="muted"> · {w.titulo}</span> : null}{w.travado ? <span className="muted"> · <Ic n="lock" /></span> : null}</div>
             <label className="row" style={{ gap: 6, fontSize: 13 }} onClick={e => e.stopPropagation()}><input type="checkbox" checked={w.ativo} onChange={e => salvar(ws.map(x => x.id === w.id ? { ...x, ativo: e.target.checked } : x))} aria-label={`Mostrar ${t.nome} na área de trabalho`} /> na tela</label>
           </div> })}
         </div>
         <div className="side-sec" style={{ paddingLeft: 0 }}>Adicionar</div>
-        <div className="wd-add">{desk?.widget && <motion.button whileTap={{ scale: .95 }} className="wd-addb" onClick={() => mexerRecibo({ mostrar: true })} title="A impressorinha com o resumo do seu dia"><span><Ic n="receipt-text" /></span>Recibo do dia</motion.button>}{TIPOS.map(t => <motion.button key={t.tipo} whileTap={{ scale: .95 }} className="wd-addb" onClick={() => adicionar(t.tipo)} title={t.desc}><span>{comIcones(t.icon)}</span>{t.nome}</motion.button>)}</div>
+        <div className="wd-add">{TIPOS.map(t => <motion.button key={t.tipo} whileTap={{ scale: .95 }} className="wd-addb" onClick={() => adicionar(t.tipo)} title={t.desc}><span>{comIcones(t.icon)}</span>{t.nome}</motion.button>)}</div>
       </Card>
 
       <Card title={cur ? `Personalizar · ${TIPOS.find(t => t.tipo === cur.tipo)?.nome}` : 'Personalizar'}>
         {!cur ? <div className="muted" style={{ padding: 12 }}>Adicione um widget ao lado para personalizar.</div> : <div className="wd-ed">
           <div className="wd-prev"><WidgetVista cfg={cur} data={data} previa /></div>
           <div className="wd-campos">
+            {cur.tipo === 'recibo' ? <>
+              <PersonalizarImpressora data={data} onMuda={impressora => setSettings({ impressora })} />
+              {manha !== null && <label className="wd-inline"><input type="checkbox" checked={manha} onChange={async e => setManha((await desk!.widget!({ manha: e.target.checked })).manha)} /> Imprimir de novo toda manhã</label>}</> : <>
             <label>Fonte<select className="input" value={cur.fonte ?? 'sora'} onChange={e => muda({ fonte: e.target.value })}>{FONTES.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
             <div className="wd-campo">Cor do texto<div className="wd-cores">{CORES.map(c => <button key={c} className={`wd-cor ${cur.cor === c ? 'on' : ''}`} style={{ background: c }} onClick={() => muda({ cor: c })} aria-label={`Cor ${c}`} />)}<input type="color" value={cur.cor ?? '#ffffff'} onChange={e => muda({ cor: e.target.value })} aria-label="Outra cor" /></div></div>
             <div className="wd-campo">Fundo<Seg value={cur.fundo ?? 'vidro'} onChange={v => muda({ fundo: v })} options={[{ v: 'nenhum', l: 'Nenhum' }, { v: 'vidro', l: 'Vidro' }, { v: 'solido', l: 'Sólido' }]} />
               {cur.fundo !== 'nenhum' && <input type="color" value={cur.corFundo ?? '#101820'} onChange={e => muda({ corFundo: e.target.value })} aria-label="Cor do fundo" />}</div>
             <label>Tamanho do texto · {cur.tamanho ?? 100}%<input type="range" min={60} max={180} step={5} value={cur.tamanho ?? 100} onChange={e => muda({ tamanho: Number(e.target.value) })} /></label>
+            </>}
             {cur.tipo === 'relogio' && <div className="wd-checks">
               <label><input type="checkbox" checked={!!cur.seg} onChange={e => muda({ seg: e.target.checked })} /> segundos</label>
               <label><input type="checkbox" checked={!!cur.h12} onChange={e => muda({ h12: e.target.checked })} /> 12 horas (AM/PM)</label>

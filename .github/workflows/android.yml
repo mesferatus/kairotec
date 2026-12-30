@@ -105,6 +105,19 @@ jobs:
           perl -0pi -e 's#(\n    buildTypes \{)#\n    signingConfigs {\n        release {\n            storeFile file(System.getenv("KS_FILE"))\n            storePassword System.getenv("KS_PASS")\n            keyAlias "kairotec"\n            keyPassword System.getenv("KS_PASS")\n        }\n    }$1#' $G
           perl -0pi -e 's#(buildTypes \{\s*release \{)#$1\n            signingConfig signingConfigs.release#' $G
           grep -n -A12 "signingConfigs" $G
+      - name: Conferir o widget do recibo (desenha de verdade, sem celular)
+        run: |
+          mkdir -p android/app/src/test/java/com/kairotec/app
+          cp .github/android/teste/*.java android/app/src/test/java/com/kairotec/app/
+          printf '\nandroid { testOptions { unitTests { includeAndroidResources = true } } }\ndependencies { testImplementation "org.robolectric:robolectric:4.14.1" }\n' >> android/app/build.gradle
+          cd android && ./gradlew :app:testReleaseUnitTest --tests '*ReciboTest' --no-daemon
+      - name: Imagens do widget
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: recibo-android
+          path: android/app/build/recibo
+          retention-days: 7
       - name: Gerar APK
         working-directory: android
         # APK para instalar direto + AAB (o formato que a Play Store pede), ambos assinados

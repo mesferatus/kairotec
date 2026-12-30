@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('kairotecDesktop', {
   onMini: cb => ipcRenderer.on('kairotec:mini', (_e, v) => cb(v)),
   toggleMini: () => ipcRenderer.send('kairotec:toggle-mini'),
   onWidgetPrint: cb => ipcRenderer.on('kairotec:widget-print', () => cb()),
+  onReciboLigar: cb => ipcRenderer.on('kairotec:recibo-ligar', () => cb()),
   widget: p => ipcRenderer.invoke('kairotec:widget', p),
   widgetsSync: lista => ipcRenderer.invoke('kairotec:widgets-sync', lista),
   widgetCfg: id => ipcRenderer.invoke('kairotec:widget-cfg', id),

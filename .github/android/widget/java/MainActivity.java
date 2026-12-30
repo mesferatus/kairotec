@@ -125,7 +125,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onPause() {
     super.onPause();
-    try { KaiWidget.refresh(this); KaiWidgetSmall.refresh(this); KaiWidgetMes.refresh(this); KaiWidgetFoco.refresh(this); KaiWidgetRecibo.refresh(this); } catch (Exception ignored) { }
+    WidgetsCelular.redesenhar(this);
     LugarAlerta.registrar(this);
   }
 }
