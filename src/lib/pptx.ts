@@ -1,4 +1,5 @@
 /* Exporta o painel de Insights como apresentação PowerPoint (.pptx), montada no próprio aparelho. */
+import { iso } from './date'
 import type { Data } from './types'
 import { insights, mesAMes } from './insights'
 
@@ -41,5 +42,5 @@ export async function exportarPptx(d: Data, dias: number) {
     s.addChart(p.ChartType.bar, [{ name: m.mes, labels: m.linhas.map(x => x.name), values: m.linhas.map(x => x.agora.h) }, { name: m.mesAnt, labels: m.linhas.map(x => x.name), values: m.linhas.map(x => x.antes.h) }],
       { x: .5, y: 1.2, w: 12.3, h: 5.6, barDir: 'bar', barGrouping: 'clustered', chartColors: [hex(m.linhas[0].color), '6B5D52'], showLegend: true, legendPos: 'b', legendColor: TXT, catAxisLabelColor: TXT, valAxisLabelColor: TXT, showTitle: true, title: 'Horas de foco por projeto', titleColor: TXT })
   }
-  await p.writeFile({ fileName: `Kairotec-insights-${new Date().toISOString().slice(0, 10)}.pptx` })
+  await p.writeFile({ fileName: `Kairotec-insights-${iso(new Date())}.pptx` })
 }

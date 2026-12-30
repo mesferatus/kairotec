@@ -89,15 +89,21 @@ async function pullRaw(): Promise<Data | undefined> {
 export function mergeData(local: Data, remote: Data): Data {
   const tomb = new Map<string, string>()
   ;[...(remote.apagados ?? []), ...(local.apagados ?? [])].forEach(x => { if ((tomb.get(x.id) ?? '') < x.at) tomb.set(x.id, x.at) })
-  const alive = <T extends { id: string }>(xs: T[]) => xs.filter(x => !tomb.has(x.id))
+  // editado (ou restaurado) DEPOIS de apagado: o item volta e sai da lista de apagados
+  const vivo = (x: { id: string }) => {
+    const at = tomb.get(x.id); if (!at) return true
+    const o = x as { editadoEm?: string; updatedAt?: string }
+    if ((o.editadoEm ?? o.updatedAt ?? '') <= at) return false
+    tomb.delete(x.id); return true
+  }
+  const alive = <T extends { id: string }>(xs: T[]) => xs.filter(vivo)
   const byId = <T extends { id: string }>(a: T[] = [], b: T[] = [], pick: (l: T, r: T) => T = l => l) => {
     const m = new Map(b.map(x => [x.id, x])); a.forEach(x => { const r = m.get(x.id); m.set(x.id, r ? pick(x, r) : x) }); return alive([...m.values()])
   }
   const newer = <T extends { updatedAt?: string }>(l: T, r: T) => ((r.updatedAt ?? '') > (l.updatedAt ?? '') ? r : l)
   const diario = new Map((remote.diario ?? []).map(x => [x.date, x])); (local.diario ?? []).forEach(x => diario.set(x.date, x))
   const habitos = byId(local.habitos, remote.habitos, (l, r) => ({ ...l, days: [...new Set([...l.days, ...r.days])].sort() }))
-  const apagados = [...tomb].map(([id, at]) => ({ id, at })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2000)
-  return {
+  const junto: Data = {
     ...remote, ...local,
     projects: byId(local.projects, remote.projects, maisRecente), tasks: byId(local.tasks, remote.tasks, maisRecente), events: byId(local.events, remote.events, maisRecente),
     notes: byId(local.notes, remote.notes, newer),
@@ -106,10 +112,13 @@ export function mergeData(local: Data, remote: Data): Data {
     kpis: byId(local.kpis, remote.kpis, maisRecente),
     listas: byId(local.listas, remote.listas, maisRecente),
     cartoes: { ...remote.cartoes, ...local.cartoes },
-    habitos, diario: [...diario.values()], diarioDias: byId(local.diarioDias, remote.diarioDias, juntarDias), apagados,
+    habitos, diario: [...diario.values()], diarioDias: byId(local.diarioDias, remote.diarioDias, juntarDias),
     settings: { ...remote.settings, ...local.settings, kai: byId((local.settings.kai ?? []).map(k => ({ ...k, id: k.frase })), (remote.settings.kai ?? []).map(k => ({ ...k, id: k.frase }))).map(({ frase, intent }) => ({ frase, intent })), kaiXp: Math.max(local.settings.kaiXp ?? 0, remote.settings.kaiXp ?? 0), diasDeUso: [...new Set([...(local.settings.diasDeUso ?? []), ...(remote.settings.diasDeUso ?? [])])].sort().slice(-400) },
     updatedAt: new Date().toISOString(),
   }
+  // só agora: juntar as listas acima tira daqui o que voltou
+  junto.apagados = [...tomb].map(([id, at]) => ({ id, at })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2000)
+  return junto
 }
 
 /** junta o que veio de outra janela: itens pelo carimbo de edição; ajustes, da versão mais nova */

@@ -1,3 +1,4 @@
+import { iso } from '../lib/date'
 import { hashPin } from '../lib/pin'
 import { corEtiqueta } from '../lib/tarefasExtra'
 import { ACOES_ATALHO, atalhoDe, combo, mostrar, quemUsa, type AcaoAtalho } from '../lib/atalhos'
@@ -374,9 +375,9 @@ export default function Settings() {
           <Backups />
           <details className="aj-mais"><summary><Ic n="upload" /> Exportar</summary><div className="row wrap">
             <Btn variant="sm ghost" onClick={async () => download(await buildWorkbook(data), 'Kairotec-Planner.xlsx')}><Icon n="sheet" /> Baixar .xlsx</Btn>
-            <Btn variant="sm ghost" onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${new Date().toISOString().slice(0, 10)}.json`)}><Icon n="download" /> Backup .json</Btn>
-            <Btn variant="sm ghost" onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`) }}><Ic n="download" /> Tudo em Markdown</Btn>
-            <Btn variant="sm ghost" title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${new Date().toISOString().slice(0, 10)}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}><Ic n="archive" /> Obsidian (.zip)</Btn>
+            <Btn variant="sm ghost" onClick={() => download(new Blob([JSON.stringify(data, null, 2)]), `kairotec-backup-${iso(new Date())}.json`)}><Icon n="download" /> Backup .json</Btn>
+            <Btn variant="sm ghost" onClick={async () => { const { tudoEmMarkdown } = await import('../lib/exportmd'); download(new Blob([tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${iso(new Date())}.md`) }}><Ic n="download" /> Tudo em Markdown</Btn>
+            <Btn variant="sm ghost" title="Um arquivo .md por página, com pastas e [[links]], pronto para abrir no Obsidian" onClick={async () => { const [{ paginasObsidian }, { zipar }] = await Promise.all([import('../lib/obsidian'), import('../lib/zip')]); download(zipar(paginasObsidian(data)), `kairotec-obsidian-${iso(new Date())}.zip`); toast('🗃️ Caderno exportado para o Obsidian: descompacte dentro do seu cofre') }}><Ic n="archive" /> Obsidian (.zip)</Btn>
             <Btn variant="sm ghost" title="Tarefas abertas no formato de importação do Todoist (também abre no TickTick)" onClick={async () => { const { paraTodoistCsv } = await import('../lib/todoist'); download(new Blob(['\ufeff' + paraTodoistCsv(data)], { type: 'text/csv' }), 'kairotec-para-todoist.csv') }}><Ic n="check" /> Todoist (.csv)</Btn>
           </div></details>
           <details className="aj-mais"><summary><Ic n="inbox" /> Importar ou restaurar uma parte</summary><div className="row wrap">
@@ -425,7 +426,7 @@ function Diagnostico() {
     <div className="row wrap" style={{ gap: 8 }}>
       <Btn variant="sm" onClick={() => navigator.clipboard.writeText(relatorio()).then(() => toast('Relatório copiado'), () => toast('Não deu para copiar'))}>Copiar relatório</Btn>
       <Btn variant="sm ghost" title="No celular abre o Compartilhar (WhatsApp, e-mail…); no PC baixa um arquivo .txt" onClick={async () => {
-        const txt = relatorio(), nome = `kairotec-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`
+        const txt = relatorio(), nome = `kairotec-diagnostico-${iso(new Date())}.txt`
         try { if (navigator.share) { await navigator.share({ title: 'Diagnóstico do Kairotec', text: txt }); return } } catch { return }
         download(new Blob([txt], { type: 'text/plain' }), nome); toast('📄 Relatório salvo · é só anexar e me mandar')
       }}><Ic n="upload" /> Enviar relatório</Btn>

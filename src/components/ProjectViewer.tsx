@@ -1,3 +1,4 @@
+import { iso } from '../lib/date'
 import { useEffect, useState } from 'react'
 import { lerProjeto, type ProjetoPublico } from '../lib/shareprojeto'
 import { KaiFace } from './Kai'
@@ -13,7 +14,7 @@ export function ProjectViewer({ id }: { id: string }) {
     const go = () => lerProjeto(id).then(x => on && setP(x)).catch(() => on && setP(x => x ?? null))
     go(); const i = setInterval(go, 90000); return () => { on = false; clearInterval(i) }
   }, [id])
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = iso(new Date())
   return <div className="lv">
     <div className="lv-card">
       <div className="row" style={{ gap: 10 }}><KaiFace size={44} mood={p ? 'happy' : 'think'} /><div>

@@ -1,3 +1,4 @@
+import { iso } from '../lib/date'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore, uid } from '../lib/store'
@@ -31,7 +32,7 @@ export function KpiPanel() {
   const [form, setForm] = useState({ nome: '', unidade: '%', meta: '', maior: true })
   const [val, setVal] = useState<Record<string, string>>({})
   const save = (k: Kpi[]) => replaceAll({ ...data, kpis: k })
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = iso(new Date())
   const add = () => { if (!form.nome.trim()) return
     save([...kpis, { id: uid(), nome: form.nome.trim(), unidade: form.unidade.trim() || undefined, meta: form.meta === '' ? undefined : Number(form.meta.replace(',', '.')), maiorMelhor: form.maior, pontos: [] }])
     setForm({ nome: '', unidade: '%', meta: '', maior: true }); setNovo(false) }

@@ -2,6 +2,7 @@
  * Busca e comandos (Ctrl+K). Procura sem acento em ações, telas, temas, tarefas, eventos e no texto das páginas.
  * Aceita filtros junto com o texto: tipo:tarefa, @projeto, #etiqueta, status:aberta, prio:alta, prazo:semana…
  */
+import { iso } from '../lib/date'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
@@ -34,7 +35,7 @@ export function Palette({ open, close, go, nav }: { open: boolean; close: () => 
       { l: 'Gerar relatório do mês (até agora)', h: 'ação', tipo: 'acao', run: () => { const r = monthlyReport(data, monthKey(new Date())); upsertNote({ title: r.title + ' (parcial)', icon: '📈', folder: 'Relatórios', body: r.body, tags: ['relatorio'] }); go('notas') } },
       { l: 'Importar planilha (Excel / CSV / Power BI)', h: 'ação', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:import')) },
       { l: 'Falar com a Kai', h: 'Ctrl+Alt+J', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'kai-conversa' })) },
-      { l: 'Exportar tudo em Markdown', h: 'ação', tipo: 'acao', run: () => import('../lib/exportmd').then(m => import('../lib/sync').then(sy => sy.download(new Blob([m.tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${new Date().toISOString().slice(0, 10)}.md`))) },
+      { l: 'Exportar tudo em Markdown', h: 'ação', tipo: 'acao', run: () => import('../lib/exportmd').then(m => import('../lib/sync').then(sy => sy.download(new Blob([m.tudoEmMarkdown(data)], { type: 'text/markdown' }), `kairotec-tudo-${iso(new Date())}.md`))) },
       { l: 'Ajuda: como faço…', h: 'ajuda', tipo: 'acao', run: () => window.dispatchEvent(new CustomEvent('kairotec:ajuda', { detail: '' })) },
       { l: 'Estudar cartões (flashcards)', h: 'estudar cartoes flashcard revisar memoria prova', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:estudar')) },
       { l: 'Novo destaque de leitura', h: 'destaque trecho livro artigo citacao leitura', tipo: 'acao', run: () => window.dispatchEvent(new Event('kairotec:destaque')) },

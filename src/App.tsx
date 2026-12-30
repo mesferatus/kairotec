@@ -52,7 +52,7 @@ import { MenuContexto } from './components/MenuContexto'
 import { morningBrief } from './lib/dia'
 import { makeRoutines, markReady, slotDue } from './lib/rotinas'
 import { speak, setVozAparelho } from './lib/speech'
-import { iso } from './lib/date'
+import { iso, addDays } from './lib/date'
 import { temaDoLink } from './lib/tema'
 import { buscarClima, climaGuardado, reacaoClima, type Clima } from './lib/clima'
 import { guardarPaginasNoDiario } from './lib/diario'
@@ -196,7 +196,7 @@ function Shell() {
   // resumo da manhã: uma vez por dia, mostra (e fala, se a voz estiver ligada)
   useEffect(() => {
     if (locked) return
-    const t = setTimeout(() => { const d = live.current, hoje = new Date().toISOString().slice(0, 10)
+    const t = setTimeout(() => { const d = live.current, hoje = iso(new Date())
       if (!d.settings.onboarded || d.settings.briefDia === hoje) return
       const rc = d.settings.clima === false ? null : reacaoClima(climaGuardado())
       const txt = morningBrief(d) + (rc ? ' ' + rc.frase : ''); setSettings({ briefDia: hoje }); toast(txt, undefined, { titulo: 'Resumo do dia', icone: 'sun' })
@@ -209,7 +209,7 @@ function Shell() {
   // a Kai avisa sozinha durante o dia: compromisso em 10 min, entregas de hoje às 16h, atrasadas às 11h (fala se a voz estiver ligada)
   useEffect(() => {
     if (locked) return
-    const CH = 'kairotec:kai-avisos', hoje = () => new Date().toISOString().slice(0, 10)
+    const CH = 'kairotec:kai-avisos', hoje = () => iso(new Date())
     let vistos = new Set<string>()
     try { vistos = new Set((JSON.parse(localStorage.getItem(CH) || '[]') as string[]).filter(k => k.includes(hoje()))) } catch { /* ignore */ }
     const tick = () => {
@@ -385,7 +385,7 @@ function Shell() {
   const Cur = cur.C
   const noMenu = cur.dentro ?? cur.id
   useEffect(() => { document.title = `${cur.l} · Kairotec` }, [cur.l])
-  const overdue = data.tasks.filter(t => t.status !== 'done' && t.due && t.due < new Date().toISOString().slice(0, 10)).length
+  const overdue = data.tasks.filter(t => t.status !== 'done' && t.due && t.due < iso(new Date())).length
   const [more, setMore] = useState(false)
   const [keys, setKeys] = useState(false)
   useEffect(() => { setSoundOn(data.settings.sounds !== false) }, [data.settings.sounds])
@@ -396,7 +396,7 @@ function Shell() {
   const amigo = useMemo(() => amigoDoDia(new Date(), data.settings.aniversario), [data.settings.aniversario])
   // dias de uso (para as conquistas) + aviso quando destrava roupinha nova
   useEffect(() => {
-    const t = new Date().toISOString().slice(0, 10), dias = live.current.settings.diasDeUso ?? []
+    const t = iso(new Date()), dias = live.current.settings.diasDeUso ?? []
     if (!dias.includes(t)) replaceAll({ ...live.current, settings: { ...live.current.settings, diasDeUso: [...dias, t].slice(-400) } })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const gotIds = achievements(data).filter(a => a.got).map(a => a.id).join(',')
@@ -426,8 +426,8 @@ function Shell() {
         if (action === 'adiar') { replaceAll({ ...d, lembretes: (d.lembretes ?? []).map(y => y.id === l.id ? { ...y, done: false, at: new Date(Date.now() + 36e5).toISOString() } : y) }); toast('⏰ Adiado 1 hora') }
         else if (action === 'feito') { replaceAll({ ...d, lembretes: (d.lembretes ?? []).map(y => y.id === l.id ? { ...y, done: true } : y) }); toast('✅ Feito') }
       } else if (x.task) {
-        if (action === 'feito') { replaceAll({ ...d, tasks: d.tasks.map(t => t.id === x.task ? { ...t, status: 'done', doneAt: new Date().toISOString() } : t) }); toast('✅ Tarefa concluída') }
-        else if (action === 'adiar') { const am = new Date(Date.now() + 864e5).toISOString().slice(0, 10); replaceAll({ ...d, tasks: d.tasks.map(t => t.id === x.task ? { ...t, due: am, adiamentos: (t.adiamentos ?? 0) + 1 } : t) }); toast('⏰ Passou para amanhã') }
+        if (action === 'feito') { replaceAll({ ...d, tasks: d.tasks.map(t => t.id === x.task ? { ...t, status: 'done', doneAt: iso(new Date()) } : t) }); toast('✅ Tarefa concluída') }
+        else if (action === 'adiar') { const am = iso(addDays(new Date(), 1)); replaceAll({ ...d, tasks: d.tasks.map(t => t.id === x.task ? { ...t, due: am, adiamentos: (t.adiamentos ?? 0) + 1 } : t) }); toast('⏰ Passou para amanhã') }
       }
     }
     window.addEventListener('kairotec:notif', h); return () => window.removeEventListener('kairotec:notif', h)
@@ -488,19 +488,19 @@ function Shell() {
   useEffect(() => { setSomConcluir(itemEmUso(data, 'som')?.id.slice(4)) }, [data.settings.lojaUso?.som]) // eslint-disable-line react-hooks/exhaustive-deps
   // meta do mês batida (com pelo menos 5 entregas): festa uma vez por mês
   const metaMes = data.settings.metaPrazo ? metaDoMes(data, data.settings.metaPrazo) : null
-  useEffect(() => { const mes = new Date().toISOString().slice(0, 7)
+  useEffect(() => { const mes = iso(new Date()).slice(0, 7)
     if (metaMes?.bateu && metaMes.total >= 5 && data.settings.metaFesta !== mes) { setSettings({ metaFesta: mes }); setPartyIcon('🎯'); setParty(p => p + 1); play('fanfare'); toast(`🎯 Meta do mês batida: ${metaMes.pct}% no prazo! A Kai está dançando 💃`); kaiDo('dance') }
   }, [metaMes?.bateu, metaMes?.total]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const t = new Date().toISOString().slice(0, 10), a = data.settings.aniversario
+  useEffect(() => { const t = iso(new Date()), a = data.settings.aniversario
     if (a && t.slice(5) === a && data.settings.aniversarioFesta !== t) { setSettings({ aniversarioFesta: t }); setTimeout(() => { setPartyIcon('🎂'); setParty(p => p + 1); play('fanfare'); toast(`🎂 Feliz aniversário${data.settings.userName ? ', ' + data.settings.userName : ''}! A Kai preparou uma festa 🎉`) }, 1500) }
   }, [data.settings.aniversario]) // eslint-disable-line react-hooks/exhaustive-deps
-  const todayKey = new Date().toISOString().slice(0, 10)
+  const todayKey = iso(new Date())
   const dueToday = data.tasks.filter(x => x.due === todayKey), allDone = dueToday.length > 0 && dueToday.every(x => x.status === 'done')
   const wasDone = useRef(allDone)
   useEffect(() => { if (allDone && !wasDone.current) { setParty(p => p + 1); play('fanfare'); toast('Tudo de hoje feito! A Kai está orgulhosa 🎉'); navigator.vibrate?.([30, 60, 30]) } wasDone.current = allDone }, [allDone]) // eslint-disable-line react-hooks/exhaustive-deps
   // humor da Kai conforme o seu dia (PC e celular)
   const kaiMood = (() => {
-    const h = new Date().getHours(), t = new Date().toISOString().slice(0, 10)
+    const h = new Date().getHours(), t = iso(new Date())
     const hoje = data.tasks.filter(x => x.due === t), feitas = hoje.filter(x => x.status === 'done')
     if (h >= 22 || h < 6) return { mood: 'sleep' as const, tip: 'zzz… hora de descansar 🌙' }
     if (data.settings.aniversario && t.slice(5) === data.settings.aniversario) return { mood: 'love' as const, tip: `Feliz aniversário${data.settings.userName ? ', ' + data.settings.userName : ''}! 🎂🎉` }

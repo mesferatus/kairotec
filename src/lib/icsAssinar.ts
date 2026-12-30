@@ -2,6 +2,7 @@
  * Calendário por link (.ics) para assinar no celular ou no Outlook (só leitura).
  * O arquivo fica num Gist secreto da sua conta (o mesmo GitHub da sincronização) e é atualizado sozinho.
  */
+import { iso } from './date'
 import type { Data, CalEvent } from './types'
 import { gh, syncConnected } from './cloudsync'
 
@@ -11,7 +12,7 @@ const dt = (date: string, hm: string) => `${date.replace(/-/g, '')}T${hm.replace
 const RR: Partial<Record<NonNullable<CalEvent['repeat']>, string>> = { diaria: 'FREQ=DAILY', semanal: 'FREQ=WEEKLY', mensal: 'FREQ=MONTHLY', anual: 'FREQ=YEARLY', quinzenal: 'FREQ=WEEKLY;INTERVAL=2', cada_n_semanas: 'FREQ=WEEKLY' }
 
 export function gerarIcs(d: Data, agora = new Date()): string {
-  const desde = new Date(agora); desde.setMonth(desde.getMonth() - 2); const corte = desde.toISOString().slice(0, 10)
+  const desde = new Date(agora); desde.setMonth(desde.getMonth() - 2); const corte = iso(desde)
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kairotec//Agenda//PT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Kairotec', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H']
   const st = agora.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'
   for (const e of d.events) {
@@ -22,7 +23,9 @@ export function gerarIcs(d: Data, agora = new Date()): string {
     L.push(`SUMMARY:${esc(e.title)}`)
     if (e.location) L.push(`LOCATION:${esc(e.location)}`)
     const r = e.repeat ? RR[e.repeat] : undefined
-    if (r) L.push(`RRULE:${r}${e.repeat === 'cada_n_semanas' && e.repeatN ? `;INTERVAL=${e.repeatN}` : ''}`)
+    // dias 29 a 31: nos meses mais curtos vale o último dia (igual ao app)
+    const dia = +e.date.slice(8), curto = e.repeat === 'mensal' && dia > 28 ? `;BYMONTHDAY=${[28, 29, 30, 31].filter(n => n <= dia).join(',')};BYSETPOS=-1` : ''
+    if (r) L.push(`RRULE:${r}${curto}${e.repeat === 'cada_n_semanas' && e.repeatN ? `;INTERVAL=${e.repeatN}` : ''}`)
     for (const x of e.excecoes ?? []) L.push(`EXDATE;TZID=America/Sao_Paulo:${dt(x, e.start)}`)
     L.push('END:VEVENT')
   }

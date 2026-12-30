@@ -6,7 +6,12 @@ const bin = (d: Data, kind: 'task' | 'event', item?: Task | CalEvent) => {
   const lim = new Date(Date.now() - 30 * 864e5).toISOString()
   return [...(item ? [{ kind, item, at: new Date().toISOString() }] : []), ...(d.lixeira ?? []).filter(x => x.at > lim)].slice(0, 300)
 }
-const tomb = (d: Data, ...ids: string[]) => [...ids.map(id => ({ id, at: new Date().toISOString() })), ...(d.apagados ?? [])].slice(0, 2000)
+const tomb = (d: Data, ...ids: string[]) => [...ids.map(id => {
+  // nunca antes da última edição do item: o relógio do outro aparelho pode estar adiantado
+  const x: { editadoEm?: string; updatedAt?: string } | undefined = [...d.tasks, ...d.events, ...d.projects, ...d.notes].find(y => y.id === id)
+  const agora = new Date().toISOString(), ed = x?.editadoEm ?? x?.updatedAt ?? ''
+  return { id, at: ed > agora ? ed : agora }
+}), ...(d.apagados ?? [])].slice(0, 2000)
 import type { Data, Task, CalEvent, Note, Project, Settings } from './types'
 import { iso, addDays, parse } from './date'
 import { mudancas } from './historico'
@@ -20,6 +25,7 @@ import { logoSvg } from '../components/Logo'
 import { aplicarTema } from './tema'
 import { readLocal, readIdb, saveData, newest, storageInfo, nearlyFull } from './persist'
 import { carimbar } from './carimbo'
+import { desfazerSo } from './desfazer'
 import { comDia } from './diario'
 import { logErro } from './diag'
 
@@ -287,9 +293,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     to.current.push(ref.current); lastPush.current = 0
     const n = { ...carimbar(ref.current, prev), settings: ref.current.settings, updatedAt: new Date().toISOString() }; ref.current = n; setData(n); return true
   }
-  const snap = useRef<Data | null>(null)
-  const keep = () => { snap.current = ref.current }
-  const undoable = (msg: string) => { toast(msg, { label: 'Desfazer', run: () => { if (snap.current) { const s = { ...carimbar(ref.current, snap.current), updatedAt: new Date().toISOString() }; snap.current = null; setData(s); ref.current = s } } }) }
+  /** faz a mudança e mostra o aviso com Desfazer, que volta só ela (o que você fez depois fica) */
+  const mutComDesfazer = (msg: string, fn: (d: Data) => Data) => {
+    const antes = ref.current, depois = fn(antes)
+    mut(fn); toast(msg, { label: 'Desfazer', run: () => mut(d => desfazerSo(d, antes, depois)) })
+  }
 
   const stopTimer = () => {
     const t = ref.current.timer; if (!t) return 0
@@ -305,14 +313,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     undo: () => jump(past, future),
     redo: () => jump(future, past),
     apagarExemplos: () => {
-      keep()
-      mut(d => ({ ...d, projects: d.projects.filter(x => !x.exemplo), tasks: d.tasks.filter(x => !x.exemplo), events: d.events.filter(x => !x.exemplo), notes: d.notes.filter(x => !x.exemplo), settings: { ...d.settings, exemplosVistos: true } }))
-      undoable('Exemplos apagados · o que você criou ficou')
+      mutComDesfazer('Exemplos apagados · o que você criou ficou', d => ({ ...d, projects: d.projects.filter(x => !x.exemplo), tasks: d.tasks.filter(x => !x.exemplo), events: d.events.filter(x => !x.exemplo), notes: d.notes.filter(x => !x.exemplo), settings: { ...d.settings, exemplosVistos: true } }))
     },
     startFresh: (keepNewProjects) => {
-      keep()
-      mut(d => ({ ...d, tasks: [], events: d.events.filter(e => e.source), notes: [], projects: keepNewProjects ? d.projects.filter(p => !['p1', 'p2', 'p3'].includes(p.id)) : [], timer: undefined }))
-      undoable('Exemplos apagados · começando do zero')
+      mutComDesfazer('Exemplos apagados · começando do zero', d => ({ ...d, tasks: [], events: d.events.filter(e => e.source), notes: [], projects: keepNewProjects ? d.projects.filter(p => !['p1', 'p2', 'p3'].includes(p.id)) : [], timer: undefined }))
     },
     upsertTask: (t) => {
       const d0 = ref.current, prev = d0.tasks.find(x => x.id === t.id)
@@ -338,12 +342,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       mut(d => ({ ...d, tasks: next ? [...upsert(d.tasks, res), next] : upsert(d.tasks, res) }))
       return res
     },
-    removeTask: (id) => { const t = ref.current.tasks.find(x => x.id === id); keep(); mut(d => ({ ...d, tasks: d.tasks.filter(x => x.id !== id), apagados: tomb(d, id), lixeira: bin(d, 'task', t) })); undoable(`"${t?.title ?? 'Tarefa'}" foi para a lixeira`) },
+    removeTask: (id) => { const t = ref.current.tasks.find(x => x.id === id); mutComDesfazer(`"${t?.title ?? 'Tarefa'}" foi para a lixeira`, d => ({ ...d, tasks: d.tasks.filter(x => x.id !== id), apagados: tomb(d, id), lixeira: bin(d, 'task', t) })) },
     upsertEvent: (e) => {
       const res = { title: 'Novo evento', date: iso(new Date()), start: '09:00', end: '10:00', ...ref.current.events.find(x => x.id === e.id), ...e, id: e.id ?? uid() } as CalEvent
       mut(d => ({ ...d, events: upsert(d.events, res) })); return res
     },
-    removeEvent: (id) => { const e = ref.current.events.find(x => x.id === id); keep(); mut(d => ({ ...d, events: d.events.filter(x => x.id !== id), apagados: tomb(d, id), lixeira: bin(d, 'event', e) })); undoable('Evento foi para a lixeira') },
+    removeEvent: (id) => { const e = ref.current.events.find(x => x.id === id); mutComDesfazer('Evento foi para a lixeira', d => ({ ...d, events: d.events.filter(x => x.id !== id), apagados: tomb(d, id), lixeira: bin(d, 'event', e) })) },
     upsertNote: (n) => {
       const prev = ref.current.notes.find(x => x.id === n.id)
       const res = { title: 'Sem título', body: '', folder: 'Geral', tags: [], ...prev, ...n, id: n.id ?? uid(), updatedAt: new Date().toISOString() } as Note
@@ -358,8 +362,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const n = ref.current.notes.find(x => x.id === id)
       const all = new Set([id]); let grew = true
       while (grew) { grew = false; for (const x of ref.current.notes) if (x.parentId && all.has(x.parentId) && !all.has(x.id)) { all.add(x.id); grew = true } }
-      keep(); mut(d => ({ ...d, notes: d.notes.map(x => all.has(x.id) ? { ...x, trashed: true } : x) }))
-      undoable(`"${n?.title || 'Página'}" foi para a lixeira`)
+      mutComDesfazer(`"${n?.title || 'Página'}" foi para a lixeira`, d => ({ ...d, notes: d.notes.map(x => all.has(x.id) ? { ...x, trashed: true, updatedAt: new Date().toISOString() } : x) }))
     },
     restoreBin: (id) => {
       const it = ref.current.lixeira?.find(x => x.item.id === id); if (!it) return
@@ -369,14 +372,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     restoreNote: (id) => {
       const n = ref.current.notes.find(x => x.id === id)
       const parentGone = n?.parentId && ref.current.notes.find(x => x.id === n.parentId)?.trashed
-      mut(d => ({ ...d, notes: d.notes.map(x => x.id === id || (x.parentId === id && x.trashed) ? { ...x, trashed: false, ...(x.id === id && parentGone ? { parentId: undefined } : {}) } : x) }))
+      mut(d => ({ ...d, notes: d.notes.map(x => x.id === id || (x.parentId === id && x.trashed) ? { ...x, trashed: false, updatedAt: new Date().toISOString(), ...(x.id === id && parentGone ? { parentId: undefined } : {}) } : x) }))
     },
-    purgeNote: (id) => { keep(); mut(d => ({ ...d, notes: d.notes.filter(x => x.id !== id && x.parentId !== id), apagados: tomb(d, id, ...d.notes.filter(x => x.parentId === id).map(x => x.id)) })); undoable('Excluída para sempre') },
+    purgeNote: (id) => mutComDesfazer('Excluída para sempre', d => ({ ...d, notes: d.notes.filter(x => x.id !== id && x.parentId !== id), apagados: tomb(d, id, ...d.notes.filter(x => x.parentId === id).map(x => x.id)) })),
     upsertProject: (p) => {
       const res = { name: 'Projeto', color: '#8a8f98', ...ref.current.projects.find(x => x.id === p.id), ...p, id: p.id ?? uid() } as Project
       mut(d => ({ ...d, projects: upsert(d.projects, res) })); return res
     },
-    removeProject: (id) => { keep(); undoable('Projeto removido'); mut(d => ({ ...d, apagados: tomb(d, id), projects: d.projects.filter(x => x.id !== id), tasks: d.tasks.map(t => t.projectId === id ? { ...t, projectId: undefined } : t) })) },
+    removeProject: (id) => mutComDesfazer('Projeto removido', d => ({ ...d, apagados: tomb(d, id), projects: d.projects.filter(x => x.id !== id), tasks: d.tasks.map(t => t.projectId === id ? { ...t, projectId: undefined } : t) })),
     startTimer: (taskId, mode = 'pomodoro') => {
       const cur = ref.current.timer
       if (cur) stopTimer()

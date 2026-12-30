@@ -2,6 +2,7 @@
  * Cartões de estudo gerados das suas notas, com repetição espaçada (caixas de Leitner).
  * Viram cartão: linhas "pergunta :: resposta", pares "P: … / R: …" e títulos que terminam com "?" seguidos de texto.
  */
+import { iso } from './date'
 import type { Data } from './types'
 import { bnToMd, type BnBlock } from './bn'
 
@@ -28,7 +29,7 @@ export function cartoesDasNotas(d: Data): Cartao[] {
   return out
 }
 
-export function cartoesParaHoje(d: Data, hoje = new Date().toISOString().slice(0, 10)) {
+export function cartoesParaHoje(d: Data, hoje = iso(new Date())) {
   return cartoesDasNotas(d).filter(c => (d.cartoes?.[c.id]?.proxima ?? '') <= hoje)
 }
 
@@ -36,5 +37,5 @@ export function cartoesParaHoje(d: Data, hoje = new Date().toISOString().slice(0
 export function responder(d: Data, id: string, acertou: boolean, hoje = new Date()): Data['cartoes'] {
   const atual = d.cartoes?.[id]?.caixa ?? 0, caixa = acertou ? Math.min(INTERVALO.length - 1, atual + 1) : 0
   const prox = new Date(hoje); prox.setDate(prox.getDate() + (acertou ? INTERVALO[caixa] : 1))
-  return { ...d.cartoes, [id]: { caixa, proxima: prox.toISOString().slice(0, 10) } }
+  return { ...d.cartoes, [id]: { caixa, proxima: iso(prox) } }
 }
