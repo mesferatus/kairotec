@@ -47,6 +47,7 @@ import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
 import { amigoDoDia } from './lib/amigos'
 import { Receipt } from './components/Receipt'
 import { Minijogo } from './components/Minijogo'
+import { CartaDoDia } from './components/CartaDoDia'
 import { Ajuda } from './components/Ajuda'
 import { ConflitosSync } from './components/ConflitosSync'
 import { MenuContexto } from './components/MenuContexto'
@@ -634,6 +635,7 @@ function Shell() {
     <MenuTarefa />
     <Receipt open={reciboAberto} close={() => setReciboAberto(false)} />
     <Minijogo />
+    <CartaDoDia />
     <MenuContexto />
     <Ajuda />
       <LequeCriar aberto={leque} fechar={() => setLeque(false)} irNotas={() => setView('notas')} />

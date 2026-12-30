@@ -19,7 +19,7 @@ import { nextDate } from './recur'
 import { syncAll, loadHandles, type SyncState } from './sync'
 import { juntarJanelas, mergeData, pullSync, pushSync, syncConnected } from './cloudsync'
 import { DOODLES } from './art'
-import { filete, ornato, temEnfeite } from './ornatos'
+import { filete, ornato, simboloUri, temEnfeite } from './ornatos'
 import { LIGHT } from './temas'
 import { temaExiste } from './temas'
 import { aoTrocarTema, soltarRoupaPresa } from './temasRoupa'
@@ -257,8 +257,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     aplicarTema(document.documentElement, theme, temaProprio)
     document.documentElement.style.setProperty('--doodle', DOODLES[theme] ?? 'none')
     const raiz = document.documentElement // enfeites do tema (index.css, [data-enfeite])
-    if (temEnfeite(theme)) { raiz.dataset.enfeite = '1'; raiz.style.setProperty('--ornato', ornato(theme)); raiz.style.setProperty('--filete', filete(theme)); raiz.style.setProperty('--fio', LIGHT.includes(theme) ? '#fff' : 'var(--kai-star)') }
-    else { delete raiz.dataset.enfeite; raiz.style.removeProperty('--ornato'); raiz.style.removeProperty('--filete'); raiz.style.removeProperty('--fio') }
+    if (temEnfeite(theme)) { raiz.dataset.enfeite = '1'; raiz.style.setProperty('--ornato', ornato(theme)); raiz.style.setProperty('--filete', filete(theme)); raiz.style.setProperty('--simbolo', simboloUri(theme)); raiz.style.setProperty('--fio', LIGHT.includes(theme) ? '#fff' : 'var(--kai-star)') }
+    else { delete raiz.dataset.enfeite; raiz.style.removeProperty('--ornato'); raiz.style.removeProperty('--filete'); raiz.style.removeProperty('--simbolo'); raiz.style.removeProperty('--fio') }
     // favicon e cor da barra com as cores do tema
     requestAnimationFrame(() => {
       const cs = getComputedStyle(document.documentElement), v = (k: string) => cs.getPropertyValue(k).trim()

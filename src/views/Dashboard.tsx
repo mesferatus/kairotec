@@ -1,3 +1,4 @@
+import { abrirCarta } from '../lib/carta'
 import { MenuMais } from '../components/MenuMais'
 import { climaGuardado } from '../lib/clima'
 import { corDoEvento } from '../lib/eventoTipo'
@@ -217,6 +218,7 @@ export default function Dashboard() {
       </motion.div>
       <div className="dash-side">
         <motion.div className="hero" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }}>
+          <button className="carta-b no-print" onClick={abrirCarta} title="A Kai vira uma carta com um recado para hoje"><Ic n="sparkles" /> Carta do dia</button>
           <div className="k">Entregas no prazo</div>
           <div className="big">{m.done ? <CountUp value={m.onTimeRate} suffix="%" /> : '—'}</div>
           <div className="sub">{plural(m.open, 'tarefa ativa', 'tarefas ativas')} · {m.openHours}h planejadas</div>
