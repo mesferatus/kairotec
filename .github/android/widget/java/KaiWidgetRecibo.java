@@ -19,7 +19,6 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextPaint;
-import android.text.TextUtils;
 import android.util.Base64;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
@@ -201,12 +200,18 @@ public class KaiWidgetRecibo extends AppWidgetProvider {
     try {
       byte[] png = e == null ? new byte[0] : Base64.decode(e.optString("simbolo", ""), Base64.DEFAULT);
       Bitmap s = png.length == 0 ? null : BitmapFactory.decodeByteArray(png, 0, png.length);
-      if (s != null) { float sy = iy + ("retro".equals(forma) ? 18 : 22); p.setFilterBitmap(true); p.setColor(corPapel); c.drawCircle(ix + iw - 28, sy, 14, p); c.drawBitmap(s, null, new RectF(ix + iw - 38, sy - 10, ix + iw - 18, sy + 10), p); }
+      if (s != null && w >= 220) { /* no widget estreito o selo cobriria o título */ float sy = iy + ("retro".equals(forma) ? 18 : 22); p.setFilterBitmap(true); p.setColor(corPapel); c.drawCircle(ix + iw - 28, sy, 14, p); c.drawBitmap(s, null, new RectF(ix + iw - 38, sy - 10, ix + iw - 18, sy + 10), p); }
     } catch (Exception ignored) { }
     return b;
   }
 
-  static String corta(String s, TextPaint t, float larg) { return TextUtils.ellipsize(s, t, larg, TextUtils.TruncateAt.END).toString(); }
+  static String corta(String s, TextPaint t, float larg) {
+    if (t.measureText(s) <= larg) return s;
+    int n = s.length();
+    while (n > 0 && t.measureText(s.substring(0, n).trim() + "…") > larg) n--;
+    if (n > 0 && Character.isHighSurrogate(s.charAt(n - 1))) n--; // não parte um emoji ao meio
+    return s.substring(0, n).trim() + "…";
+  }
 
   public static void refresh(Context ctx) {
     AppWidgetManager m = AppWidgetManager.getInstance(ctx);

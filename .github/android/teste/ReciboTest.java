@@ -49,6 +49,8 @@ public class ReciboTest {
     try (FileOutputStream s = new FileOutputStream(new File(f, nome + ".jpg"))) { Bitmap.createScaledBitmap(b, w, h, true).compress(Bitmap.CompressFormat.JPEG, 85, s); }
     // o papel saiu mesmo? (cor do papel perto da borda, abaixo da impressora)
     assertTrue(nome + ": sem papel", Color.red(b.getPixel(Math.round(38 * d), Math.round(86 * d))) > 200);
+    // nome comprido não pode vazar do papel para o fundo
+    for (int y = Math.round(90 * d); y < ph; y++) assertTrue(nome + ": texto fora do papel", b.getPixel(pw - Math.round(6 * d), y) == Color.parseColor("#5B7C99"));
     return String.valueOf(((ImageView) v.findViewById(R.id.kwr_img)).getContentDescription());
   }
 
