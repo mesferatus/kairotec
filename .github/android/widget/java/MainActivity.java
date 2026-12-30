@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle saved) {
     registerPlugin(PastaBackup.class);
+    registerPlugin(WidgetsCelular.class);
     super.onCreate(saved);
     keepShared(getIntent());
     keepShortcut(getIntent());
@@ -124,7 +125,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onPause() {
     super.onPause();
-    try { KaiWidget.refresh(this); KaiWidgetSmall.refresh(this); KaiWidgetMes.refresh(this); KaiWidgetFoco.refresh(this); } catch (Exception ignored) { }
+    try { KaiWidget.refresh(this); KaiWidgetSmall.refresh(this); KaiWidgetMes.refresh(this); KaiWidgetFoco.refresh(this); KaiWidgetRecibo.refresh(this); } catch (Exception ignored) { }
     LugarAlerta.registrar(this);
   }
 }

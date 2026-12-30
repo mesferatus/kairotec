@@ -26,6 +26,7 @@ import { lerErros, limparErros, relatorio } from '../lib/diag'
 import { TEMAS_ROUPA } from '../lib/temasRoupa'
 
 import { solDoDia, LUGAR_PADRAO } from '../lib/sol'
+import { noAndroid } from '../lib/widgetsCelular'
 import { pastaBackupDisponivel, escolherPastaBackup, pastaBackupAtual, esquecerPastaBackup } from '../lib/pastaBackup'
 import { THEMES, LIGHT } from '../lib/temas'
 import { Ic } from '../components/Ic'
@@ -341,7 +342,7 @@ export default function Settings() {
       </motion.div>
       <motion.div className="sec-group" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30, delay: 0.12 }}>
         <div className={`sec ${mobile ? '' : 'aba'}`}><button className="sec-h" role={mobile ? undefined : 'tab'} aria-selected={mobile ? undefined : false} onClick={() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'widgets' }))}>
-          <span className="sec-i"><Icon n="grid" /></span><span className="sec-t"><b>Widgets do PC</b><small>relógio, fotos, agenda na área de trabalho</small></span>{mobile && <span className="sec-c">›</span>}</button></div>
+          <span className="sec-i"><Icon n="grid" /></span><span className="sec-t"><b>{noAndroid() ? 'Widgets' : 'Widgets do PC'}</b><small>{noAndroid() ? 'recibo, agenda e foco na tela inicial' : 'recibo, relógio, fotos, agenda na área de trabalho'}</small></span>{mobile && <span className="sec-c">›</span>}</button></div>
         <Sec id="projetos" {...p} icon="📁" title="Projetos" sub={`${data.projects.length} ${data.projects.length === 1 ? 'projeto' : 'projetos'}`}>
           {data.projects.map(p => <div key={p.id} className="list-row">
           <input type="color" value={p.color} onChange={e => upsertProject({ id: p.id, color: e.target.value })} style={{ width: 28, height: 28, border: 0, background: 'none', padding: 0 }} />
