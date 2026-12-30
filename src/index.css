@@ -1680,6 +1680,8 @@ html.widget, html.widget body, html.widget #root { background: transparent !impo
 .wv.previa { min-height: 150px; border: 1px dashed var(--line); }
 /* tela Widgets */
 .wd-aviso { background: var(--accent-soft); color: var(--text); border-radius: 14px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 14px; }
+.wd-cel { margin-bottom: 14px; }
+.wd-aviso a { color: inherit; font-weight: 600; }
 .wd-grade { display: grid; gap: 14px; }
 @media (min-width: 900px) { .wd-grade { grid-template-columns: minmax(300px, 1fr) 1.6fr; align-items: start; } }
 .wd-item { cursor: pointer; border-radius: 12px; }

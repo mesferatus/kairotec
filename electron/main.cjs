@@ -153,8 +153,15 @@ app.whenReady().then(() => {
         const r = await win.webContents.executeJavaScript(`({ filhos: document.getElementById('root')?.children.length ?? 0, erro: /Tentar de novo/.test(document.body.innerText), texto: document.body.innerText.slice(0, 200) })`)
         let cer
         try { cer = await cerebro.teste() } catch (e) { cer = { falhou: String(e?.message || e) } }
-        const ok = r.filhos > 0 && !r.erro && !cer.falhou
-        module.exports.fumaca(ok, JSON.stringify({ ...r, erros: erros.slice(0, 5), cerebro: cer }))
+        // o recibo do dia abre na área de trabalho?
+        let recibo
+        try {
+          mostrarWidget(true); const w = widget
+          for (let i = 0; i < 40 && !recibo; i++) { await new Promise(ok => setTimeout(ok, 250)); recibo = await w.webContents.executeJavaScript(`!!document.querySelector('.wg .rc-printer')`) && w.isVisible() }
+          esconderWidget()
+        } catch (e) { recibo = false; erros.push('recibo: ' + String(e?.message || e)) }
+        const ok = r.filhos > 0 && !r.erro && !cer.falhou && recibo
+        module.exports.fumaca(ok, JSON.stringify({ ...r, recibo, erros: erros.slice(0, 5), cerebro: cer }))
       } catch (e) { module.exports.fumaca(false, String(e)) }
     }, 6000))
     return
@@ -198,20 +205,22 @@ function widgetBounds() {
 function createWidget(imprimir) {
   widget = new BrowserWindow({
     ...widgetBounds(), frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
-    fullscreenable: false, skipTaskbar: true, focusable: c.tipo === 'notas', alwaysOnTop: false, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
+    fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: false, show: false, title: 'Kairotec · recibo do dia', icon: ICON, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
   })
   widget.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' } })
   widget.webContents.on('will-navigate', e => e.preventDefault())
-  widget.once('ready-to-show', () => { widget?.showInactive(); setupTray() })
-  widget.on('closed', () => { widget = null; if (!quitting && tray) setupTray() })
+  widget.once('ready-to-show', () => { widget?.showInactive(); if (tray) setupTray() })
+  const w = widget
+  w.on('closed', () => { if (widget === w) widget = null; if (!quitting && tray) setupTray() })
   widget.loadURL(`app://kairotec/?widget=1${imprimir ? '&imprimir=1' : ''}`)
 }
 function mostrarWidget(imprimir = false) {
   if (widget) { widget.setBounds(widgetBounds()); widget.showInactive(); if (imprimir) widget.webContents.send('kairotec:widget-print'); return }
   createWidget(imprimir)
 }
-const esconderWidget = () => { if (widget) widget.close() }
+// solta a referência já: close() termina depois, e a tela Widgets precisa saber na hora que ele saiu
+const esconderWidget = () => { const w = widget; widget = null; w?.close() }
 // toda manhã (a partir das 6h), na primeira vez que o PC estiver ligado com o app aberto
 function checarManha() {
   if (!widgetManha() || new Date().getHours() < 6) return
