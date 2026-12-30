@@ -2,6 +2,7 @@
  * Backup diário na nuvem: um Gist secreto separado ("Kairotec · backups diários") com um arquivo por dia,
  * cifrado com a senha da sincronização (se você usa uma). Guarda os 14 últimos dias.
  */
+import { iso } from './date'
 import type { Data } from './types'
 import { decryptText, encryptText, gh, senhaSync, syncConnected } from './cloudsync'
 
@@ -11,7 +12,7 @@ const nome = (dia: string) => `backup-${dia}.json`
 export async function backupNuvem(d: Data, agora = new Date()): Promise<boolean> {
   if (!syncConnected()) return false
   const json = JSON.stringify(d), pass = senhaSync(), conteudo = pass ? await encryptText(json, pass) : json
-  const dia = agora.toISOString().slice(0, 10)
+  const dia = iso(agora)
   let id = localStorage.getItem(K)
   if (!id) {
     // outro aparelho já criou?

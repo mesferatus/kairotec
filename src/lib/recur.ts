@@ -11,12 +11,12 @@ export function eventsOn(events: CalEvent[], ds: string): CalEvent[] {
     const b = parse(e.date)
     if (e.repeat === 'cada_n_semanas') { const dias = Math.round((d.getTime() - b.getTime()) / 864e5); return dias % (7 * Math.max(1, e.repeatN ?? 3)) === 0 }
     if (e.repeat === 'dia_util_mes') return util(d) && diaUtilDoMes(d) === diaUtilDoMes(b)
-    if (e.repeat === 'anual') return d.getDate() === b.getDate() && d.getMonth() === b.getMonth()
+    if (e.repeat === 'anual') return d.getMonth() === b.getMonth() && noDia(d, b)
     if (e.repeat === 'diaria') return d.getDay() !== 0 && d.getDay() !== 6
     if (e.repeat === 'semanal') return d.getDay() === b.getDay()
     if (e.repeat === 'quinzenal') return Math.round((d.getTime() - b.getTime()) / 864e5) % 14 === 0
     if (e.repeat === 'mensal_semana') return d.getDay() === b.getDay() && nthOf(d) === nthOf(b)
-    return d.getDate() === b.getDate()
+    return noDia(d, b)
   }).map(e => e.date === ds ? e : { ...e, date: ds })
 }
 
@@ -26,6 +26,8 @@ export function hoursOf(t: Task, from?: string, to?: string) {
     .reduce((s, l) => s + (new Date(l.end).getTime() - new Date(l.start).getTime()) / 3600000, 0)
 }
 
+/** mesmo dia do mês; se o mês é mais curto (31 em fevereiro), vale o último dia dele */
+const noDia = (d: Date, b: Date) => d.getDate() === Math.min(b.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())
 const util = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6
 /** Qual dia útil do mês é esta data (1º, 2º…); fim de semana conta como o próximo dia útil. */
 export function diaUtilDoMes(d: Date): number {

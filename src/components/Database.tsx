@@ -5,7 +5,7 @@ import type { Calc, DbFilter, DbSchema, DbView, FilterOp, Note, Prop, PropType }
 import { coverBg } from '../lib/art'
 import { applyFilters, calc, CALCS, cellValue, multiVals, newDbSchema, OPS, OPT_COLORS } from '../lib/dbschema'
 import { guessCol, parseCsv } from '../lib/formulas'
-import { fmt } from '../lib/date'
+import { fmt, iso } from '../lib/date'
 import { Icon, Seg, Empty } from './ui'
 import { clicavel } from '../lib/clicavel'
 import { Ic } from './Ic'
@@ -13,7 +13,7 @@ import { comIcones, iconePagina } from '../lib/comIcones'
 
 const TYPE_LABEL: Record<PropType, string> = { text: 'Texto', number: 'Número', select: 'Seleção', multi: 'Multi-seleção', date: 'Data', checkbox: 'Caixa', url: 'Link', progress: 'Progresso', created: 'Criado em', updated: 'Editado em', formula: 'Fórmula', relation: 'Relação' }
 const TYPE_ICON: Record<PropType, string> = { text: 'Aa', number: '#', select: '◉', multi: '☰', date: '📅', checkbox: '☑', url: '🔗', progress: '▰', created: '🕐', updated: '✎', formula: 'ƒ', relation: '↗' }
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => iso(new Date())
 /** Texto curto de um valor (cartões, galeria, lista). */
 const show = (p: Prop, v: unknown) => p.type === 'date' || p.type === 'created' || p.type === 'updated' ? fmt(String(v)) : p.type === 'progress' ? `${v}%` : p.type === 'checkbox' ? (v ? '☑ ' : '☐ ') + p.name : String(v)
 
@@ -102,7 +102,7 @@ export function Database({ db, open }: { db: Note; open: (id: string) => void })
       if (!p) { p = { id: uid(), name: h, type: g.type, ...(g.type === 'select' ? { options: [...new Set(body.map(r => r[col]).filter(Boolean))].map((n, i) => ({ name: n, color: OPT_COLORS[i % OPT_COLORS.length] })) } : {}) }; props.push(p) }
       map.push({ col, pid: p.id, conv: g.conv }) })
     setSchema({ props })
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = iso(new Date())
     for (const r of body) upsertNote({ title: r[titleCol] ?? '', parentId: db.id, icon: '📄', body: '', props: { _criado: hoje, ...Object.fromEntries(map.map(m => [m.pid, m.conv(r[m.col] ?? '')]).filter(([, v]) => v !== undefined)) } })
     toast(`⬆ ${body.length} ${body.length === 1 ? 'linha importada' : 'linhas importadas'}`)
   }

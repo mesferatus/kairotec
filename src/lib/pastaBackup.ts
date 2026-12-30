@@ -1,4 +1,5 @@
 /** Backup numa pasta do celular que você escolhe (app Android). */
+import { iso } from './date'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 interface PastaBackupPlugin {
@@ -17,5 +18,5 @@ export const esquecerPastaBackup = () => P.esquecer().catch(() => {})
 /** Um arquivo por dia (kairotec-AAAA-MM-DD.json); regrava se já existir. */
 export async function salvarNaPastaBackup(texto: string) {
   if (!nativo()) return false
-  try { await P.salvar({ nome: `kairotec-${new Date().toISOString().slice(0, 10)}.json`, texto }); return true } catch { return false }
+  try { await P.salvar({ nome: `kairotec-${iso(new Date())}.json`, texto }); return true } catch { return false }
 }

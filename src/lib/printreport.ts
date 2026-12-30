@@ -1,3 +1,4 @@
+import { iso } from './date'
 import type { Data } from './types'
 import { monthKey, monthlyReport } from './monthly'
 
@@ -87,7 +88,7 @@ export function relatorioProjeto(d: Data, p: Data['projects'][number], hoje = ne
   const h = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`
   const ts = d.tasks.filter(t => t.projectId === p.id), feitas = ts.filter(t => t.status === 'done'), abertas = ts.filter(t => t.status !== 'done')
   const atrasadas = abertas.filter(t => t.due && t.due < h), pct = ts.length ? Math.round(feitas.length / ts.length * 100) : 0
-  const semana = new Date(hoje); semana.setDate(semana.getDate() - 7); const s7 = semana.toISOString().slice(0, 10)
+  const semana = new Date(hoje); semana.setDate(semana.getDate() - 7); const s7 = iso(semana)
   const md = [`# ${p.name}`, '', `**Andamento:** ${pct}% · ${feitas.length} de ${ts.length} entregas concluídas${atrasadas.length ? ` · ⚠️ ${atrasadas.length} atrasada(s)` : ' · nada atrasado'}`, '']
   if (p.desc) md.push(`> ${p.desc.replace(/\n+/g, ' ')}`, '')
   if (p.fases?.length) {

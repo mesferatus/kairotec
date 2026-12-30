@@ -6,8 +6,7 @@ import { KaiFace } from '../components/Kai'
 import { addDays, fmt, iso, WD } from '../lib/date'
 import { bestStreak, moodInsight, streak } from '../lib/wellbeing'
 import { play } from '../lib/sound'
-import { brl, catIcon, CATS, goalProgress, monthSpend, parseGasto } from '../lib/life'
-import { perguntar } from '../components/Dialogo'
+import { goalProgress } from '../lib/life'
 import { Ic } from '../components/Ic'
 import { comIcones } from '../lib/comIcones'
 
@@ -17,7 +16,7 @@ const nid = () => Math.random().toString(36).slice(2, 9)
 
 /** Bem-estar: humor do dia (diário) e hábitos com sequência 🔥. */
 export default function Wellbeing() {
-  const { data, replaceAll, toast, setSettings } = useStore()
+  const { data, replaceAll, toast } = useStore()
   const t = iso(new Date())
   const hoje = (data.diario ?? []).find(x => x.date === t)
   const [txt, setTxt] = useState(hoje?.text ?? '')
@@ -25,18 +24,8 @@ export default function Wellbeing() {
   const habitos = (data.habitos ?? []).filter(h => !h.archived)
   const week = Array.from({ length: 7 }, (_, i) => iso(addDays(new Date(), i - 6)))
   const ins = moodInsight(data)
-  const [gTxt, setGTxt] = useState('')
   const [mTxt, setMTxt] = useState('')
-  const sp = monthSpend(data)
   const metas = (data.metas ?? []).filter(m => !m.done)
-  const addGasto = () => {
-    const g = parseGasto(gTxt); if (!g) { toast('Escreva com o valor, ex.: “35 mercado”'); return }
-    replaceAll({ ...data, gastos: [...(data.gastos ?? []), { id: nid(), ...g, date: t }] }); setGTxt(''); play('coin')
-    const lim = data.settings.limites?.[g.cat], usado = (sp.porCat.find(([c]) => c === g.cat)?.[1] ?? 0) + g.valor
-    if (lim && usado > lim) toast(`⚠️ ${g.cat}: ${brl(usado)} de ${brl(lim)} — passou do limite do mês`)
-    else if (lim && usado > lim * .8) toast(`👀 ${g.cat}: já usou ${Math.round(usado / lim * 100)}% do limite`)
-    else toast(`${catIcon(g.cat)} ${brl(g.valor)} em ${g.cat}`)
-  }
   const addMeta = () => {
     if (!mTxt.trim()) return
     const alvo = mTxt.match(/\b(\d+)\b/)?.[1]
@@ -64,7 +53,7 @@ export default function Wellbeing() {
   const add = (name: string, icon = '⭐') => { if (!name.trim()) return; replaceAll({ ...data, habitos: [...(data.habitos ?? []), { id: nid(), name: name.trim(), icon, days: [] }] }); setNovo(''); play('send') }
 
   return <Page>
-    <div className="head"><div><h1>Bem-estar</h1><p>Humor, hábitos, metas e gastos</p></div><div className="sp" />
+    <div className="head"><div><h1>Bem-estar</h1><p>Humor, hábitos e metas</p></div><div className="sp" />
       <button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:noite'))}><Ic n="moon" /> Rotina da noite</button><button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:jogo'))}><Ic n="star" /> Pausa de 1 min</button></div>
     <div className="col-rola"><div className="wb">
       <Card title="Como você está hoje?" sub={`${WD[new Date().getDay()]}, ${fmt(t)}`}>
@@ -112,16 +101,6 @@ export default function Wellbeing() {
             </div>
           </div> })}</div>
         <div className="row" style={{ gap: 6, marginTop: 10 }}><input className="input" placeholder="Nova meta… (ex.: ler 4 livros)" value={mTxt} onChange={e => setMTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && addMeta()} style={{ flex: 1 }} /><Btn variant="sm" aria-label="Adicionar meta" onClick={addMeta} disabled={!mTxt.trim()}><Icon n="plus" s={14} /></Btn></div>
-      </Card>
-
-      <Card title="Gastos do mês" sub={sp.total ? brl(sp.total) : ''}>
-        <div className="row" style={{ gap: 6 }}><input className="input" placeholder="Ex.: 35 mercado · uber 22,50" value={gTxt} onChange={e => setGTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && addGasto()} style={{ flex: 1 }} /><Btn variant="sm" aria-label="Adicionar gasto" onClick={addGasto} disabled={!gTxt.trim()}><Icon n="plus" s={14} /></Btn></div>
-        {!sp.total ? <div className="muted" style={{ fontSize: 13.5, marginTop: 10 }}>Anote aqui ou fale pra Kai: “gastei 30 no mercado”. Ela separa por categoria sozinha</div> : <>
-          <div className="wb-spend">{sp.porCat.map(([c, v]) => { const lim = data.settings.limites?.[c], over = lim && v > lim
-            return <div key={c} className={`wb-sp ${over ? 'over' : ''}`}><span>{comIcones(catIcon(c))} {c}</span><div className="wb-bar" title={lim ? `${Math.round(v / lim * 100)}% do limite` : ''}><motion.i style={{ background: over ? 'var(--bad)' : CATS[c]?.cor }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, lim ? v / lim * 100 : v / sp.total * 100)}%` }} /></div>
-              <button className="wb-lim" title="Definir limite do mês" onClick={async () => { const x = await perguntar(`Limite mensal para ${c} (R$). Deixe vazio para tirar.`, { valor: lim ? String(lim) : '', inputMode: 'decimal', ok: 'Salvar' }); if (x === null) return; const n = +x.replace(',', '.'); const limites = { ...data.settings.limites }; if (n > 0) limites[c] = n; else delete limites[c]; setSettings({ limites }) }}><b>{brl(v)}</b>{lim ? <small> / {brl(lim)}</small> : <small> · limite?</small>}</button></div> })}</div>
-          <div className="wb-glist">{sp.xs.slice(0, 6).map(g => <div key={g.id} className="list-row"><span>{comIcones(catIcon(g.cat))}</span><span style={{ flex: 1 }}>{g.desc} <small className="muted">· {fmt(g.date)}</small></span><b>{brl(g.valor)}</b>
-            <button className="btn ghost icon sm" title="Apagar" onClick={() => replaceAll({ ...data, gastos: (data.gastos ?? []).filter(x => x.id !== g.id), apagados: [{ id: g.id, at: new Date().toISOString() }, ...(data.apagados ?? [])] })}><Icon n="x" s={12} /></button></div>)}</div></>}
       </Card>
     </div></div>
   </Page>

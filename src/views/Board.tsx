@@ -103,10 +103,12 @@ export default function Board() {
   const projMap = useMemo(() => new Map(data.projects.map(p => [p.id, p])), [data.projects])
   const filhosMap = useMemo(() => { const m = new Map<string, Task[]>(); for (const y of data.tasks) if (y.paiId) m.set(y.paiId, [...(m.get(y.paiId) ?? []), y]); return m }, [data.tasks])
   const proj = (id?: string) => id ? projMap.get(id) : undefined
+  // coluna cheia: desenha aos poucos, conforme você rola (o cartão focado pelo teclado sempre aparece)
+  const [qtd, setQtd] = useState<Partial<Record<Status, number>>>({}), [focado, setFocado] = useState('')
   // o cartão muda de coluna (e é recriado na animação): tenta focar algumas vezes até ele existir
-  const focusTask = (id: string, st?: Status) => [30, 120, 300, 600].forEach(ms => setTimeout(() => {
+  const focusTask = (id: string, st?: Status) => { setFocado(id); [30, 120, 300, 600].forEach(ms => setTimeout(() => {
     const el = document.querySelector<HTMLElement>(`${st ? `.col[data-status="${st}"] ` : ''}.tcard[data-task="${id}"]`); if (el && document.activeElement !== el) el.focus()
-  }, ms))
+  }, ms)) }
   // teclado: ←/→ muda de coluna, ↑/↓ navega, Espaço conclui, Enter abre, Delete exclui, F inicia foco
   const onCardKey = (e: React.KeyboardEvent, x: Task, s: Status, items: Task[]) => {
     const i = COLS.indexOf(s), k = items.findIndex(t => t.id === x.id)
@@ -126,8 +128,8 @@ export default function Board() {
 
   return <Page wide>
     <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : view === 'quadro' ? 'Arraste entre as colunas' : view === 'linha' ? 'Início e prazo de cada uma' : 'Tudo o que falta entregar'}</p></div><div className="sp" />
-      <input className="input" placeholder="Filtrar entregas" aria-label="Filtrar entregas" title="Filtra por nome, pessoa ou área" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
-      <select className="input" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
+      <input className="input board-filtro" placeholder={mobile ? 'Filtrar' : 'Filtrar entregas'} aria-label="Filtrar entregas" title="Filtra por nome, pessoa ou área" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
+      <select className="input board-proj" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
         <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
         <optgroup label="Projetos">{data.projects.filter(p => !p.arquivado).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup></select>
       {etq && <button className="chip on" title="Tirar o filtro de etiqueta" onClick={() => setEtq('')}>{textoEtiqueta(etq)} ✕</button>}
@@ -158,7 +160,7 @@ export default function Board() {
       <span className="dot" style={{ background: CC[c] }} />{STATUS_LABEL[c]} <b>{tasks.filter(x => x.status === c).length}</b></button>)}</div>}
     <div className="fill">{view === 'matriz' ? <Matriz tasks={tasks} /> : view === 'linha' ? <Gantt tasks={visiveis} /> : view === 'quadro' && data.settings.raias && !mobile ? <Raias tasks={visiveis} sel={sel} /> : view === 'projetos' ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}><Projects filter={pf} /></div> : view === 'quadro' ? <div className={`board ${ocultas ? 'sem-feitas' : ''}`} ref={boardRef} onScroll={e => { if (!mobile) return; const el = e.currentTarget, w = el.clientWidth; const i = Math.round(el.scrollLeft / ((el.scrollWidth - w) / (COLS.length - 1) || 1)); if (COLS[i] && COLS[i] !== colVista) setColVista(COLS[i]) }}>{COLS.map(s => {
       const items = tasks.filter(x => x.status === s).sort((a, b) => pesoTopo(b, t) - pesoTopo(a, t) || (a.due ?? '9').localeCompare(b.due ?? '9'))
-      const fechada = s === 'done' && ocultas
+      const ate = Math.max(qtd[s] ?? PASSO, items.findIndex(x => x.id === focado) + 1), fechada = s === 'done' && ocultas
       const lim = s === 'doing' ? data.settings.limiteAndamento : undefined, cheio = !!lim && items.length >= lim
       return <div key={s} data-status={s} className={`col ${fechada ? 'col-fechada' : ''} ${over === s || arr?.alvo === s ? 'drop' : ''}`} onDragOver={e => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(undefined)}
         onDrop={e => { setOver(undefined); if (e.dataTransfer.files.length) { e.preventDefault(); void arquivosViramTarefas([...e.dataTransfer.files], s); return } const id = e.dataTransfer.getData('text'); if (cheio && !items.some(i => i.id === id)) toast(`🚦 Limite de ${lim} em andamento: termine uma antes de puxar outra (toque no número da coluna para mudar o limite)`); upsertTask({ id, status: s }) }}>
@@ -168,7 +170,7 @@ export default function Board() {
           {s === 'done' && <button className="btn ghost sm col-olho" style={{ marginLeft: 'auto' }} aria-pressed={ocultas} aria-label={ocultas ? 'Mostrar concluídas' : 'Ocultar concluídas'} title={ocultas ? 'Mostrar concluídas' : 'Ocultar concluídas'} onClick={trocaFeitas}><Ic n={ocultas ? 'eye' : 'eye-off'} /></button>}
           <button className="btn ghost sm col-mais" style={{ marginLeft: s === 'done' ? undefined : 'auto' }} aria-label={`Nova tarefa em ${STATUS_LABEL[s]}`} title="Nova tarefa" onClick={() => s === 'todo' ? quick({ kind: 'task' }) : editTask({ status: s, start: t })}><Icon n="plus" s={14} /></button></div>
         {fechada ? <div className="col-ocultas muted">{nFeitas === 1 ? '1 concluída oculta' : `${nFeitas} concluídas ocultas`}<button className="btn sm" onClick={trocaFeitas}><Ic n="eye" /> Mostrar</button></div> :
-        <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring}>
+        <div className="scroll" tabIndex={0}>{items.length === 0 && <Empty icon={s === 'done' ? 'check' : 'board'} text={s === 'done' ? 'Nada concluído ainda' : 'Solte uma tarefa aqui'} />}<AnimatePresence initial={false}>{items.slice(0, ate).map(x => <motion.div key={x.id} layout layoutId={x.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={spring}>
           <div className={`tcard ${sel.tem(x.id) ? 'sel' : ''}`} {...menuTarefa(x.id)} data-task={x.id} tabIndex={0} role="group" aria-roledescription="tarefa" aria-label={`${x.title} — ${STATUS_LABEL[s]}. Setas ← → mudam a coluna, Espaço conclui, Enter abre`}
             draggable onDragStart={e => e.dataTransfer.setData('text', x.id)} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { sel.alternar(x.id, e.shiftKey ? items.map(i => i.id) : undefined); return } editTask(x) }} onKeyDown={e => onCardKey(e, x, s, items)}>
             <DoneToggle done={s === 'done'} color={proj(x.projectId)?.color} onToggle={() => { upsertTask({ id: x.id, status: s === 'done' ? 'todo' : 'done' }); if (s !== 'done') toast('Concluída ✓') }} />
@@ -190,13 +192,26 @@ export default function Board() {
               {s !== 'done' && <button className="play" title="Iniciar foco (pomodoro 25 min)" onClick={e => { e.stopPropagation(); startTimer(x.id); toast('Foco iniciado 🍅') }}><Ic n="play" /></button>}
             </div>
             {x.checklist?.length ? <div className="ck-barra" role="progressbar" aria-label="Checklist" aria-valuemin={0} aria-valuemax={x.checklist.length} aria-valuenow={x.checklist.filter(c => c.done).length}><i style={{ width: `${Math.round(x.checklist.filter(c => c.done).length / x.checklist.length * 100)}%` }} /></div> : null}
-          </div></div></motion.div>)}</AnimatePresence></div>}
+          </div></div></motion.div>)}</AnimatePresence>{items.length > ate && <MaisCartoes key={ate} falta={items.length - ate} onVer={() => setQtd(q => ({ ...q, [s]: ate + PASSO }))} />}</div>}
       </div>
     })}</div> :
       <Tabela tasks={visiveis} sel={sel} />}</div>
     <MultiBarra sel={sel} />
     {arr && <div className="arr-fantasma" style={{ left: arr.x, top: arr.y }} aria-hidden>{data.tasks.find(k => k.id === arr.id)?.title}{arr.alvo && <small>→ {STATUS_LABEL[arr.alvo]}</small>}</div>}
   </Page>
+}
+
+/** cartões desenhados de cada vez em cada coluna do quadro */
+const PASSO = 25
+/** Fim da parte já desenhada: chegando perto dele, pede mais cartões. */
+function MaisCartoes({ falta, onVer }: { falta: number; onVer: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null), ver = useRef(onVer); ver.current = onVer
+  useEffect(() => {
+    const el = ref.current; if (!el || typeof IntersectionObserver === 'undefined') return
+    const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) ver.current() }, { root: el.closest('.scroll'), rootMargin: '500px 0px' })
+    o.observe(el); return () => o.disconnect()
+  }, [])
+  return <button ref={ref} className="btn ghost sm" style={{ width: '100%' }} onClick={onVer}>Mostrar mais {falta}</button>
 }
 
 /** Matriz urgente × importante (Eisenhower). Urgente = vence em até 2 dias; importante = prioridade alta ou fixada. */

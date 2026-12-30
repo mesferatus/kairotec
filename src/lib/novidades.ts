@@ -6,6 +6,12 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30a', data: '30/12/2026', itens: [
+    '🌙 Depois das 21h o app não acha mais que já é amanhã: atrasadas, resumo do dia e widgets seguem o seu horário.',
+    '↩️ “Desfazer” volta só o que você apagou, sem mexer no que fez depois. E o que sai da lixeira não some mais na sincronização.',
+    '📅 Evento de todo mês no dia 29, 30 ou 31 cai no último dia dos meses mais curtos.',
+    '📱 Entregas mais leve com muitas tarefas, e botões de concluir e foco mais fáceis de tocar.',
+  ] },
   { id: '2026-12-28e', data: '28/12/2026', itens: [
     '🙈 Ocultar tarefas concluídas: em Entregas, toque no olho da coluna Concluído (ou no menu ⋯). Vale também na Tabela, na Linha, nos Projetos e no mês do Calendário, e o app lembra a escolha.',
   ] },

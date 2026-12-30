@@ -9,7 +9,7 @@ import { printMd, printMonthReport } from '../lib/printreport'
 import { anoEmNumeros } from '../lib/anoEmNumeros'
 import { exportarPptx } from '../lib/pptx'
 import { hoursOf } from '../lib/recur'
-import { startOfWeek } from '../lib/date'
+import { startOfWeek, iso } from '../lib/date'
 import { KpiPanel } from '../components/Extras'
 import { Card, Page, Seg, CountUp, Empty, plural } from '../components/ui'
 import { Ic } from '../components/Ic'
@@ -49,8 +49,8 @@ export default function Insights() {
       <details className="ins-baixar"><summary className="btn sm ghost"><Ic n="download" /> Relatórios</summary><div className="ins-baixar-m">
       <button className="btn sm ghost" title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}><Ic n="download" /> PDF do mês</button>
 
-      <button className="btn sm ghost" title="Relatório do mês em Excel (com barras coloridas)" onClick={async () => { try { const { relatorioMesExcel } = await import('../lib/excel'); const b = await relatorioMesExcel(data); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-mes-${new Date().toISOString().slice(0, 7)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('📗 Excel do mês baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Excel</button>
-      <button className="btn sm ghost" title="Horas por tarefa, projeto e cliente (etiqueta cliente:Nome), em Excel, para apontamento" onClick={async () => { try { const { relatorioHorasExcel } = await import('../lib/excel'); const b = await relatorioHorasExcel(data, Number(days)); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-horas-${new Date().toISOString().slice(0, 10)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('⏱️ Horas baixadas em Excel') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Horas</button>
+      <button className="btn sm ghost" title="Relatório do mês em Excel (com barras coloridas)" onClick={async () => { try { const { relatorioMesExcel } = await import('../lib/excel'); const b = await relatorioMesExcel(data); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-mes-${iso(new Date()).slice(0, 7)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('📗 Excel do mês baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Excel</button>
+      <button className="btn sm ghost" title="Horas por tarefa, projeto e cliente (etiqueta cliente:Nome), em Excel, para apontamento" onClick={async () => { try { const { relatorioHorasExcel } = await import('../lib/excel'); const b = await relatorioHorasExcel(data, Number(days)); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-horas-${iso(new Date())}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('⏱️ Horas baixadas em Excel') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Horas</button>
       <button className="btn sm ghost" title="Retrospectiva do ano: seu ano em números" onClick={() => printMd(`Meu ${new Date().getFullYear()} em números`, anoEmNumeros(data))}><Ic n="party-popper" /> Meu ano</button>
       <button className="btn sm ghost" title="Baixar o painel como apresentação PowerPoint" onClick={async () => { toast('Montando a apresentação…'); try { await exportarPptx(data, Number(days)); toast('📊 PowerPoint baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> PowerPoint</button>
       </div></details></div>

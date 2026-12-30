@@ -3,6 +3,7 @@
  * Aceita .xlsx, .csv ou texto colado do Excel/Power BI (separado por TAB, ; ou ,).
  * Descobre sozinho qual coluna é o quê pelo nome do cabeçalho.
  */
+import { iso } from './date'
 import type { Data, Priority, Status, Task } from './types'
 import { parseCsv } from './csv'
 
@@ -67,7 +68,7 @@ export function buildImport(d: Data, rows: string[][], fields: Field[], hasHeade
     if (proj && !pid) newProjects.add(proj)
     const st = toStatus(get('status')) ?? 'todo', h = parseFloat(get('horas').replace(',', '.'))
     tasks.push({ title, due: toIsoDate(get('prazo')), projectId: pid ?? (proj ? `new:${proj}` : undefined), priority: toPrio(get('prioridade')) ?? 'media', status: st,
-      estimate: isNaN(h) ? undefined : h, notes: get('notas') || undefined, tags: ['importado'], ...(st === 'done' ? { doneAt: toIsoDate(get('prazo')) ?? new Date().toISOString().slice(0, 10) } : {}) })
+      estimate: isNaN(h) ? undefined : h, notes: get('notas') || undefined, tags: ['importado'], ...(st === 'done' ? { doneAt: toIsoDate(get('prazo')) ?? iso(new Date()) } : {}) })
   })
   return { tasks, newProjects: [...newProjects], skipped, dupes, problemas }
 }

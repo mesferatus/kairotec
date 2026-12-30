@@ -163,9 +163,9 @@ export async function applyExcelEdits(d: Data, bytes: Uint8Array): Promise<{ dat
     const v = row.values as unknown[]; const title = String(v[1] ?? '').trim(); if (!title) return
     const st = S[String(v[3] ?? '').toLowerCase()], pr = P[String(v[4] ?? '').toLowerCase()], due = isoOf(v[6]), h = typeof v[8] === 'number' ? v[8] : undefined
     const t = byTitle.get(title.toLowerCase())
-    if (!t) { tasks.push({ id: 'xl' + Math.random().toString(36).slice(2, 9), title, status: st ?? 'todo', priority: pr ?? 'media', due, estimate: h, tags: ['excel'], createdAt: new Date().toISOString(), ...(st === 'done' ? { doneAt: new Date().toISOString().slice(0, 10) } : {}) }); changed++; return }
+    if (!t) { tasks.push({ id: 'xl' + Math.random().toString(36).slice(2, 9), title, status: st ?? 'todo', priority: pr ?? 'media', due, estimate: h, tags: ['excel'], createdAt: new Date().toISOString(), ...(st === 'done' ? { doneAt: iso(new Date()) } : {}) }); changed++; return }
     const upd: Task = { ...t, ...(st ? { status: st } : {}), ...(pr ? { priority: pr } : {}), ...(due !== undefined ? { due } : {}), ...(h !== undefined ? { estimate: h } : {}) }
-    if (st === 'done' && !t.doneAt) upd.doneAt = new Date().toISOString().slice(0, 10)
+    if (st === 'done' && !t.doneAt) upd.doneAt = iso(new Date())
     if (st && st !== 'done') upd.doneAt = undefined
     if (JSON.stringify(upd) !== JSON.stringify(t)) { tasks = tasks.map(x => x.id === t.id ? upd : x); changed++ }
   })

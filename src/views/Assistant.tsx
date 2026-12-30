@@ -28,7 +28,7 @@ export default function Assistant() {
   const { data, replaceAll, setSettings, toast, upsertTask } = useStore()
   const hints = routineHints(data, data.settings.kaiDismissed ?? [])
   const WDN = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-  const nextWd = (wd: number) => { const x = new Date(); x.setDate(x.getDate() + (((wd - x.getDay()) + 7) % 7 || 7)); return x.toISOString().slice(0, 10) }
+  const nextWd = (wd: number) => { const x = new Date(); x.setDate(x.getDate() + (((wd - x.getDay()) + 7) % 7 || 7)); return iso(x) }
   const [rc, setRc] = useState(false)
   const [aba, setAba] = useState<'conversa' | 'config'>(pegarAbaKai)
   const taught = data.settings.kai ?? []

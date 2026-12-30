@@ -3,7 +3,7 @@
  * com o mês anterior (entregas, no prazo, foco, projetos, humor e hábitos) — pronta para a sua 1:1.
  */
 import type { Data } from './types'
-import { fmt } from './date'
+import { fmt, iso } from './date'
 import { bestStreak } from './wellbeing'
 
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -25,7 +25,7 @@ export function monthlyReport(d: Data, key: string): { title: string; body: stri
   const nome = monthName(key), cap = nome[0].toUpperCase() + nome.slice(1)
   const body = [
     `# Relatório de ${nome}`, '',
-    `> ✨ Feito pela Kai em ${fmt(new Date().toISOString().slice(0, 10))}`, '',
+    `> ✨ Feito pela Kai em ${fmt(iso(new Date()))}`, '',
     '## Resumo',
     `- **${done.length}** ${done.length === 1 ? 'entrega concluída' : 'entregas concluídas'} · ${created.length} criadas`,
     `- **${pct === null ? '—' : pct + '%'}** no prazo${withDue.length ? ` (${onTime.length} de ${withDue.length} com prazo)` : ''}`,
