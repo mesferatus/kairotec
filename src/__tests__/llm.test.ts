@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseReply, factFrom, contextOf } from '../lib/llm'
+import { parseReply, factFrom } from '../lib/llm'
+import { contextoPara } from '../lib/cerebroContexto'
 import { kpiAnomaly } from '../lib/kpi'
 import { estimateBias } from '../lib/projetos'
 import type { Data } from '../lib/types'
@@ -17,7 +18,7 @@ describe('cérebro grande', () => {
     expect(factFrom('lembra que tenho reunião amanhã às 15h')).toBeNull()
     expect(factFrom('cria uma tarefa')).toBeNull()
   })
-  it('contexto traz tarefas e memória', () => { const c = contextOf(d, new Date(2026, 11, 9)); expect(c).toContain('Relatório'); expect(c).toContain('Paulo'); expect(c).toContain('abc123') })
+  it('contexto traz tarefas e memória', () => { const c = contextoPara(d, 'o que falta no relatório?', new Date(2026, 11, 9)); expect(c.texto).toContain('Relatório'); expect(c.texto).toContain('Paulo'); expect(c.refs.T1).toBe('abc123xyz') })
 })
 describe('previsões', () => {
   it('anomalia em indicador', () => { const p = [10, 11, 9, 10, 10, 11, 9].map(v => ({ v })); expect(kpiAnomaly(p, 20)).toContain('acima'); expect(kpiAnomaly(p, 10)).toBeNull() })

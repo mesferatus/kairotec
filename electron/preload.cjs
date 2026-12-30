@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('kairotecDesktop', {
     escolherArquivo: () => ipcRenderer.invoke('kairotec:cerebro-arquivo'),
     conversar: (msgs, opts) => ipcRenderer.invoke('kairotec:cerebro-conversar', msgs, opts),
     desligar: () => ipcRenderer.invoke('kairotec:cerebro-desligar'),
-    aquecer: () => ipcRenderer.invoke('kairotec:cerebro-aquecer'),
+    aquecer: instrucoes => ipcRenderer.invoke('kairotec:cerebro-aquecer', instrucoes),
     onPedaco: cb => { const f = (_e, t) => cb(t); ipcRenderer.on('kairotec:cerebro-pedaco', f); return () => ipcRenderer.removeListener('kairotec:cerebro-pedaco', f) },
     onEstado: cb => { const f = (_e, v) => cb(v); ipcRenderer.on('kairotec:cerebro', f); return () => ipcRenderer.removeListener('kairotec:cerebro', f) },
   },

@@ -8,7 +8,8 @@ import { styleReply, personaReply, sentimento } from '../lib/texto'
 import { erroAmigavel, logErro } from '../lib/diag'
 import { chunksOf, keywordSearch } from '../lib/rag'
 import { diarioComoNotas } from '../lib/diario'
-import { aquecerCerebro, askLlm, oQueUsou, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
+import { aquecerCerebro, askLlm, factFrom, llmMode, webgpuOk, pcBrain, resumirConversa, setLlm } from '../lib/llm'
+import { precisaDoCerebro, respostaDoApp } from '../lib/cerebroRota'
 import { useStore } from '../lib/store'
 import { play } from '../lib/sound'
 import { nomeDaMusica } from '../lib/musicas'
@@ -154,17 +155,17 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
     const pauta = pedido.match(/\bpauta\b(?:\s+(?:da reuni[ãa]o|de reuni[ãa]o))?\s+(?:d[oae]s?\s+)?(?:projeto\s+)?(.{2,60})$/i)
     if (pauta) { const md = pautaDoProjeto(data, pauta[1].replace(/[?.!]+$/, '')); if (md) return answer({ acoes: [{ tipo: 'criar_nota', titulo: `Pauta · ${pauta[1].replace(/[?.!]+$/, '')}`, conteudo: md }], intent: 'pauta', texto: md + '\n\nQuer que eu salve como nota?' }, pedido) }
     const r = kai(data, pedido, memory)
+    // dúvida de uso ou ação já toda definida: o app responde na hora, com ou sem cérebro
+    const doApp = anexo ? null : respostaDoApp(data, pedido, r)
+    if (doApp) { lastMiss.current = null; gain(1); return answer(doApp, pedido) }
     // cérebro grande (modelo de linguagem): quando as regras não entendem, a confiança é baixa ou é conversa/pergunta aberta
     // sem cérebro grande: se ela não entendeu, procura a resposta nas suas notas
     if (llmMode() === 'off' && r.naoEntendi) {
       const hs = keywordSearch(chunksOf([...data.notes, ...diarioComoNotas(data)]), pedido, 3).filter(h => h.score > 1.2)
       if (hs.length) return answer({ acoes: [], intent: 'notas', texto: `Achei isso nas suas notas 📚\n\n${hs.map(h => `• 📄 ${h.title}: ${h.text.slice(0, 220)}${h.text.length > 220 ? '…' : ''}`).join('\n')}` }, pedido)
     }
-    // com o cérebro ligado ela responde como um GPT: qualquer pergunta aberta, conversa ou pedido que as regras não têm certeza vai para o modelo
-    const palavras = pedido.trim().split(/\s+/).length
-    const aberta = /^(por ?que|porque|como|o que|qual|quais|quem|quando|onde|quanto|explica|escreve|escreva|resume|resuma|traduz|traduza|me ajuda|me fala|me conta|d[aá] ideias?|sugere|sugira|cria um texto|faz um|fa[çc]a um|compare|analise|me ensina|voc[eê] (acha|sabe|pode))/i.test(pedido.trim())
-    // contas com os seus dados ficam com as regras (o cérebro não sabe somar seus números direito)
-    const big = llmMode() !== 'off' && !['planejar_dia', 'numeros', 'fim_dia', 'jogo', 'ajuda'].includes(r.intent ?? '') && (!!anexo || r.naoEntendi || r.ml || (r.confianca ?? 1) < .8 || aberta || (/\?\s*$/.test(pedido) && !r.acoes?.length && palavras > 3) || (['oi', 'ajuda', 'valeu'].includes(r.intent ?? '') && palavras > 3) || (palavras > 10 && !r.acoes?.length))
+    // com o cérebro ligado: o que as regras sabem de cor sai na hora; o resto vai para o modelo
+    const big = llmMode() !== 'off' && precisaDoCerebro(r, pedido, !!anexo)
     if (big) {
       setTyping(true); setMood('think')
       const comArquivo = (m: { content: string; anexo?: { nome: string; texto: string } }) => m.anexo ? `${m.content}\n\n[Arquivo anexado: ${m.anexo.nome}]\n${m.anexo.texto.slice(0, 6000)}` : m.content
@@ -179,7 +180,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
       const tirarRascunho = () => setMsgs(all => all.filter(m => !m.escrevendo))
       askLlm(data, hist, (p, t) => setProg(p < 1 ? `Baixando o cérebro da Kai… ${Math.round(p * 100)}%` : t ? '' : ''), aosPoucos)
         .then(x => { setProg(''); setTyping(false); setMood('happy'); gain(1); kaiDo('nod'); tirarRascunho()
-          push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm', usou: oQueUsou(data, x.fontes) })
+          push({ role: 'assistant', content: x.texto + (x.fontes.length ? `\n\n📚 Das suas notas: ${x.fontes.slice(0, 3).join(' · ')}` : ''), acoes: x.acoes, pergunta: pedido, intent: 'llm', usou: x.usou })
           if (voz !== 'off' || convRef.current) speak(x.texto, voz === 'off' ? 'navegador' : voz, data.settings.kaiVozId) })
         .catch(e => { setProg(''); setTyping(false); tirarRascunho(); logErro('cérebro grande', e); toast(`🧠 ${erroAmigavel(e)} Respondi do jeito simples.`); continuar(r, pedido) })
       return
@@ -233,7 +234,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
   const antes = useRef<Record<number, typeof data>>({})
   const desfazer = (mi: number) => {
     const a = antes.current[mi]; if (!a) return
-    replaceAll({ ...data, tasks: a.tasks, events: a.events, notes: a.notes, lembretes: a.lembretes, metas: a.metas, gastos: a.gastos, apagados: a.apagados })
+    replaceAll({ ...data, tasks: a.tasks, events: a.events, notes: a.notes, lembretes: a.lembretes, metas: a.metas, gastos: a.gastos, apagados: a.apagados, lixeira: a.lixeira })
     delete antes.current[mi]; setMsgs(all => all.map((x, i) => i === mi ? { ...x, applied: false } : x)); toast('↩ Desfeito'); kaiDo('nod')
   }
   const apply = (mi: number) => {
@@ -296,7 +297,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
   })
   useEffect(() => { const t = pegarPendente(); if (t) setTimeout(() => ask(t), 900) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // cérebro do PC: já carrega enquanto você digita
-  useEffect(() => { aquecerCerebro() }, [])
+  useEffect(() => { aquecerCerebro(data) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // foto ou PDF compartilhado de outro app
   useEffect(() => {
     const h = () => { const f = pegarArquivo(); if (f) anexar(f) }
