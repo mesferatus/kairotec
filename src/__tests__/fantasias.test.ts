@@ -7,6 +7,7 @@ import { OUTFITS } from '../lib/wellbeing'
 import { DOODLES } from '../lib/art'
 import { filete, ornato, simboloDoTema, temEnfeite, truqueDoTema } from '../lib/ornatos'
 import { TRUQUES, ehTruque, truquePedido } from '../lib/truques'
+import { TOTAL_SEGREDOS, fogueteDoTema, pedeSegredo, segredoDoTema, temSegredo } from '../lib/segredos'
 import { runIntent } from '../lib/kai'
 import type { Data } from '../lib/types'
 
@@ -62,6 +63,21 @@ describe('truques da Kai', () => {
   it('não confunde com tarefa, tema ou pergunta', () => {
     for (const f of ['comprar vassoura amanhã', 'muda o tema para magia', 'faz um pedido de compra para o fornecedor sexta', 'faz um pedido de compra', 'faz um relatório', 'cria tarefa levitar a caixa', 'tira as cartas do correio segunda', 'faz o truque da planilha sexta', 'equilibra o estoque', 'comprar caixa surpresa', 'faz o pedido dos fogos de artifício sexta', 'comprar aviãozinho'])
       expect(truquePedido(f), f).toBeUndefined()
+  })
+})
+
+describe('segredo e foguete de cada tema', () => {
+  it('todo tema tem um segredo só dele, com recado curto', () => {
+    const t = THEMES.filter(x => temEnfeite(x.id)).map(x => x.id)
+    expect(t.filter(x => !temSegredo(x))).toEqual([]); expect(TOTAL_SEGREDOS).toBe(t.length)
+    expect(new Set(t.map(x => segredoDoTema(x).nome)).size).toBe(t.length); expect(new Set(t.map(x => segredoDoTema(x).frase)).size).toBe(t.length)
+    for (const x of t) expect(segredoDoTema(x).frase.length, x).toBeLessThan(45)
+    expect(segredoDoTema('contraste').nome).toBe(segredoDoTema('meu').nome) // sem tema próprio ela também tem um
+    expect(new Set(t.map(x => `${simboloDoTema(x)}${fogueteDoTema(x).casco}${fogueteDoTema(x).jato}`)).size).toBe(t.length)
+  })
+  it('entende o pedido e não confunde com tarefa', () => {
+    for (const f of ['truque secreto', 'Kai, faz o truque secreto!', 'me mostra seu segredo', 'qual é o segredo deste tema?', 'faz o truque secreto do tema']) expect(pedeSegredo(f), f).toBe(true)
+    for (const f of ['faz um truque', 'guardar segredo do cliente', 'mostra o segredo do cofre', 'tarefa secreta sexta']) expect(pedeSegredo(f), f).toBe(false)
   })
 })
 

@@ -16,6 +16,9 @@ import { KaiChat } from '../components/KaiChat'
 import { achievements, OUTFITS } from '../lib/wellbeing'
 import { DO_TEMA, TEMAS_ROUPA, roupaDaKai, temaDaRoupa, type TemaRoupa } from '../lib/temasRoupa'
 import { TRUQUES } from '../lib/truques'
+import { TOTAL_SEGREDOS, segredoDoTema, temSegredo } from '../lib/segredos'
+import { simboloDoTema } from '../lib/ornatos'
+import { THEMES } from '../lib/temas'
 import { abrirCarta } from '../lib/carta'
 import { ITENS_LOJA, NOMES_CAT, itemEmUso, type CategoriaLoja } from '../lib/loja'
 import { iso } from '../lib/date'
@@ -32,6 +35,11 @@ export default function Assistant() {
   const WDN = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
   const nextWd = (wd: number) => { const x = new Date(); x.setDate(x.getDate() + (((wd - x.getDay()) + 7) % 7 || 7)); return iso(x) }
   const [rc, setRc] = useState(false)
+  const segredos = (data.settings.kaiSegredos ?? []).filter(temSegredo)
+  const mostrar = (a: Parameters<typeof kaiDo>[0]) => {
+    const kai = document.querySelector('.ai-topo'); if (kai && kai.getBoundingClientRect().top < 60) kai.scrollIntoView({ block: 'center', behavior: 'smooth' }) // no celular a Kai fica lá em cima
+    kaiDo(a)
+  }
   const [aba, setAba] = useState<'conversa' | 'config'>(pegarAbaKai)
   const taught = data.settings.kai ?? []
   const auto = data.settings.kaiAuto ?? []
@@ -171,9 +179,12 @@ export default function Assistant() {
         </Dobra>
         <Dobra titulo="🪄 Truques da Kai" sub={`${TRUQUES.length} truques mágicos · toque para ver`} {...dobra('truques')}>
           <small className="muted">Ela também faz sozinha de vez em quando, ou quando você pede “faz um truque”.</small>
-          <div className="truques"><button className="loja-i" onClick={abrirCarta}><span className="loja-e">🎴</span><small>Carta do dia</small></button>{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => {
-            const kai = document.querySelector('.ai-topo'); if (kai && kai.getBoundingClientRect().top < 60) kai.scrollIntoView({ block: 'center', behavior: 'smooth' }) // no celular a Kai fica lá em cima
-            kaiDo(t.id) }}><span className="loja-e">{t.icone}</span><small>{t.nome}</small></button>)}</div>
+          <div className="truques"><button className="loja-i" onClick={abrirCarta}><span className="loja-e">🎴</span><small>Carta do dia</small></button>{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => mostrar(t.id)}><span className="loja-e">{t.icone}</span><small>{t.nome}</small></button>)}</div>
+          <div className="loja-ct" style={{ marginTop: 14 }}><b>🤫 Truques secretos</b><small className="muted">{segredos.length} de {TOTAL_SEGREDOS}</small></div>
+          <small className="muted">{segredos.includes(data.settings.theme) ? `Neste tema: “${segredoDoTema(data.settings.theme).nome}”. Troque de tema para achar outro.` : 'Cada tema esconde um. Segure a Kai por 2 segundos para descobrir o deste.'}</small>
+          {segredos.includes(data.settings.theme) && <Btn variant="sm" onClick={() => mostrar('segredo')}>Ver de novo</Btn>}
+          {segredos.length > 0 && <div className="segredos" role="list" aria-label="Segredos descobertos">{segredos.map(id => <span key={id} role="listitem" title={`${THEMES.find(t => t.id === id)?.name}: ${segredoDoTema(id).nome}`}>
+            <svg width="24" height="24" viewBox="-13 -13 26 26" aria-hidden dangerouslySetInnerHTML={{ __html: simboloDoTema(id) }} /><small>{segredoDoTema(id).nome}</small></span>)}</div>}
         </Dobra>
         <Dobra titulo="🛍️ Lojinha da Kai" sub="bichinhos, brilhos, sons e fundos · tudo livre" {...dobra('loja')}>
           {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => { const emUso = itemEmUso(data, cat)?.id; return <div key={cat} className="loja-cat">
