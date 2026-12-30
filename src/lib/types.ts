@@ -167,6 +167,8 @@ export interface Data {
   metas?: Meta[]
   /** itens apagados (para a sincronização não "ressuscitar" o que você apagou) */
   apagados?: { id: string; at: string }[]
+  /** quando cada ajuste foi mudado por último (a sincronização fica com o mais novo de cada um) */
+  ajustesEm?: Record<string, string>
   /** indicadores próprios (OTIF, lead time…) com histórico */
   kpis?: Kpi[]
   /** lixeira de tarefas e eventos (30 dias) */

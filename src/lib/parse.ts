@@ -25,11 +25,26 @@ export interface Parsed {
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const WEEK: Record<string, number> = { dom: 0, domingo: 0, seg: 1, segunda: 1, ter: 2, terca: 2, qua: 3, quarta: 3, qui: 4, quinta: 4, sex: 5, sexta: 5, sab: 6, sabado: 6 }
 
+/** data que existe mesmo; sem ano, a próxima a partir de `base` (29/02 vai para o próximo ano bissexto) */
+function dataValida(dia: number, mes: number, ano: number | undefined, base: Date): Date | undefined {
+  const min = new Date(base.getFullYear(), base.getMonth(), base.getDate())
+  for (let y = ano ?? base.getFullYear(), fim = ano ?? y + 8; y <= fim; y++) {
+    const d = new Date(y, mes, dia, 12)
+    if (d.getDate() === dia && d.getMonth() === mes && (ano !== undefined || d >= min)) return d
+  }
+}
+/** próximo mês (contando este) que tem esse dia, de hoje em diante */
+function proximoDia(dia: number, base: Date): Date | undefined {
+  if (dia < 1 || dia > 31) return
+  const min = new Date(base.getFullYear(), base.getMonth(), base.getDate())
+  for (let k = 0; k < 4; k++) { const d = new Date(base.getFullYear(), base.getMonth() + k, dia, 12); if (d.getDate() === dia && d >= min) return d }
+}
+
 export function parseQuick(input: string, projects: Project[], now = new Date()): Parsed {
   let s = ` ${input.trim()} `
   const out: Parsed = { kind: 'task', title: '', tags: [] }
-  const take = (re: RegExp, fn: (m: RegExpMatchArray) => void) => {
-    const m = s.match(re); if (m) { fn(m); s = s.replace(m[0], ' ') }
+  const take = (re: RegExp, fn: (m: RegExpMatchArray) => void | false) => {
+    const m = s.match(re); if (m && fn(m) !== false) s = s.replace(m[0], ' ') // false: não vale (dia 32, 25h), o texto fica como está
   }
 
   // jeito falado: "cria (uma) tarefa X, prazo sexta, projeto Y, prioridade alta"
@@ -70,6 +85,11 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
     }
   })
   take(/\s(a cada (15|quinze) dias|quinzenal(mente)?|de 15 em 15 dias)(?=\s)/i, () => { out.repeat = 'quinzenal' })
+  // "todo dia 31": uma vez por mês ("todo dia 30 min de leitura" continua diário)
+  take(/\stodo dia (\d{1,2})(?=\s)(?!\s(?:min|minutos?|h|hs|horas?|x|vezes|km|p[aá]ginas?|p[aá]gs?)\s)/i, m => {
+    const d = proximoDia(+m[1], now); if (!d) return false
+    out.repeat = 'mensal'; out.date = iso(d)
+  })
   take(/\s(todo dia|todos os dias|diariamente)(?=\s)/i, () => { out.repeat = 'diaria' })
   take(/\s(toda semana|semanalmente)(?=\s)/i, () => { out.repeat = 'semanal' })
   take(/\s(todo m[eê]s|mensalmente)(?=\s)/i, () => { out.repeat = 'mensal' })
@@ -87,11 +107,13 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
 
   // horário: 14h, 14h30, 14:30, às 9, 14h-15h, 14h às 16h
   const T = String.raw`(\d{1,2})(?:(?:h|:)(\d{2})?|h)`
-  take(new RegExp(String.raw`\s(?:as|às)?\s?${T}\s?(?:-|ate|até|as|às|a)\s?${T}(?=\s)`, 'i'), m => {
-    out.start = `${pad(+m[1])}:${m[2] ?? '00'}`; out.end = `${pad(+m[3])}:${m[4] ?? '00'}`
+  const hora = (h: string, m?: string) => +h < 24 && +(m ?? 0) < 60 ? `${pad(+h)}:${m ?? '00'}` : undefined
+  take(new RegExp(String.raw`\s(?:as|às|das|de)?\s?${T}\s?(?:-|ate|até|as|às|a)\s?${T}(?=\s)`, 'i'), m => {
+    const a = hora(m[1], m[2]), b = m[3] === '24' ? '23:59' : hora(m[3], m[4]); if (!a || !b) return false
+    out.start = a; out.end = b
   })
-  if (!out.start) take(new RegExp(String.raw`\s(?:as|às)?\s?${T}(?=\s)`, 'i'), m => { out.start = `${pad(+m[1])}:${m[2] ?? '00'}` })
-  if (!out.start) take(/\s(?:as|às)\s(\d{1,2})(?=\s)/i, m => { out.start = `${pad(+m[1])}:00` })
+  if (!out.start) take(new RegExp(String.raw`\s(?:as|às)?\s?${T}(?=\s)`, 'i'), m => { const a = hora(m[1], m[2]); if (!a) return false; out.start = a })
+  if (!out.start) take(/\s(?:as|às)\s(\d{1,2})(?=\s)/i, m => { const a = hora(m[1]); if (!a) return false; out.start = a })
   if (out.start && !out.end) out.end = plusHour(out.start)
 
   // datas
@@ -103,7 +125,7 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
   if (!out.date) take(/\s(?:daqui(?: a)?|em|dentro de)\s(\d+|um|uma|dois|duas|tres|três)\s(dias?|semanas?|m[eê]s(?:es)?)(?=\s)/i, m => {
     const n = ({ um: 1, uma: 1, dois: 2, duas: 2, tres: 3, 'três': 3 } as Record<string, number>)[norm(m[1])] ?? +m[1]
     const u = norm(m[2]); const x = new Date(base)
-    if (u.startsWith('dia')) x.setDate(x.getDate() + n); else if (u.startsWith('sem')) x.setDate(x.getDate() + 7 * n); else x.setMonth(x.getMonth() + n)
+    if (u.startsWith('dia')) x.setDate(x.getDate() + n); else if (u.startsWith('sem')) x.setDate(x.getDate() + 7 * n); else { x.setDate(1); x.setMonth(x.getMonth() + n); x.setDate(Math.min(base.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())) }
     out.date = iso(x)
   })
   // "sexta que vem", "na outra segunda", "semana que vem na quarta"
@@ -118,19 +140,15 @@ export function parseQuick(input: string, projects: Project[], now = new Date())
   // "dia 15 de janeiro", "15 de março"
   const MES: Record<string, number> = { janeiro: 0, fevereiro: 1, marco: 2, abril: 3, maio: 4, junho: 5, julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11 }
   if (!out.date) take(/\s(?:dia )?(\d{1,2}) de (janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: de (\d{4}))?(?=\s)/i, m => {
-    const d = new Date(m[3] ? +m[3] : base.getFullYear(), MES[norm(m[2])], +m[1], 12)
-    if (!m[3] && d < base) d.setFullYear(d.getFullYear() + 1)
+    const d = dataValida(+m[1], MES[norm(m[2])], m[3] ? +m[3] : undefined, base); if (!d) return false
     out.date = iso(d)
   })
   if (!out.date) take(/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/, m => {
-    let y = m[3] ? +m[3] : base.getFullYear(); if (y < 100) y += 2000
-    const d = new Date(y, +m[2] - 1, +m[1], 12)
-    if (!m[3] && d < base) d.setFullYear(y + 1)
+    const d = dataValida(+m[1], +m[2] - 1, m[3] ? +m[3] + (+m[3] < 100 ? 2000 : 0) : undefined, base); if (!d) return false
     out.date = iso(d)
   })
   if (!out.date) take(/\sdia (\d{1,2})(?=\s)/i, m => {
-    const d = new Date(base.getFullYear(), base.getMonth(), +m[1], 12)
-    if (d < base) d.setMonth(d.getMonth() + 1)
+    const d = proximoDia(+m[1], base); if (!d) return false
     out.date = iso(d)
   })
   if (!out.date) take(/\s(?:na |no |n[ao] pr[oó]xim[ao] |pr[oó]xim[ao] |at[eé] |at[eé] [ao] )?(domingo|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|dom|seg|ter|qua|qui|sex|s[aá]b)(?:-feira)?(?=\s)/i, m => {

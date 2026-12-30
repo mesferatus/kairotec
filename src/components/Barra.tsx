@@ -13,7 +13,7 @@ import { lerAviso, tempoAviso } from '../lib/avisoTela'
 
 const local = () => (window.kairotecDesktop ? 'Só neste computador' : 'Só neste navegador')
 
-/** Avisos na tela: cartões no canto (PC) ou um só acima da barra de baixo (celular). */
+/** Avisos na tela: cartões no canto (PC) ou um acima da barra de baixo (celular). */
 export function Toasts({ isMob }: { isMob: boolean }) {
   const toasts = useToasts(), { fecharToast } = useAcoes()
   const [parado, setParado] = useState(false)
@@ -29,10 +29,13 @@ export function Toasts({ isMob }: { isMob: boolean }) {
   }, [toasts, parado, fecharToast])
   // ao fechar, o cartão some sem avisar que o mouse saiu: solta a pausa aqui
   const fechar = (id: string) => { setParado(false); fecharToast(id) }
+  // celular: um aviso por vez, mas o que tem Desfazer não some por causa de um aviso mais novo
+  const ult = toasts[toasts.length - 1], desf = toasts.filter(t => t.action?.label === 'Desfazer').pop()
+  const visiveis = isMob ? toasts.filter(t => t === ult || t === desf) : toasts.slice(-3)
   return <div className="toasts" role="status" aria-live="polite" aria-atomic="false"
     onPointerOver={e => { if (e.pointerType === 'mouse') setParado(true) }} onPointerLeave={() => setParado(false)}
     onFocus={e => { if (e.target.matches(':focus-visible')) setParado(true) }} onBlur={() => setParado(false)}>
-    <AnimatePresence>{toasts.slice(isMob ? -1 : -3).map(t => {
+    <AnimatePresence>{visiveis.map(t => {
       const a = lerAviso(t.msg, t.extra)
       return <motion.div key={t.id} className={`toast tom-${a.tom} ${t.extra ? 'com-titulo' : ''}`} layout initial={{ opacity: 0, y: 20, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: .96 }} transition={spring}
         drag="x" dragSnapToOrigin onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 70) fechar(t.id) }} onClick={e => { if (isMob && !(e.target as HTMLElement).closest('button')) fechar(t.id) }}>

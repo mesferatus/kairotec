@@ -6,6 +6,11 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30b', data: '30/12/2026', itens: [
+    '🗣️ “Todo dia 31 fechamento” agora repete todo mês, e o app não aceita mais dia ou hora que não existe.',
+    '↩️ No celular, o “Desfazer” continua na tela mesmo quando chega outro aviso.',
+    '☁️ Trocar um ajuste num aparelho não volta atrás quando você mexe no outro ao mesmo tempo. Viagens de vários dias saem inteiras na agenda por link.',
+  ] },
   { id: '2026-12-30a', data: '30/12/2026', itens: [
     '🌙 Depois das 21h o app não acha mais que já é amanhã: atrasadas, resumo do dia e widgets seguem o seu horário.',
     '↩️ “Desfazer” volta só o que você apagou, sem mexer no que fez depois. E o que sai da lixeira não some mais na sincronização.',

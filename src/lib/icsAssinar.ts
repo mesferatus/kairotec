@@ -18,7 +18,7 @@ export function gerarIcs(d: Data, agora = new Date()): string {
   for (const e of d.events) {
     if (!e.repeat && e.date < corte) continue
     L.push('BEGIN:VEVENT', `UID:${e.id}@kairotec`, `DTSTAMP:${st}`)
-    if (e.ateDia) { const fim = new Date(e.date + 'T12:00'); fim.setDate(fim.getDate() + 1); L.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${fim.toISOString().slice(0, 10).replace(/-/g, '')}`) }
+    if (e.ateDia) { const fim = new Date((!e.repeat && e.ateDia > e.date ? e.ateDia : e.date) + 'T12:00'); fim.setDate(fim.getDate() + 1); L.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${fim.toISOString().slice(0, 10).replace(/-/g, '')}`) }
     else L.push(`DTSTART;TZID=America/Sao_Paulo:${dt(e.date, e.start)}`, `DTEND;TZID=America/Sao_Paulo:${dt(e.date, e.end || e.start)}`)
     L.push(`SUMMARY:${esc(e.title)}`)
     if (e.location) L.push(`LOCATION:${esc(e.location)}`)
