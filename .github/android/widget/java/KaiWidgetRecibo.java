@@ -166,7 +166,7 @@ public class KaiWidgetRecibo extends AppWidgetProvider {
         t.setTextAlign(Paint.Align.CENTER); c.drawText(glifo, meio, base, t);
         for (float x = 14; x < larg / 2; x += 9) { c.drawRect(meio + x - 2.5f, base - 4.5f, meio + x + 2.5f, base - 3.5f, t); c.drawRect(meio - x - 2.5f, base - 4.5f, meio - x + 2.5f, base - 3.5f, t); }
       } else if (l.tipo == 't' || l.tipo == 'c') {
-        t.setTextAlign(Paint.Align.CENTER); c.drawText(corta(l.tipo == 't' ? glifo + " " + l.a + " " + glifo : l.a, t, larg), meio, base, t);
+        t.setTextAlign(Paint.Align.CENTER); String comEnfeite = glifo + " " + l.a + " " + glifo; c.drawText(l.tipo == 't' && t.measureText(comEnfeite) <= larg ? comEnfeite : corta(l.a, t, larg), meio, base, t);
       } else if (l.tipo == 'n') {
         t.setTextAlign(Paint.Align.LEFT); c.drawText(l.a, esq, base, t);
         float de = esq + t.measureText(l.a) + 6, ate = dir - t.measureText(l.b) - 6;
