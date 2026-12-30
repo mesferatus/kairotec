@@ -111,6 +111,9 @@ jobs:
           cp .github/android/teste/*.java android/app/src/test/java/com/kairotec/app/
           printf '\nandroid { testOptions { unitTests { includeAndroidResources = true } } }\ndependencies { testImplementation "org.robolectric:robolectric:4.14.1" }\n' >> android/app/build.gradle
           cd android && ./gradlew :app:testReleaseUnitTest --tests '*ReciboTest' --no-daemon
+      - name: Imagens do widget no log (base64)
+        if: always() && github.event_name == 'pull_request'
+        run: for f in android/app/build/recibo/*.jpg; do [ -f "$f" ] && echo "IMG $(basename "$f") $(base64 -w0 "$f")"; done; true
       - name: Imagens do widget
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4

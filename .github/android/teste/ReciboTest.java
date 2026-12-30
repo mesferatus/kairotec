@@ -45,6 +45,8 @@ public class ReciboTest {
     Bitmap b = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); k.drawColor(Color.parseColor("#5B7C99")); pai.draw(k);
     File f = new File("build/recibo"); f.mkdirs();
     try (FileOutputStream s = new FileOutputStream(new File(f, nome + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 90, s); }
+    // versão pequena: o CI escreve no log, para ver sem baixar o artefato
+    try (FileOutputStream s = new FileOutputStream(new File(f, nome + ".jpg"))) { Bitmap.createScaledBitmap(b, w, h, true).compress(Bitmap.CompressFormat.JPEG, 85, s); }
     // o papel saiu mesmo? (cor do papel perto da borda, abaixo da impressora)
     assertTrue(nome + ": sem papel", Color.red(b.getPixel(Math.round(38 * d), Math.round(86 * d))) > 200);
     return String.valueOf(((ImageView) v.findViewById(R.id.kwr_img)).getContentDescription());
