@@ -47,6 +47,7 @@ import { APK_URL, apkUpdateAvailable, onBackButton, seguirFonteDoCelular, takeFo
 import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
 import { amigoDoDia } from './lib/amigos'
 import { Receipt } from './components/Receipt'
+import { ligarRecibo } from './lib/widgets'
 import { Minijogo } from './components/Minijogo'
 import { CartaDoDia } from './components/CartaDoDia'
 import { Ajuda } from './components/Ajuda'
@@ -295,6 +296,7 @@ function Shell() {
   useEffect(() => { void window.kairotecDesktop?.widgetsSync?.(data.settings.widgets ?? []) }, [data.settings.widgets])
   useEffect(() => {
     window.kairotecDesktop?.onWidgetOff?.(id => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ativo: false } : w) }))
+    window.kairotecDesktop?.onReciboLigar?.(() => setSettings({ widgets: ligarRecibo(widgetsRef.current ?? []) }))
     window.kairotecDesktop?.onWidgetPatch?.((id, p) => setSettings({ widgets: (widgetsRef.current ?? []).map(w => w.id === id ? { ...w, ...p } : w) }))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

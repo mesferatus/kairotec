@@ -5,7 +5,9 @@ import { useStore } from '../lib/store'
 import { eventsOn } from '../lib/recur'
 import { metrics } from '../lib/metrics'
 import { addDays, fmt, iso, WD } from '../lib/date'
-import { KaiFace, kaiLevel } from './Kai'
+import { kaiLevel } from './Kai'
+import { Impressora, PersonalizarImpressora } from './Impressora'
+import { visualImpressora } from '../lib/impressora'
 import { Btn, Icon } from './ui'
 import { play } from '../lib/sound'
 import type { Data } from '../lib/types'
@@ -90,6 +92,7 @@ export function dayLines(data: Data, now = new Date()): Line[] {
 
 export function Receipt({ open, close }: { open: boolean; close: () => void }) {
   const lines = useDayLines()
+  const { data, setSettings } = useStore()
   const [shown, setShown] = useState(0)
   const [printing, setPrinting] = useState(false)
   useEffect(() => { if (!open) { setShown(0); setPrinting(false) } }, [open])
@@ -106,21 +109,10 @@ export function Receipt({ open, close }: { open: boolean; close: () => void }) {
   return createPortal(<AnimatePresence>{open && <motion.div className="overlay rc-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
     <motion.div className="rc" onMouseDown={e => e.stopPropagation()} initial={{ y: 40, scale: .96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
       <button className="btn ghost icon rc-x" onClick={close} aria-label="Fechar"><Icon n="x" /></button>
-      <div className="rc-printer">
-        <div className="rc-kai"><motion.div animate={printing ? { y: [0, -4, 0], rotate: [0, -4, 4, 0] } : { y: [0, -2, 0] }} transition={{ repeat: Infinity, duration: printing ? .5 : 2.4 }}><KaiFace size={58} mood={printing ? 'happy' : shown ? 'happy' : 'idle'} /></motion.div></div>
-        <div className="rc-body">
-          <span className={`rc-led ${printing ? 'on' : ''}`} />
-          <span className="rc-label">{printing ? '₊ ⊹ imprimindo ⊹ ₊' : shown ? '✿ prontinho ✿' : '₊✩ me imprima ✩₊'}</span>
-          <motion.button className="rc-btn" whileTap={{ scale: .9, y: 2 }} onClick={start} disabled={printing}>{shown ? 'De novo' : 'Imprimir'}</motion.button>
-        </div>
-        <div className="rc-slot" />
-      </div>
-      <div className="rc-paper-wrap" ref={papel}>
-        <motion.div className="rc-paper" id="recibo" layout>
-          {lines.slice(0, shown).map((l, i) => <motion.div key={i} className={`rc-${l.k}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .18 }}>{l.k === 'sep' ? '- - - - - - - - - - - - - - - -' : l.t}</motion.div>)}
-          {shown > 0 && shown >= lines.length && <div className="rc-tear" />}
-        </motion.div>
-      </div>
+      <Impressora linhas={lines} visiveis={shown} imprimindo={printing} visual={visualImpressora(data.settings)} papelRef={papel} id="recibo"
+        rotulo={printing ? 'imprimindo…' : shown ? 'prontinho' : 'me imprima'}
+        botao={<motion.button className="rc-btn" whileTap={{ scale: .9, y: 2 }} onClick={start} disabled={printing}>{shown ? 'De novo' : 'Imprimir'}</motion.button>} />
+      {!printing && <details className="im-det"><summary>Personalizar</summary><PersonalizarImpressora data={data} onMuda={impressora => setSettings({ impressora })} /></details>}
       {shown >= lines.length && shown > 0 && <motion.div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 12 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <Btn variant="sm" onClick={() => window.print()}><Icon n="download" s={14} /> Imprimir de verdade</Btn>
         <select className="input sm" aria-label="Imprimir em impressora térmica" value="" style={{ width: 'auto', height: 32 }} onChange={e => { const mm = Number(e.target.value); if (!mm) return

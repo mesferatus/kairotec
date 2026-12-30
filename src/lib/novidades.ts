@@ -6,9 +6,13 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
-  { id: '2026-12-30h', data: '30/12/2026', itens: [
+  { id: '2026-12-30i', data: '30/12/2026', itens: [
     '🤫 Cada tema esconde um truque secreto: segure a Kai por 2 segundos para descobrir. Os que você achar ficam em Truques da Kai, na tela dela.',
     '🚀 O foguete da Kai agora combina com o tema: muda a nave, a cor, o jato e o rastro. Arraste a Kai e solte para ver.',
+  ] },
+  { id: '2026-12-30h', data: '30/12/2026', itens: [
+    '🧾 No PC, o Recibo do dia virou um widget como os outros: arraste, mude o tamanho e trave. Ele fica na área de trabalho e volta quando o app abre.',
+    '🎨 Impressorinha com tema: escolha as cores, o formato do papel (nuvem, pergaminho, ingresso…) e o da impressora. Vale no app, no PC e no Android.',
   ] },
   { id: '2026-12-30g', data: '30/12/2026', itens: [
     '🧠 O cérebro grande da Kai ficou bem melhor: responde perguntas seguidas e conversas longas sem travar, conhece as telas do app e inventa bem menos.',

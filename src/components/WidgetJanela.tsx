@@ -14,6 +14,7 @@ export function WidgetJanela({ id }: { id: string }) {
   const [cfg, setCfg] = useState<WidgetCfg | null>(null)
   const [data, setData] = useState<Data | null>(null)
   const [foto, setFoto] = useState<string | null>(null)
+  const [vez, setVez] = useState(0)
   const [movendo, setMovendo] = useState(false)
   const arraste = useRef<null | 'mover' | 'tamanho'>(null)
   const d = window.kairotecDesktop
@@ -24,6 +25,7 @@ export function WidgetJanela({ id }: { id: string }) {
     void ler()
     void d?.widgetCfg?.(id).then(c => c && setCfg(c))
     d?.onWidgetCfg?.(c => { if (c.id === id) setCfg(c) })
+    d?.onWidgetPrint?.(() => { void ler(); setVez(v => v + 1) })
     const onStorage = (e: StorageEvent) => { if (e.key === KEY) void ler() }
     window.addEventListener('storage', onStorage)
     const t = setInterval(ler, 60_000)
@@ -58,11 +60,12 @@ export function WidgetJanela({ id }: { id: string }) {
   return <div className={`wj ${travado ? 'travado' : ''} ${movendo ? 'movendo' : ''}`} onPointerDown={comecar('mover')} {...eventos}>
     <div className="wj-bar"><span className="wj-arrasta" title={travado ? 'Posição travada' : 'Arraste para mover'}>⠿</span>
       <div className="wj-bts">
+        {cfg.tipo === 'recibo' && <button className="wj-x" onClick={() => setVez(v => v + 1)} aria-label="Imprimir de novo" title="Imprimir de novo">↻</button>}
         <button className={`wj-x trava ${travado ? 'on' : ''}`} onClick={() => { const t = !travado; setCfg({ ...cfg, travado: t }); d?.widgetMuda?.(id, { travado: t }) }} aria-label={travado ? 'Destravar posição' : 'Travar posição'} title={travado ? 'Destravar posição' : 'Travar posição'}>{comIcones(travado ? '🔒' : '🔓')}</button>
         <button className="wj-x" onClick={() => d?.widgetFechar?.(id)} aria-label="Tirar da área de trabalho" title="Tirar da área de trabalho">✕</button>
       </div>
     </div>
-    <WidgetVista cfg={cfg} data={data} foto={foto} onTexto={t => d?.widgetMuda?.(id, { texto: t })} />
+    <WidgetVista cfg={cfg} data={data} foto={foto} vez={vez} onTexto={t => d?.widgetMuda?.(id, { texto: t })} />
     {!travado && <span className="wj-tam" title="Puxe para mudar o tamanho" onPointerDown={comecar('tamanho')} {...eventos}>◢</span>}
   </div>
 }

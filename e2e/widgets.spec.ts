@@ -11,18 +11,17 @@ const abrirWidgets = async (page: Page) => {
   await expect(page.locator('.main h1')).toHaveText('Widgets')
 }
 
-test('PC: o recibo entra pela lista Adicionar e dá para esconder', async ({ page }, info) => {
+test('PC: o recibo é um widget, mostra o papel e muda de tema e de formato', async ({ page }, info) => {
   test.skip(info.project.name !== 'pc')
-  await page.addInitScript(() => {
-    let visivel = false
-    const resto = new Proxy({} as Record<string, unknown>, { get: () => async () => undefined }) // as outras funções do app do PC não importam aqui
-    const ponte: Record<string, unknown> = { prefs: async () => ({}), widget: async (p: { mostrar?: boolean; esconder?: boolean }) => { if (p.mostrar) visivel = true; if (p.esconder) visivel = false; return { manha: true, visivel, recolhido: false } } }
-    Object.assign(window, { kairotecDesktop: new Proxy(ponte, { get: (p, k: string) => p[k] ?? resto[k] }) })
-  })
   await abrirWidgets(page)
   await page.locator('.wd-add').getByRole('button', { name: 'Recibo do dia' }).click()
-  await page.getByRole('button', { name: 'Esconder', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Mostrar', exact: true })).toBeVisible()
+  await page.locator('.wd-add').getByRole('button', { name: 'Recibo do dia' }).click() // é um só
+  await expect(page.locator('.wd-item', { hasText: 'Recibo do dia' })).toHaveCount(1)
+  await expect(page.locator('.wd-prev .rc-paper')).toContainText('RESUMO DO DIA')
+  await page.getByRole('group', { name: 'Formato do papel' }).getByRole('button', { name: 'Pergaminho' }).click()
+  await page.getByRole('group', { name: 'Formato da impressora' }).getByRole('button', { name: 'Gatinho' }).click()
+  await page.getByLabel('Tema da impressorinha').selectOption('taro')
+  await expect(page.locator('.wd-prev .rc-imp[data-papel="pergaminho"][data-forma="gatinho"]')).toBeVisible()
 })
 
 test('Android: Adicionar pede o widget do recibo; APK antigo mostra onde baixar', async ({ page }, info) => {
