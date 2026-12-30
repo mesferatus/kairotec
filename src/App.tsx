@@ -45,6 +45,7 @@ import { mandarArquivoKai } from './lib/kaiConversa'
 import { APK_URL, apkUpdateAvailable, onBackButton, seguirFonteDoCelular, takeFocoWidget, takeSharedFotos, takeShared, takeSharedFile, takeShortcut } from './lib/native'
 import { play, setSoundOn, setSomConcluir, setTemaSom } from './lib/sound'
 import { amigoDoDia } from './lib/amigos'
+import { Receipt } from './components/Receipt'
 import { Minijogo } from './components/Minijogo'
 import { Ajuda } from './components/Ajuda'
 import { ConflitosSync } from './components/ConflitosSync'
@@ -95,6 +96,7 @@ function Shell() {
   const [view, setView] = useState(() => { let v = 'inicio'; try { v = localStorage.getItem('kairotec:view') ?? 'inicio' } catch { /* ignore */ } return LEGACY[v] ?? (NAV.some(n => n.id === v) ? v : 'inicio') })
   /** conversa flutuante da Kai (canto da tela / Ctrl+Alt+J), por cima de qualquer tela */
   const [kaiAberta, setKaiAberta] = useState(false)
+  const [reciboAberto, setReciboAberto] = useState(false) // aberto pelo widget do recibo no Android
   useEffect(() => { if (view === 'assistente') setKaiAberta(false) }, [view])
   // voltou depois de travar/fechar no meio da edição: oferece o texto que não chegou a ser salvo
   useEffect(() => {
@@ -163,7 +165,7 @@ function Shell() {
   // texto compartilhado de outro app vai direto para a Kai
   useEffect(() => {
     const go = () => takeShared().then(t => { if (!t) return; try { localStorage.setItem('kairotec:kai-draft', t.slice(0, 600)) } catch { /* ignore */ } setView(v => v === 'assistente' ? 'inicio' : v); setTimeout(() => setView('assistente'), 30); toast('📥 Recebi o texto — confira e envie para a Kai') })
-    const atalho = () => takeShortcut().then(a => { if (!a) return; if (a === 'nova') quick(); else if (a === 'ditar') ditarTarefa(); else if (a === 'foco') setView('bemestar'); else setView(a === 'agenda' ? 'calendario' : 'assistente') })
+    const atalho = () => takeShortcut().then(a => { if (!a) return; if (a === 'recibo') setReciboAberto(true); else if (a === 'nova') quick(); else if (a === 'ditar') ditarTarefa(); else if (a === 'foco') setView('bemestar'); else setView(a === 'agenda' ? 'calendario' : 'assistente') })
     const arq = () => takeSharedFile().then(f => { if (!f) return; mandarArquivoKai(f); toast(`📥 Recebi ${f.name} — a Kai já está lendo`) })
     // foco feito pelo widget (app fechado): o tempo entra numa tarefa "Foco pelo widget", e aparece nas horas de foco
     const foco = () => takeFocoWidget().then(l => {
@@ -630,6 +632,7 @@ function Shell() {
     <Toasts isMob={isMob} />
     <SeloOffline />
     <MenuTarefa />
+    <Receipt open={reciboAberto} close={() => setReciboAberto(false)} />
     <Minijogo />
     <MenuContexto />
     <Ajuda />

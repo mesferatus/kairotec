@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kwr_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="4dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal" android:gravity="center_vertical"
+      android:paddingStart="14dp" android:paddingEnd="14dp" android:background="@drawable/kai_widget_bg">
+    <ViewFlipper android:layout_width="40dp" android:layout_height="40dp" android:autoStart="true" android:flipInterval="1500" android:inAnimation="@android:anim/fade_in" android:outAnimation="@android:anim/fade_out" android:contentDescription="Kai">
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kai_f1" />
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kai_f2" />
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kai_f1" />
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/kai_f3" />
+    </ViewFlipper>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="10dp" android:text="✿ recibo do dia ✿"
+        android:textColor="#F1DABF" android:textSize="13sp" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" />
+  </LinearLayout>
+  <TextView android:id="@+id/kwr_papel" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp"
+      android:background="@drawable/kai_widget_papel" android:text="Abra o app para imprimir o seu dia"
+      android:textColor="#2B2622" android:textSize="12sp" android:fontFamily="monospace" android:lineSpacingExtra="2dp" android:maxLines="12" android:ellipsize="end" />
+</LinearLayout>

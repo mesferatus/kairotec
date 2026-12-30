@@ -29,6 +29,7 @@ export const AJUDA: Ajuda[] = [
   { g: 'Celular', t: 'Compartilhar para a Kai', r: 'Em qualquer app, Compartilhar → Kairotec: texto vira tarefa; foto ou PDF vira anexo.' },
   { g: 'PC', t: 'Atalhos de teclado', r: 'Pressione ? para ver todos. Você muda cada um em Ajustes → Ajuda e app → Atalhos.' },
   { g: 'PC', t: 'Widgets na área de trabalho', r: 'Ajustes → Widgets do PC: recibo, notas, mês, tarefas e progresso ficam atrás das janelas. Arraste para posicionar.' },
+  { g: 'Celular', t: 'Widgets na tela inicial', r: 'No app Android, Ajustes → Widgets → Adicionar: recibo do dia, Kai, próxima entrega, mês e foco. Ou segure o dedo na tela inicial e procure Kairotec em Widgets.' },
   { g: 'PC', t: 'Notificação com botões', r: 'Os lembretes do Windows vêm com “Concluir” e “Adiar 1 h”.' },
   { g: 'Dados', t: 'Onde ficam meus dados', r: 'No aparelho (com backup diário). Ajustes → Dados → “O que está guardado onde” mostra tudo. A sincronização entre aparelhos é opcional e pode ser cifrada.' },
   { g: 'Dados', t: 'Voltar um backup', r: 'Ajustes → Dados → Backups: escolha a data e toque em “Restaurar”.' },

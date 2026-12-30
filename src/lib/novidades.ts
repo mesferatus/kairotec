@@ -6,6 +6,10 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-30c', data: '30/12/2026', itens: [
+    '🧾 O Recibo do dia voltou a abrir na área de trabalho do PC, e está em Ajustes → Widgets → Adicionar.',
+    '📱 Novo no Android: a impressorinha como widget da tela inicial. Instale o app novo e toque em Adicionar em Ajustes → Widgets.',
+  ] },
   { id: '2026-12-30b', data: '30/12/2026', itens: [
     '🗣️ “Todo dia 31 fechamento” agora repete todo mês, e o app não aceita mais dia ou hora que não existe.',
     '↩️ No celular, o “Desfazer” continua na tela mesmo quando chega outro aviso.',
