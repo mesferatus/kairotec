@@ -134,7 +134,7 @@ jobs:
           ls -la Kairotec.apk Kairotec.aab
       - name: Publicar no Release "android"
         if: github.event_name != 'pull_request'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: android
           name: Kairotec para Android
