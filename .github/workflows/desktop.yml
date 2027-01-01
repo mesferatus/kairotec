@@ -45,7 +45,7 @@ jobs:
           test -f "release/Kairotec-Setup-$V.exe.blockmap"
           grep -q "version: $V" release/latest.yml
       # Cérebro da Kai para o teste: do Release cerebro-v1 (ou do Hugging Face, se ainda não foi publicado)
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         id: cache-cerebro
         with:
           path: cerebro-teste.gguf
