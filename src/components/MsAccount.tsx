@@ -30,10 +30,10 @@ export function MsAccount() {
   }
   const syncNow = async () => { setBusy(true); try { const r = await msSyncCalendar(data); replaceAll(r.data); toast(`Outlook: ${r.count} compromissos ✓`) } catch (e) { toast((e as Error).message) } finally { setBusy(false) } }
 
-  return <Card title="📅 Outlook em qualquer aparelho (conta Microsoft)" sub={on ? (msUser() ?? 'conectada') : id ? 'pronto para conectar' : 'esperando o ID do app da TI'}>
+  return <Card title="Conta Microsoft" sub={on ? (msUser() ?? 'conectada') : id ? 'pronto para conectar' : 'esperando o ID do app da TI'}>
     {!on ? <>
-      <div className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>Conecta direto na sua conta (pessoal ou do trabalho) e funciona no PC, no site e no celular: a agenda do Outlook entra no Calendário e a planilha do Kairotec fica <b>sempre atualizada no seu OneDrive</b> — e o que você mudar no Excel volta para o app. Conectado, você também pode <b>criar compromissos no Outlook direto do app</b> (mão dupla).</div>
-      {!id && <div className="ms-espera"><Ic n="hourglass" /> Falta só o <b>ID do aplicativo</b> que a TI vai te passar. Quando chegar, cole aqui embaixo e toque em Conectar.</div>}
+      <div className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>Traz a agenda do Outlook e mantém a planilha no seu OneDrive, em qualquer aparelho.</div>
+      {!id && <div className="ms-espera"><Ic n="hourglass" /> Precisa do <b>ID do aplicativo</b>, que a TI passa. Cole aqui embaixo.</div>}
       <details className="ms-how"><summary>Passo a passo (5 min, grátis, uma vez só)</summary><ol>
         <li>Abra <b>portal.azure.com</b> e entre com a mesma conta.</li>
         <li>Procure <b>“Registros de aplicativo”</b> → <b>Novo registro</b>. Nome: Kairotec. Tipo de conta: <b>“Contas em qualquer diretório organizacional e contas pessoais”</b>. Registrar.</li>

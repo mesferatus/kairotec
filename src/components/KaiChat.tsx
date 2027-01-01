@@ -320,7 +320,7 @@ export function KaiChat({ compacto = false, onConfig, onRecibo, onFechar, onExpa
         <motion.div className="ai-hello-ico" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: .5 }}><Ic n="message-circle" /></motion.div>
         <b>Oi{data.settings.userName ? `, ${data.settings.userName.split(' ')[0]}` : ''}! Eu sou a Kai.</b>
         <span className="muted">Toque num atalho ou escreva do seu jeito.</span>
-        <div className="ai-presets">{[...new Set([...frequentes(data.settings.kaiFrases ?? [], compacto ? 2 : 3), ...chipsDaHora()])].slice(0, compacto ? 4 : 8).map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
+        <div className="ai-presets">{[...new Set([...frequentes(data.settings.kaiFrases ?? [], compacto ? 2 : 3), ...chipsDaHora()])].slice(0, 4).map((l, i) => <motion.button key={l} className="chip" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .05 + i * .04 }} whileHover={{ y: -2 }} whileTap={{ scale: .95 }} onClick={() => ask(l)}>{l}</motion.button>)}</div>
       </div>}
       {pulo > 0 && <button className="btn ghost sm ai-antigas" onClick={() => setQuantas(q => q + 30)}>Ver mensagens anteriores ({pulo})</button>}
       <AnimatePresence initial={false}>{msgs.slice(pulo).map((m, k) => { const mi = pulo + k; return <motion.div key={mi} className={`ai-msg ${m.role}`} initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>

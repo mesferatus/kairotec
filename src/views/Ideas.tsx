@@ -41,12 +41,12 @@ export default function Ideas() {
   }
 
   return <Page>
-    <div className="head"><div><h1>Ideias</h1><p>Despeje tudo o que está na sua cabeça — falando ou escrevendo. A Kai separa o que é tarefa, compromisso, o que você já fez e o que é só ideia.</p></div></div>
+    <div className="head"><div><h1>Ideias</h1><p>Fale ou escreva tudo. A Kai separa em tarefas, compromissos e ideias.</p></div></div>
     <div className="ideas">
       <Card className="ideas-box">
         <div className="ideas-in">
           <textarea ref={campo} className="input" value={text + (interim ? ` ${interim}` : '')} onChange={e => { setText(e.target.value); setPlan(null) }} readOnly={rec}
-            placeholder={'Ex.: hoje terminei o dashboard de inbound. Preciso mandar o relatório pro gestor sexta. Reunião com o fornecedor amanhã 14h. Ideia: usar curva ABC no estoque…'} />
+            placeholder={'Ex.: mandar o relatório sexta. Reunião com o fornecedor amanhã 14h. Ideia: usar curva ABC no estoque…'} />
           <AnimatePresence>{rec && <motion.div className="ideas-rec" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <KaiFace size={34} mood="wow" /><span>Ouvindo…</span>{[0, 1, 2, 3, 4].map(i => <motion.i key={i} animate={{ scaleY: [.4, 1.4, .6, 1.1, .4] }} transition={{ repeat: Infinity, duration: .9, delay: i * .1 }} />)}
           </motion.div>}</AnimatePresence>
@@ -54,7 +54,7 @@ export default function Ideas() {
         <div className="row wrap ideas-bar">
           <motion.button className={`mic ${rec ? 'on' : ''}`} whileTap={{ scale: .9 }} onClick={toggleMic} aria-label={rec ? 'Parar de ouvir' : 'Falar'}>
             {rec && <motion.span className="mic-ring" animate={{ scale: [1, 1.6], opacity: [.5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} />}<Icon n="mic" s={22} /></motion.button>
-          <span className="muted" style={{ fontSize: 12.5, flex: 1 }}>{rec ? 'Fale à vontade. Toque de novo para parar.' : 'Toque no microfone para falar, ou escreva.'}</span>
+          <span className="muted" style={{ fontSize: 12.5, flex: 1 }}>{rec ? 'Fale à vontade. Toque de novo para parar.' : ''}</span>
           <Btn variant="primary" disabled={!text.trim()} onClick={run}><Icon n="spark" s={16} /> Organizar com a Kai</Btn>
         </div>
       </Card>

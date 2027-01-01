@@ -23,6 +23,7 @@ test('carta do dia abre pelo Início e fecha com Esc', async ({ page }) => {
 test('favorito vai para o topo e o tema surpresa sorteia entre eles', async ({ page }) => {
   await abre(page, { theme: 'taro', temasFav: ['cafe'] })
   await ir(page, 'ajustes'); await page.getByText('Aparência').first().click()
+  await page.getByText('Escolher tema').click()
   await page.getByRole('button', { name: 'Tarô: favorito' }).first().click()
   await expect(page.locator('.pasta-tema').first().locator('.tsw')).toHaveCount(2)
   await page.getByRole('button', { name: 'Tema surpresa' }).click()

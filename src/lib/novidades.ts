@@ -6,6 +6,11 @@
 export interface Novidade { id: string; data: string; itens: string[] }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2027-01-01a', data: '01/01/2027', itens: [
+    '✨ Nova tarefa mais leve: título, projeto, prazo, prioridade, checklist e notas. O resto fica em “Mais opções”, e o que você preencher passa a aparecer direto.',
+    '⚙️ Ajustes enxutos: menos texto e as opções raras recolhidas. A busca continua achando tudo.',
+    '🧹 Todas as telas com menos informação repetida. Relatórios, metas e opções pouco usadas ficam no menu ⋯ de cada tela.',
+  ] },
   { id: '2026-12-30i', data: '30/12/2026', itens: [
     '🤫 Cada tema esconde um truque secreto: segure a Kai por 2 segundos para descobrir. Os que você achar ficam em Truques da Kai, na tela dela.',
     '🚀 O foguete da Kai agora combina com o tema: muda a nave, a cor, o jato e o rastro. Arraste a Kai e solte para ver.',

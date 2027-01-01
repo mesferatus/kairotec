@@ -18,7 +18,7 @@ export function Listas() {
   const mexer = (id: string, f: (l: ListaSimples) => ListaSimples) => salvar(listas.map(l => l.id === id ? { ...f(l), editadoEm: new Date().toISOString() } : l))
   const nova = async (icone = '📝', nome?: string) => { const n = nome ?? (await perguntar('Nome da lista', { ok: 'Criar', placeholder: 'Ex.: Restaurantes para ir' }))?.trim(); if (!n) return; const l = { id: uid(), nome: n.slice(0, 60), icone, itens: [] }; salvar([...listas, l]); setSel(l.id) }
   const l = listas.find(x => x.id === sel), cursos = !!l && /curso|certifica/i.test(l.nome)
-  return <Card title="📋 Listas" sub="filmes, livros, ideias, cursos… separadas das tarefas">
+  return <Card title="📋 Listas">
     <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>{listas.map(x => <button key={x.id} className={`chip ${x.id === sel ? 'on' : ''}`} onClick={() => setSel(x.id)}>{comIcones(x.icone)} {x.nome} <small className="muted">{x.itens.filter(i => !i.feito).length}</small></button>)}
       <button className="chip" onClick={() => void nova()}>+ Nova lista</button>
       {!listas.length && PRONTAS.map(([i, n]) => <button key={n} className="chip" onClick={() => void nova(i, n)}>{comIcones(i)} {n}</button>)}</div>

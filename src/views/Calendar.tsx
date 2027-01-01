@@ -88,7 +88,7 @@ function Lista({ switcher }: { switcher: ReactNode }) {
   }).filter(x => x.evs.length || x.tks.length)
   const cor = (id?: string) => data.projects.find(p => p.id === id)?.color
   return <Page>
-    <div className="head"><div><h1>Próximos dias</h1><p>Tudo o que vem pela frente, em ordem</p></div><div className="sp" />{switcher}</div>
+    <div className="head"><div><h1>Próximos dias</h1></div><div className="sp" />{switcher}</div>
     <div className="scroll cal-lista" tabIndex={0}>
       {!dias.length && <Empty icon="cal" text="Nada marcado nos próximos 30 dias" />}
       {dias.map(({ d, ds, evs, tks }) => <section key={ds} className={`cl-dia ${ds === t ? 'hoje' : ''}`}>

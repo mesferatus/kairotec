@@ -46,7 +46,7 @@ export default function Widgets() {
   const escolherFotos = async () => { if (cur && desk?.fotosArquivos) avisoFotos(await desk.fotosArquivos(cur.id)) }
 
   return <Page>
-    <div className="head"><div><h1>Widgets</h1><p>{celular ? 'Na tela inicial do celular e na área de trabalho do PC.' : 'Eles ficam na área de trabalho do PC, atrás das janelas. Arraste para mudar de lugar e puxe o canto ◢ para o tamanho.'}</p></div><div className="sp" /><button className="btn sm ghost" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'ajustes' }))}><Icon n="left" s={14} /> Ajustes</button></div>
+    <div className="head"><div><h1>Widgets</h1>{!celular && window.kairotecDesktop && <p>Arraste para mudar de lugar e puxe o canto ◢ para o tamanho.</p>}</div><div className="sp" /><button className="btn sm ghost" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'ajustes' }))}><Icon n="left" s={14} /> Ajustes</button></div>
     {celular && <Card title="Na tela inicial do celular" className="wd-cel">
       {!apkComWidgets() && <div className="wd-aviso"><Ic n="smartphone" /> Para adicionar por aqui e ter o Recibo do dia, instale o app novo por cima do atual. Seus dados continuam. <a href={APK_URL} target="_blank" rel="noreferrer">Baixar o app novo</a></div>}
       {WIDGETS_CELULAR.map(w => <div key={w.tipo} className="list-row"><span style={{ fontSize: 20 }}><Ic n={w.icone} /></span><div style={{ flex: 1 }}><b>{w.nome}</b><div className="muted" style={{ fontSize: 12 }}>{w.desc}</div></div>

@@ -10,7 +10,7 @@ import { useStore, uid } from '../lib/store'
 import { dependencyIssues, procrastinated } from '../lib/projetos'
 import { splitSteps } from '../lib/texto'
 import { metrics } from '../lib/metrics'
-import { Card, Page, Icon, Empty, CountUp, plural, useIsMobile, DoneToggle, Modal } from '../components/ui'
+import { Card, Page, Empty, CountUp, plural, useIsMobile, DoneToggle, Modal } from '../components/ui'
 import { Donut, Area, Burndown } from '../components/charts'
 import { useEditors } from '../components/editors'
 import { Receipt } from '../components/Receipt'
@@ -84,7 +84,9 @@ export default function Dashboard() {
   // celular: listas curtas, com o resto a um toque em Entregas
   const MAX_CEL = 5
   const verTodas = (n: number) => mob && n > MAX_CEL && <button className="btn ghost sm ver-todas" onClick={() => ir('entregas')}>Ver todas ({n})</button>
-  const atencao = [...m.overdueList.map(x => ({ x, k: 'late' })), ...m.atRisk.map(x => ({ x, k: 'risk' }))]
+  // cada tarefa aparece num cartão só: atrasada em Atenção, em risco (com a marca) em Próximas entregas
+  const proximasIds = new Set(upcoming.map(x => x.id)), emRisco = new Set(m.atRisk.map(x => x.id))
+  const atencao = [...m.overdueList.map(x => ({ x, k: 'late' })), ...m.atRisk.filter(x => !proximasIds.has(x.id)).map(x => ({ x, k: 'risk' }))]
   const tam = data.settings.tamanhoCartao ?? {}
   const cartoes: [string, boolean, ReactNode][] = [
     ['contagem', contagens.length > 0, <Card title="⏳ Contagem regressiva" sub="eventos marcados" delay={.08}>
@@ -95,18 +97,18 @@ export default function Dashboard() {
         <Donut parts={m.byStatus.map(s => ({ v: s.n, c: COLORS[s.status], l: STATUS_LABEL[s.status] }))} label={`${data.tasks.length ? Math.round((m.done / data.tasks.length) * 100) : 0}%`} sub="concluído" />
       </Card>],
     ['burn', data.tasks.length > 0, <Card title="Burndown · 14 dias" sub={`${burn.total}h em aberto`} delay={.18}><Burndown points={burn.pts} /></Card>],
-    ['proximas', true, <Card title="Próximas entregas" sub="14 dias" delay={.22}>
+    ['proximas', true, <Card title="Próximas entregas" delay={.22}>
         <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           {upcoming.length === 0 ? <Empty icon="check" text="Nenhuma entrega nos próximos dias" action="Tarefa" onAction={() => quick({ kind: 'task' })} /> :
             (mob ? upcoming.slice(0, MAX_CEL) : upcoming).map(x => <div key={x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}>
               <span className="dot" style={{ background: proj(x.projectId)?.color ?? 'var(--accent)' }} />
-              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title}</span><span className="mono muted">{fmt(x.due)}</span></div>)}
+              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title}</span>{emRisco.has(x.id) && <span className="chip" style={{ color: 'var(--warn)' }}>risco</span>}<span className="mono muted">{fmt(x.due)}</span></div>)}
           {verTodas(upcoming.length)}
         </div>
       </Card>],
-    ['atencao', ([...m.overdueList, ...m.atRisk].length > 0 || dep.riscos.length > 0 || adiadas.length > 0 || !mob), <Card title="Atenção" sub="atrasadas e em risco" delay={.26}>
+    ['atencao', (atencao.length > 0 || dep.riscos.length > 0 || adiadas.length > 0 || !mob), <Card title="Atenção" delay={.26}>
         <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
-          {[...m.overdueList, ...m.atRisk].length === 0 && !dep.riscos.length && !adiadas.length && <Empty icon="check" text="Tudo dentro do prazo" />}
+          {atencao.length === 0 && !dep.riscos.length && !adiadas.length && <Empty icon="check" text="Tudo dentro do prazo" />}
           {dep.riscos.slice(0, 3).map(({ t: x, por }) => <div key={'d' + x.id} className="list-row" style={{ cursor: 'pointer' }} {...clicavel(() => editTask(x))}>
             <span className="chip" style={{ color: 'var(--warn)' }}><Ic n="link-2" /> espera</span><span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title} <span className="muted">← {por.title}{por.due && por.due < t ? ' (atrasada)' : ''}</span></span></div>)}
           {adiadas.slice(0, 2).map(x => <div key={'a' + x.id} className="list-row">
@@ -119,7 +121,7 @@ export default function Dashboard() {
           {verTodas(atencao.length)}
         </div>
       </Card>],
-    ['projetos', m.byProject.length > 0, <Card title="Projetos" sub="progresso e risco" delay={.3}>
+    ['projetos', m.byProject.length > 0, <Card title="Projetos" delay={.3}>
         <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           {m.byProject.map((p, i) => { const risco = riscos.find(x => x.id === p.id); return <div key={p.id} style={{ marginBottom: 12 }}>
             <div className="row" style={{ fontSize: 13, marginBottom: 5 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600 }}>{p.name}</b><span className="muted" style={{ marginLeft: 'auto' }}>{p.done}/{p.total}</span></div>
@@ -142,25 +144,9 @@ export default function Dashboard() {
             return <motion.button key={h.id} className={`hab-b ${feito ? 'on' : ''}`} whileTap={{ scale: .94 }} onClick={() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, days: feito ? x.days.filter(d => d !== t) : [...x.days, t] } : x) })}>
               <span className="hab-i">{comIcones(h.icon)}</span><span className="hab-n">{h.name}</span><span className="hab-c">{comIcones(feito ? '✓' : '')}</span></motion.button> })}</div>
       </Card>],
-    ['semana', true, <Card title="Semana" sub="a Kai planeja e relata" delay={.34}>
-        <div className="semana-bts">
-          <button className="btn sm" onClick={() => setPlano(planWeek(data))}><Ic n="calendar-days" /> Planejar semana</button>
-          <MenuMais rotulo="Relatório da semana" texto={<><Ic n="clipboard-list" /> Relatório</>}>
-            <button onClick={() => printMd(rel().title, rel().body)}><Ic n="download" /> Baixar em PDF</button>
-            <button onClick={copiar}><Ic n="clipboard-list" /> Copiar</button>
-            <button onClick={email}><Ic n="mail" /> Mandar por e-mail</button>
-          </MenuMais>
-        </div>
-        {plano && <div style={{ marginTop: 10 }}>
-          <div style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{planText(plano)}</div>
-          {plano.acoes.length > 0 && <div className="row" style={{ gap: 6, marginTop: 8 }}>
-            <button className="btn sm" onClick={() => { replaceAll(applyActions(data, plano.acoes)); toast(`✅ ${plano.acoes.length} blocos de foco na agenda`); setPlano(null) }}>Colocar na agenda</button>
-            <button className="btn sm ghost" onClick={() => setPlano(null)}>Cancelar</button></div>}
-        </div>}
-      </Card>],
   ]
   const fechados = data.settings.inicioFechados ?? []
-  const PADRAO = ['contagem', 'proximas', 'atencao', 'projetos', 'notas', 'habitos', 'semana', ...GRAFICOS]
+  const PADRAO = ['contagem', 'proximas', 'atencao', 'projetos', 'notas', 'habitos', ...GRAFICOS]
   // os gráficos começam desligados (Insights já mostra o ritmo); quem já organizou os cartões fica como deixou
   // a ordem que você escolheu vale no PC e no celular; sem escolha, o PC usa a ordem de importância
   const minha = data.settings.ordemInicio?.filter(k => PADRAO.includes(k)), ocultos = data.settings.inicioOcultos ?? (minha ? [] : GRAFICOS)
@@ -209,7 +195,7 @@ export default function Dashboard() {
                   <button className="meet-go" title="Começar reunião" onClick={() => window.dispatchEvent(new CustomEvent('kairotec:meeting', { detail: { title: e.title } }))}><Ic n="play" /> Reunião</button></div>}
                 </motion.div>
               })}
-              {sel === t && habitos.filter(h => !h.days.includes(t)).map(h => <div key={'h' + h.id} className="tl-i tl-hab">
+              {sel === t && !visiveis.some(c => c[0] === 'habitos') && habitos.filter(h => !h.days.includes(t)).map(h => <div key={'h' + h.id} className="tl-i tl-hab">
                 <span className="tl-t mono">hábito</span><span className="tl-d" />
                 <div className="tl-c" {...clicavel(() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, days: [...x.days, t] } : x) }))} title="Toque para marcar como feito hoje"><b>{comIcones(h.icon)} {h.name}</b><small>toque para marcar</small></div>
               </div>)}
@@ -221,19 +207,12 @@ export default function Dashboard() {
           <button className="carta-b no-print" onClick={abrirCarta} title="A Kai vira uma carta com um recado para hoje"><Ic n="sparkles" /> Carta do dia</button>
           <div className="k">Entregas no prazo</div>
           <div className="big">{m.done ? <CountUp value={m.onTimeRate} suffix="%" /> : '—'}</div>
-          <div className="sub">{plural(m.open, 'tarefa ativa', 'tarefas ativas')} · {m.openHours}h planejadas</div>
+          <div className="sub">{plural(m.open, 'tarefa ativa', 'tarefas ativas')}</div>
           <div className="split">
             <div><span className="k">Próximos 7 dias</span><b className="gold">{plural(m.dueSoon, 'entrega', 'entregas')}</b></div>
-            <div><span className="k">Precisam de atenção</span><b style={{ color: m.overdue ? 'var(--bad)' : undefined }}>{m.overdue} atrasada{m.overdue === 1 ? '' : 's'}{m.atRisk.length ? ` · ${m.atRisk.length} em risco` : ''}</b></div>
+            <div><span className="k">Precisam de atenção</span><b style={{ color: m.overdue ? 'var(--bad)' : undefined }}>{m.overdue ? plural(m.overdue, 'atrasada', 'atrasadas') : m.atRisk.length ? `${m.atRisk.length} em risco` : 'nada'}</b></div>
           </div>
         </motion.div>
-        {/* no celular o ＋ da barra de baixo já cria tarefa, evento, nota e foto */}
-        {!mob && <div className="actions">
-          {[{ l: 'Tarefa', i: 'check', k: 'task' as const, c: 'var(--c1)' }, { l: 'Evento', i: 'cal', k: 'event' as const, c: 'var(--c4)' }, { l: 'Nota', i: 'note', k: 'note' as const, c: 'var(--c3)' }].map((a, i) =>
-            <motion.button key={a.l} className="action" onClick={() => quick({ kind: a.k, ...(a.k === 'note' ? {} : { date: sel }) })} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .3 + i * .05, type: 'spring', stiffness: 300, damping: 24 }} whileHover={{ y: -3 }} whileTap={{ scale: .95 }}>
-              <span className="circ" style={{ background: `color-mix(in srgb, ${a.c} 18%, transparent)`, color: a.c }}><Icon n={a.i} s={18} /></span>{a.l}
-            </motion.button>)}
-        </div>}
       </div>
     </div>
 
@@ -247,7 +226,17 @@ export default function Dashboard() {
         <button className="dob-b" aria-expanded={!fechados.includes(k)} aria-label={fechados.includes(k) ? 'Abrir cartão' : 'Recolher cartão'} onClick={() => setSettings({ inicioFechados: fechados.includes(k) ? fechados.filter(x => x !== k) : [...fechados, k] })}>›</button></div>
         : <div key={k} className={`dsz dsz-${tam[k] ?? 'm'}`}>{el}</div>)}
     </div>
-    <div className="dash-org"><button className="btn sm ghost no-print" title="Salvar o painel inteiro em PDF" onClick={() => { document.documentElement.classList.add('print-panel'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-panel') }, 80) }}><Ic n="download" /> PDF do painel</button><button className="btn ghost sm" onClick={() => setOrganizar(true)}><Ic n="arrow-down-up" /> Organizar cartões</button></div>
+    <div className="dash-org no-print"><button className="btn ghost sm" onClick={() => setPlano(planWeek(data))}><Ic n="calendar-days" /> Planejar semana</button>
+      <MenuMais rotulo="Mais do Início">
+        <button onClick={() => setOrganizar(true)}><Ic n="arrow-down-up" /> Organizar cartões</button>
+        <button onClick={() => printMd(rel().title, rel().body)}><Ic n="download" /> Relatório da semana em PDF</button>
+        <button onClick={copiar}><Ic n="clipboard-list" /> Copiar relatório da semana</button>
+        <button onClick={email}><Ic n="mail" /> Mandar relatório por e-mail</button>
+        <button title="Salvar o painel inteiro em PDF" onClick={() => { document.documentElement.classList.add('print-panel'); setTimeout(() => { window.print(); document.documentElement.classList.remove('print-panel') }, 80) }}><Ic n="download" /> PDF do painel</button>
+      </MenuMais></div>
+    <Modal open={!!plano} onClose={() => setPlano(null)} title="Plano da semana" footer={<><button className="btn" onClick={() => setPlano(null)}>Fechar</button>
+      {!!plano?.acoes.length && <button className="btn primary" onClick={() => { replaceAll(applyActions(data, plano.acoes)); toast(`✅ ${plano.acoes.length} blocos de foco na agenda`); setPlano(null) }}>Colocar na agenda</button>}</>}>
+      <div style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{plano && planText(plano)}</div></Modal>
     <Modal open={organizar} onClose={() => setOrganizar(false)} title="⇅ Cartões do Início">
       <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Escolha a ordem e quais aparecem.{mob ? '' : ' No PC cabem os 6 primeiros que tiverem conteúdo; um cartão grande ocupa duas colunas (aí cabem menos).'}</p>
       <div className="org-l">{ordem.map((k, i) => <div key={k} className="org-i">

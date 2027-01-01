@@ -4,14 +4,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { parseQuick, type Kind } from '../lib/parse'
 import { addDays, iso, fmt, WD, parse as parseDate, plusHour } from '../lib/date'
-import type { Priority } from '../lib/types'
+import { PRIORITY_LABEL, type Priority } from '../lib/types'
 import { Btn, Icon, Seg, spring } from './ui'
 import { play } from '../lib/sound'
 import { tarefaParecida } from '../lib/tarefasExtra'
 import { Ic } from './Ic'
 
 const KINDS: { v: Kind; l: string }[] = [{ v: 'task', l: 'Tarefa' }, { v: 'event', l: 'Evento' }, { v: 'note', l: 'Nota' }]
-const nextWd = (wd: number) => { const b = new Date(); let d = (wd - b.getDay() + 7) % 7; if (d === 0) d = 7; return iso(addDays(b, d)) }
 
 /**
  * Criação rápida: um campo só. O texto é interpretado enquanto você digita
@@ -70,7 +69,6 @@ export function QuickAdd({ n = 0, open, preset, close, more }: {
 
   const dateChips = [
     { l: 'Hoje', v: iso(new Date()) }, { l: 'Amanhã', v: iso(addDays(new Date(), 1)) },
-    { l: 'Sexta', v: nextWd(5) }, { l: 'Próx. segunda', v: nextWd(1) },
   ]
   const label = (ds?: string) => ds ? `${WD[parseDate(ds).getDay()]} ${fmt(ds)}` : 'Sem data'
 
@@ -83,33 +81,28 @@ export function QuickAdd({ n = 0, open, preset, close, more }: {
           <input ref={ref} autoFocus className="qa-input" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') close() }}
             placeholder={k === 'event' ? 'Reunião com fornecedor amanhã 14h #bi' : k === 'note' ? 'Ideias para o modelo de estoque' : 'Entregar dashboard sexta !alta ~4h'} />
           {parecida && <div className="qa-dup" role="status"><span><Ic n="triangle-alert" /> Você já tem “<b>{parecida.title}</b>”{parecida.due ? ` (${label(parecida.due)})` : ''}.</span><button className="btn sm" onClick={juntar}>Juntar com ela</button></div>}
-          <div className="qa-preview">
+          {(p.repeat || !!p.estimate || p.tags.length > 0) && <div className="qa-preview">
             <AnimatePresence initial={false}>
-              {k !== 'note' && <motion.span layout key="d" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Icon n="cal" s={13} />{label(fDate)}</motion.span>}
-              {k === 'event' && <motion.span layout key="t" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>◷ {fStart}–{fEnd}</motion.span>}
-              {project && <motion.span layout key="p" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><span className="dot" style={{ background: project.color }} />{project.name}</motion.span>}
-              {k === 'task' && <motion.span layout key="r" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{fPrio === 'alta' ? '▲ alta' : fPrio === 'baixa' ? '▽ baixa' : '◆ média'}</motion.span>}
               {p.repeat && <motion.span layout key="rp" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>↻ {p.repeat === 'diaria' ? 'todo dia' : p.repeat === 'semanal' ? 'toda semana' : p.repeat === 'mensal' ? 'todo mês' : repeatText(p.repeat, parseDate(fDate ?? iso(new Date())), p.repeatN)}</motion.span>}
               {p.estimate && <motion.span layout key="e" className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{p.estimate}h</motion.span>}
               {p.tags.map(t => <motion.span layout key={'#' + t} className="chip" initial={{ scale: .8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>#{t}</motion.span>)}
             </AnimatePresence>
+          </div>}
+
+          {k !== 'note' && <div className="field"><label>Quando</label><div className="row wrap" style={{ gap: 6 }}>
+            {dateChips.map(c => <motion.button whileTap={{ scale: .94 }} key={c.l} className={`chip ${fDate === c.v ? 'on' : ''}`} onClick={() => setDate(c.v)}>{c.l}</motion.button>)}
+            <input type="date" className="input" style={{ width: 150, height: 36 }} value={fDate ?? ''} onChange={e => setDate(e.target.value || undefined)} aria-label="Escolher data" />
+            {k === 'event' && <input type="time" className="input" style={{ width: 130, height: 36 }} value={fStart ?? ''} onChange={e => setTime(e.target.value)} aria-label="Horário" />}
+          </div></div>}
+
+          <div className="qa-2">
+            <div className="field"><label>Projeto</label><select className="input" aria-label="Projeto" value={fProj ?? ''} onChange={e => setProj(e.target.value)}>
+              <option value="">Sem projeto</option>{data.projects.filter(x => !x.arquivado || x.id === fProj).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+            {k === 'task' && <div className="field"><label>Prioridade</label><select className="input" aria-label="Prioridade" value={fPrio} onChange={e => setPrio(e.target.value as Priority)}>
+              {(['baixa', 'media', 'alta'] as Priority[]).map(x => <option key={x} value={x}>{PRIORITY_LABEL[x]}</option>)}</select></div>}
           </div>
 
-          {k !== 'note' && <div><div className="qa-sec">Quando</div><div className="row wrap" style={{ gap: 6 }}>
-            {dateChips.map(c => <motion.button whileTap={{ scale: .94 }} key={c.l} className={`chip ${fDate === c.v ? 'on' : ''}`} onClick={() => setDate(c.v)}>{c.l}</motion.button>)}
-            <input type="date" className="input" style={{ width: 150, height: 34 }} value={fDate ?? ''} onChange={e => setDate(e.target.value || undefined)} aria-label="Escolher data" />
-            {k === 'event' && <input type="time" className="input" style={{ width: 130, height: 34 }} value={fStart ?? ''} onChange={e => setTime(e.target.value)} aria-label="Horário" />}
-          </div></div>}
-
-          <div><div className="qa-sec">Projeto</div><div className="row wrap" style={{ gap: 6 }}>
-            {data.projects.map(pr => <motion.button whileTap={{ scale: .94 }} key={pr.id} className={`chip ${fProj === pr.id ? 'on' : ''}`} onClick={() => setProj(fProj === pr.id ? '' : pr.id)}><span className="dot" style={{ background: pr.color }} />{pr.name}</motion.button>)}
-          </div></div>
-
-          {k === 'task' && <div><div className="qa-sec">Prioridade</div><div className="row" style={{ gap: 6 }}>
-            {(['baixa', 'media', 'alta'] as Priority[]).map(x => <motion.button whileTap={{ scale: .94 }} key={x} className={`chip ${fPrio === x ? 'on' : ''}`} onClick={() => setPrio(x)}>{x === 'media' ? 'Média' : x[0].toUpperCase() + x.slice(1)}</motion.button>)}
-          </div></div>}
-
-          <div className="qa-hint">Dica: escreva naturalmente — <b>amanhã</b>, <b>sexta</b>, <b>05/12</b>, <b>14h</b>, <b>#projeto</b>, <b>!alta</b>, <b>~2h</b>. Enter salva.</div>
+          <div className="qa-hint">Dica: dá para escrever tudo na frase, como <b>relatório sexta !alta</b>.</div>
         </div>
         <div className="modal-f">
           <Btn variant="ghost" onClick={() => { more(k, fields()); close() }} style={{ marginRight: 'auto' }}>Mais detalhes</Btn>

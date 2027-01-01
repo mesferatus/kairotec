@@ -62,7 +62,7 @@ test('link de página compartilhada mostra o texto só para leitura', async ({ p
 test('truques: pelo pedido na conversa e pela seção da tela da Kai', async ({ page }) => {
   await abrir(page)
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'assistente' })))
-  await page.getByRole('button', { name: /Truques da Kai/ }).click()
+  await page.getByRole('button', { name: /Truques/ }).click()
   await page.locator('.truques button', { hasText: 'Virar fantasma' }).click()
   await expect(page.locator('.ai-topo .kai-face').getByText('buu!')).toBeAttached({ timeout: 8000 })
   await expect(page.locator('.kai-face').getByText('buu!')).toHaveCount(0, { timeout: 8000 }) // toca uma vez e some
@@ -100,7 +100,7 @@ test('conversa com o cérebro grande: duas perguntas seguidas, com os dados cert
 test('truque secreto: segurar a Kai por 2 segundos descobre o do tema e guarda na coleção', async ({ page }) => {
   await abrir(page)
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kairotec:ir', { detail: 'assistente' })))
-  await page.getByRole('button', { name: /Truques da Kai/ }).click()
+  await page.getByRole('button', { name: /Truques/ }).click()
   const kai = page.locator('.ai-topo .kai-buddy'); await kai.scrollIntoViewIfNeeded(); const c = (await kai.boundingBox())!
   await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up()
   await expect(page.locator('.kai-fala')).toBeVisible({ timeout: 8000 })

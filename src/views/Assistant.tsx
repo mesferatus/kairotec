@@ -74,8 +74,7 @@ export default function Assistant() {
 
   return <Page>
     <Receipt open={rc} close={() => setRc(false)} />
-    <div className="head kai-head"><div><h1>Kai</h1><p>Peça do seu jeito: ela entende e faz.</p></div><div className="sp" />
-      <button className="btn ghost sm" aria-label="Dançar" onClick={() => kaiDo('dance')} title={`A Kai dança “${nomeDaMusica(data.settings.theme)}”, a música deste tema (dois cliques nela também)`}>💃<span className="kai-danca-t"> Dançar</span></button>
+    <div className="head kai-head"><div><h1>Kai</h1></div><div className="sp" />
       <AbasKai aba={aba} mudar={setAba} /></div>
     {aba === 'config' ? <div className="col-rola"><div className="ai-conf">
         <Brain />
@@ -137,7 +136,7 @@ export default function Assistant() {
               <Btn variant="sm primary" onClick={() => { upsertTask({ title: h.title, repeat: 'semanal', due: nextWd(h.weekday), start: nextWd(h.weekday), projectId: h.projectId, priority: 'media', status: 'todo', tags: ['rotina'] }); setSettings({ kaiDismissed: [...(data.settings.kaiDismissed ?? []), h.key], kaiXp: xp + 3 }); play('chime'); toast(`Pronto! “${h.title}” toda ${WDN[h.weekday]} 🔁`) }}>Sim, criar</Btn>
             </div></motion.div>)}</div>
         </Card>}
-        <Card title={`Nível ${lv.n} · ${lv.name}`} sub={`${xp} XP`}>
+        <Card title={`Nível ${lv.n} · ${lv.name}`} sub={<span title="Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5)">{xp} XP</span>}>
           <div className="kai-lv">
             <KaiFace size={64} mood="happy" level={xp} />
             <div style={{ flex: 1 }}>
@@ -145,9 +144,8 @@ export default function Assistant() {
               <small className="muted">{lv.next ? `Faltam ${lv.next.xp - xp} XP para ${lv.next.name} (ganha ${lv.next.item})` : 'Nível máximo! 🌟'}</small>
             </div>
           </div>
-          <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Ela ganha XP a cada conversa (+1), ação feita (+3) e frase aprendida (+5). A cada nível, ela põe um acessório novo sozinha.</div>
         </Card>
-        <Dobra titulo="🎀 Acessórios da Kai" sub={`${ligados.size} em uso · tudo livre`} {...dobra('itens')}>
+        <Dobra titulo="🎀 Acessórios" sub={ligados.size ? `${ligados.size} em uso` : ''} {...dobra('itens')}>
           <div className="row wrap" style={{ gap: 6, alignItems: 'center' }}><small className="muted" style={{ flex: '1 1 160px' }}>Toque para pôr ou tirar, em qualquer nível.</small>
             {ligados.size > 0 ? <button className="btn sm ghost" onClick={() => setSettings({ kaiItensOn: [], kaiItensOff: KAI_LEVELS.slice(1, lv.n).map(l => l.id) })}>Tirar todos</button>
               : lv.n > 1 && <button className="btn sm ghost" onClick={() => setSettings({ kaiItensOff: [] })}>Pôr os do nível</button>}</div>
@@ -156,7 +154,7 @@ export default function Assistant() {
             return <li key={l.id} className={on ? 'ok' : 'off'}><button aria-pressed={on} onClick={() => trocarItem(l.id, lv.n >= i + 2)}>
               <span aria-hidden>{l.icone}</span><b>{l.item[0].toUpperCase() + l.item.slice(1)}</b><small>nível {i + 2} · {!on ? 'pôr' : visiveis.has(l.id) ? 'em uso' : `trocado por ${novo?.item}`}</small></button></li> })}</ol>
         </Dobra>
-        <Dobra titulo="👗 Guarda-roupa da Kai" sub="roupas e fantasias · tudo livre" {...dobra('roupas')}>
+        <Dobra titulo="👗 Guarda-roupa" sub="" {...dobra('roupas')}>
           <div className="kai-ward">
             <button className={`kai-outfit ${!vestida ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: 'nenhuma' })}><span className="ko-face"><OutfitPreview o="nenhuma" /></span><small>Sem roupa</small></button>
             {season() && <button className={`kai-outfit ${vestida === season() ? 'on' : ''}`} onClick={() => setSettings({ kaiOutfit: season() })} title="Roupinha da estação — só nesta época!"><span className="ko-face"><OutfitPreview o={season()!} /></span><small>{OUTFITS[season()!]}</small><i>da estação ✨</i></button>}
@@ -177,16 +175,16 @@ export default function Assistant() {
             </div>)}
           </div></Fragment>)}
         </Dobra>
-        <Dobra titulo="🪄 Truques da Kai" sub={`${TRUQUES.length} truques mágicos · toque para ver`} {...dobra('truques')}>
+        <Dobra titulo="🪄 Truques" sub="" {...dobra('truques')}>
           <small className="muted">Ela também faz sozinha de vez em quando, ou quando você pede “faz um truque”.</small>
-          <div className="truques"><button className="loja-i" onClick={abrirCarta}><span className="loja-e">🎴</span><small>Carta do dia</small></button>{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => mostrar(t.id)}><span className="loja-e">{t.icone}</span><small>{t.nome}</small></button>)}</div>
+          <div className="truques"><button className="loja-i" onClick={() => kaiDo('dance')} title={`A música deste tema é “${nomeDaMusica(data.settings.theme)}” (dois cliques nela também)`}><span className="loja-e">💃</span><small>Dançar</small></button><button className="loja-i" onClick={abrirCarta}><span className="loja-e">🎴</span><small>Carta do dia</small></button>{TRUQUES.map(t => <button key={t.id} className="loja-i" onClick={() => mostrar(t.id)}><span className="loja-e">{t.icone}</span><small>{t.nome}</small></button>)}</div>
           <div className="loja-ct" style={{ marginTop: 14 }}><b>🤫 Truques secretos</b><small className="muted">{segredos.length} de {TOTAL_SEGREDOS}</small></div>
           <small className="muted">{segredos.includes(data.settings.theme) ? `Neste tema: “${segredoDoTema(data.settings.theme).nome}”. Troque de tema para achar outro.` : 'Cada tema esconde um. Segure a Kai por 2 segundos para descobrir o deste.'}</small>
           {segredos.includes(data.settings.theme) && <Btn variant="sm" onClick={() => mostrar('segredo')}>Ver de novo</Btn>}
           {segredos.length > 0 && <div className="segredos" role="list" aria-label="Segredos descobertos">{segredos.map(id => <span key={id} role="listitem" title={`${THEMES.find(t => t.id === id)?.name}: ${segredoDoTema(id).nome}`}>
             <svg width="24" height="24" viewBox="-13 -13 26 26" aria-hidden dangerouslySetInnerHTML={{ __html: simboloDoTema(id) }} /><small>{segredoDoTema(id).nome}</small></span>)}</div>}
         </Dobra>
-        <Dobra titulo="🛍️ Lojinha da Kai" sub="bichinhos, brilhos, sons e fundos · tudo livre" {...dobra('loja')}>
+        <Dobra titulo="🛍️ Lojinha" sub="" {...dobra('loja')}>
           {(Object.keys(NOMES_CAT) as CategoriaLoja[]).map(cat => { const emUso = itemEmUso(data, cat)?.id; return <div key={cat} className="loja-cat">
             <div className="loja-ct"><b>{NOMES_CAT[cat]}</b>{emUso && <button className="link" onClick={() => setSettings({ lojaUso: { ...data.settings.lojaUso, [cat]: undefined } })}>tirar</button>}</div>
             <div className="loja-g">{ITENS_LOJA.filter(i => i.cat === cat).map(i => <button key={i.id} className={`loja-i ${emUso === i.id ? 'on' : ''}`} aria-pressed={emUso === i.id} title={i.desc}
@@ -201,7 +199,7 @@ export default function Assistant() {
 
 /** Cartão que abre e fecha (a escolha fica salva). Fechado, o conteúdo nem é desenhado. */
 function Dobra({ titulo, sub, aberta, trocar, children }: { titulo: string; sub: string; aberta: boolean; trocar: () => void; children: ReactNode }) {
-  return <section className="card dobra"><button className="dobra-h" aria-expanded={aberta} onClick={trocar}><span><b>{titulo}</b><small>{sub}</small></span><i aria-hidden>›</i></button>{aberta && <div className="card-b">{children}</div>}</section>
+  return <section className="card dobra"><button className="dobra-h" aria-expanded={aberta} onClick={trocar}><span><b>{titulo}</b>{sub && <small>{sub}</small>}</span><i aria-hidden>›</i></button>{aberta && <div className="card-b">{children}</div>}</section>
 }
 
 /** Cérebro rodando dentro do app do PC: baixa uma vez do GitHub (ou usa um arquivo já no PC). */

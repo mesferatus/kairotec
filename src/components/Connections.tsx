@@ -5,6 +5,7 @@ import { useStore } from '../lib/store'
 import { Btn, Card, Icon } from './ui'
 import { isDesktop, syncOutlook, syncIcsUrl } from '../lib/integrations'
 import { MsAccount } from './MsAccount'
+import { msConnected } from '../lib/msgraph'
 import { pairCode, applyPairCode, syncConnected, pullSync } from '../lib/cloudsync'
 import { Ic } from './Ic'
 
@@ -17,8 +18,8 @@ const ago = (iso?: string) => {
 }
 
 /** Conexões: Outlook, celular (QR), Notion e opções do app de desktop. */
-/** parte: 'celular' = só o cartão do celular (fica em Sincronizar e nuvem); 'resto' = Outlook, Notion e app de desktop */
-export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
+/** parte: 'celular' = aparelhos (fica em Sincronizar e nuvem); 'resto' = calendários; 'app' = opções do app de PC (fica em Ajuda e app) */
+export function Connections({ parte }: { parte?: 'celular' | 'resto' | 'app' } = {}) {
   const { data, replaceAll, setSettings, toast } = useStore()
   const s = data.settings, desk = isDesktop()
   const [busy, setBusy] = useState<string | null>(null)
@@ -39,31 +40,28 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
   const icsEvents = data.events.filter(e => e.source === 'ics').length
 
   return <>
-    {parte !== 'celular' && <><Card title="Outlook" sub={desk ? (s.outlookAuto ? `automático · ${ago(s.lastOutlookSync)}` : '') : 'no app de desktop'}>
-      {desk ? <>
+    {parte === 'resto' && <>{desk && <Card title="Outlook" sub={s.outlookAuto ? `automático · ${ago(s.lastOutlookSync)}` : ''}>
         <div className="list-row"><span className="cx-ic"><Ic n="calendar" /></span><div style={{ flex: 1 }}><b>Agenda do Outlook deste computador</b>
-          <div className="muted" style={{ fontSize: 12 }}>Lê direto do Outlook instalado — sem senha e sem precisar da TI. Traz de 7 dias atrás até 90 dias à frente, incluindo reuniões que se repetem. {outlookEvents ? `${outlookEvents} compromissos sincronizados.` : ''}</div></div>
+          <div className="muted" style={{ fontSize: 12 }}>Lê o Outlook instalado, sem senha. {outlookEvents ? `${outlookEvents} compromissos sincronizados.` : ''}</div></div>
           <Btn variant="sm" disabled={busy === 'outlook'} onClick={outlookNow}>{busy === 'outlook' ? 'Lendo…' : 'Sincronizar agora'}</Btn></div>
         <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.outlookAuto} onChange={e => { setSettings({ outlookAuto: e.target.checked }); if (e.target.checked) outlookNow() }} />
-          <div style={{ flex: 1 }}><b>Sincronizar sozinho a cada 15 minutos</b><div className="muted" style={{ fontSize: 12 }}>As reuniões aparecem no Calendário, no "Seu dia" e nos lembretes. Você pode ligar cada uma a um projeto.</div></div></label>
-      </> : <div className="muted" style={{ fontSize: 13 }}>Automático só no app do PC. Aqui, use a assinatura de link abaixo ou importe um arquivo .ics.</div>}
-      <AgendaParaAssinar />
-      <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic"><Ic n="link" /></span><div style={{ flex: 1 }}><b>Assinar link de calendário (.ics)</b>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Para o "novo Outlook" ou Outlook na web: Configurações → Calendário → Calendários compartilhados → <i>Publicar um calendário</i> → copie o link ICS. Atualiza a cada 30 min. {icsEvents ? `${icsEvents} eventos.` : ''}</div>
-        <div className="row"><input className="input" placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics" value={ics} onChange={e => setIcs(e.target.value)} />
-          <Btn variant="sm" disabled={!ics.trim() || busy === 'ics'} onClick={() => run('ics', async () => { const r = await syncIcsUrl(data, ics); if (r.error) { toast(r.error); return } replaceAll({ ...r.data!, settings: { ...r.data!.settings, icsUrl: ics.trim() } }); toast(`${r.count} eventos do link`) })}>{busy === 'ics' ? '…' : 'Assinar'}</Btn>
-          {s.icsUrl && <Btn variant="sm ghost" onClick={() => { replaceAll({ ...data, events: data.events.filter(e => e.source !== 'ics'), settings: { ...s, icsUrl: undefined } }); setIcs(''); toast('Assinatura removida') }}>Remover</Btn>}
-        </div></div></div>
-      <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic"><Ic n="calendar-range" /></span><div style={{ flex: 1 }}><b>Google Agenda</b>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>No computador, abra calendar.google.com → <Ic n="settings" /> Configurações → clique na sua agenda (à esquerda) → role até <i>“Endereço secreto no formato iCal”</i> → copie e cole aqui. Atualiza a cada 30 min. {data.events.filter(e => e.source === 'google').length ? `${data.events.filter(e => e.source === 'google').length} eventos.` : ''}</div>
+          <div style={{ flex: 1 }}><b>Sincronizar sozinho a cada 15 minutos</b></div></label>
+    </Card>}
+      <details className="aj-mais" open={undefined}><summary><Ic n="calendar-range" /> Google Agenda{s.googleIcs ? <small className="muted">● ligada</small> : null}</summary><div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>No computador, abra calendar.google.com → <Ic n="settings" /> Configurações → clique na sua agenda (à esquerda) → role até <i>“Endereço secreto no formato iCal”</i> → copie e cole aqui. Atualiza a cada 30 min. {data.events.filter(e => e.source === 'google').length ? `${data.events.filter(e => e.source === 'google').length} eventos.` : ''}</div>
         <div className="row"><input className="input" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value={gIcs} onChange={e => setGIcs(e.target.value)} />
           <Btn variant="sm" disabled={!gIcs.trim() || busy === 'g'} onClick={() => run('g', async () => { const r = await syncIcsUrl(data, gIcs, 'google'); if (r.error) { toast(r.error); return } replaceAll({ ...r.data!, settings: { ...r.data!.settings, googleIcs: gIcs.trim() } }); toast(`Google Agenda: ${r.count} eventos ✓`) })}>{busy === 'g' ? '…' : 'Assinar'}</Btn>
           {s.googleIcs && <Btn variant="sm ghost" onClick={() => { replaceAll({ ...data, events: data.events.filter(e => e.source !== 'google'), settings: { ...s, googleIcs: undefined } }); setGIcs(''); toast('Google Agenda removida') }}>Remover</Btn>}
-        </div></div></div>
-    </Card>
-    <MsAccount /></>}
+        </div></details>
+      <details className="aj-mais" open={undefined}><summary><Ic n="link" /> Assinar link de calendário (.ics){s.icsUrl ? <small className="muted">● ligado</small> : null}</summary><div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Para o "novo Outlook" ou Outlook na web: Configurações → Calendário → Calendários compartilhados → <i>Publicar um calendário</i> → copie o link ICS. Atualiza a cada 30 min. {icsEvents ? `${icsEvents} eventos.` : ''}</div>
+        <div className="row"><input className="input" placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics" value={ics} onChange={e => setIcs(e.target.value)} />
+          <Btn variant="sm" disabled={!ics.trim() || busy === 'ics'} onClick={() => run('ics', async () => { const r = await syncIcsUrl(data, ics); if (r.error) { toast(r.error); return } replaceAll({ ...r.data!, settings: { ...r.data!.settings, icsUrl: ics.trim() } }); toast(`${r.count} eventos do link`) })}>{busy === 'ics' ? '…' : 'Assinar'}</Btn>
+          {s.icsUrl && <Btn variant="sm ghost" onClick={() => { replaceAll({ ...data, events: data.events.filter(e => e.source !== 'ics'), settings: { ...s, icsUrl: undefined } }); setIcs(''); toast('Assinatura removida') }}>Remover</Btn>}
+        </div></details>
+      <details className="aj-mais" open={undefined}><summary><Ic n="upload" /> Sua agenda como link para assinar</summary><AgendaParaAssinar /></details>
+      <details className="aj-mais"><summary><Ic n="calendar" /> Conta Microsoft (Outlook e OneDrive){msConnected() ? <small className="muted">● ligada</small> : null}</summary><MsAccount /></details>
+    </>}
 
-    {parte !== 'resto' && <Card title="Celular" sub={syncConnected() ? '● sincronização ligada' : ''}>
+    {parte === 'celular' && <Card title="Celular" sub={syncConnected() ? '● sincronização ligada' : ''}>
       {syncConnected() ? <>
         <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic"><Ic n="smartphone" /></span><div style={{ flex: 1 }}><b>Conectar o celular com um código</b>
           <div className="muted" style={{ fontSize: 12 }}>Gere o código, aponte a câmera do celular para o QR e toque no link: o Kairotec abre no celular já com tudo seu. Depois, no celular: menu → <i>Adicionar à tela inicial</i>.</div></div>
@@ -87,7 +85,7 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
         <a className="btn sm" href={APK_URL} target="_blank" rel="noreferrer">Baixar APK</a></div>
     </Card>}
 
-    {parte !== 'celular' && <>{desk && <Card title="App de desktop" sub={prefs.version ? `versão ${prefs.version}` : ''}>
+    {parte === 'app' && desk && <Card title="App do PC" sub={prefs.version ? `versão ${prefs.version}` : ''}>
       <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!prefs.startup} onChange={async e => setPrefs(await window.kairotecDesktop!.prefs({ startup: e.target.checked }))} />
         <div style={{ flex: 1 }}><b>Abrir junto com o Windows</b><div className="muted" style={{ fontSize: 12 }}>Inicia minimizado na bandeja, perto do relógio.</div></div></label>
       <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={prefs.tray !== false} onChange={async e => setPrefs(await window.kairotecDesktop!.prefs({ tray: e.target.checked }))} />
@@ -100,7 +98,6 @@ export function Connections({ parte }: { parte?: 'celular' | 'resto' } = {}) {
       <label className="list-row" style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!s.teclasMidia} onChange={e => setSettings({ teclasMidia: e.target.checked || undefined })} />
         <div style={{ flex: 1 }}><b>Teclas de mídia controlam o foco</b><div className="muted" style={{ fontSize: 12 }}><Ic n="play" />/<Ic n="pause" /> começa ou para o cronômetro na última tarefa em que você focou; <Ic n="square-stop" /> para. Enquanto ligado, essas teclas deixam de pausar a música dos outros apps.</div></div></label>
     </Card>}
-  </>}
   </>
 }
 
@@ -114,11 +111,11 @@ function AgendaParaAssinar() {
   // com o link ligado, atualiza o arquivo de hora em hora enquanto o app está aberto
   useEffect(() => { if (!ligado) return; const vai = () => void import('../lib/icsAssinar').then(m => m.publicarIcs(data)).catch(() => {}); const i = setInterval(vai, 36e5); return () => clearInterval(i) }, [ligado]) // eslint-disable-line react-hooks/exhaustive-deps
   const gerar = async () => { setOcupado(true); try { const m = await import('../lib/icsAssinar'); const l = await m.publicarIcs(data); if (!l) { toast('Ligue a sincronização com o GitHub primeiro (Ajustes → Sincronizar e nuvem)'); return } setLink(l); setLigado(true); try { await navigator.clipboard.writeText(l) } catch { /* mostra na tela */ } toast('📅 Link copiado: cole em “Adicionar calendário por URL” no celular ou no Outlook') } catch (e) { toast((e as Error).message) } finally { setOcupado(false) } }
-  return <div className="list-row" style={{ alignItems: 'flex-start' }}><span className="cx-ic"><Ic n="upload" /></span><div style={{ flex: 1 }}><b>Sua agenda como link para assinar</b>
-    <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Eventos e prazos do Kairotec num link .ics (só leitura) para o calendário do celular, Google Agenda ou Outlook. Fica num Gist secreto da sua conta e se atualiza sozinho com o app aberto.</div>
+  return <div>
+    <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Para ver seus eventos e prazos no calendário do celular, no Google Agenda ou no Outlook (só leitura).</div>
     {link && <input className="input" readOnly value={link} onFocus={e => e.target.select()} aria-label="Link da agenda" style={{ marginBottom: 6 }} />}
     <div className="row" style={{ gap: 6 }}><Btn variant="sm" disabled={ocupado || !syncConnected()} onClick={() => void gerar()}>{ocupado ? 'Gerando…' : ligado ? 'Atualizar e copiar link' : 'Criar link'}</Btn>
       {ligado && <Btn variant="sm ghost" onClick={() => void import('../lib/icsAssinar').then(m => { m.pararIcs(); setLigado(false); setLink(null); toast('Link da agenda desligado') })}>Desligar</Btn>}
       {!syncConnected() && <small className="muted">precisa da sincronização com o GitHub ligada</small>}</div>
-  </div></div>
+  </div>
 }

@@ -24,7 +24,7 @@ const nextWorkday = (d: Date) => { let x = addDays(d, 1); while (x.getDay() === 
 export function makeRoutines(store: RoutineApi): Routine[] {
   return [
     {
-      id: 'prazos', icon: '⏱', name: 'Vigia de prazos', desc: 'Lista o que está atrasado e sugere novas datas realistas. Você aceita ou não.',
+      id: 'prazos', icon: '⏱', name: 'Vigia de prazos', desc: 'Sugere novas datas para o que atrasou.',
       run: d => {
         const m = metrics(d)
         if (!m.overdue && !m.atRisk.length) return { text: 'Tudo em dia. Nenhuma entrega atrasada ou em risco.' }
@@ -39,7 +39,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'blocos', icon: '▦', name: 'Planejador de foco', desc: 'Reserva horários de foco na agenda para as tarefas com horas estimadas, nos buracos livres dos próximos dias.',
+      id: 'blocos', icon: '▦', name: 'Planejador de foco', desc: 'Reserva horários livres para as tarefas com horas estimadas.',
       run: d => {
         const open = d.tasks.filter(t => t.status !== 'done' && t.estimate).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9') || (b.priority === 'alta' ? 1 : 0) - (a.priority === 'alta' ? 1 : 0))
         const blocks: { t: Task; date: string; start: string; end: string }[] = []
@@ -70,7 +70,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'status', icon: '✎', name: 'Relatório semanal', desc: 'Escreve o resumo da semana (feito, em andamento, riscos) pronto para copiar e mandar ao gestor.',
+      id: 'status', icon: '✎', name: 'Relatório semanal', desc: 'Resumo pronto para mandar ao gestor.',
       run: d => {
         const ws = iso(startOfWeek(new Date(), d.settings.weekStart)), we = iso(addDays(new Date(ws + 'T12:00'), 7)), nx = iso(addDays(new Date(ws + 'T12:00'), 14))
         const m = metrics(d), P = (id?: string) => d.projects.find(p => p.id === id)?.name ?? 'Geral'
@@ -84,7 +84,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'faxina', icon: '✧', name: 'Faxina', desc: 'Acha tarefas paradas há muito tempo ou sem prazo, para você decidir o que fazer com elas.',
+      id: 'faxina', icon: '✧', name: 'Faxina', desc: 'Acha tarefas paradas ou sem prazo.',
       run: d => {
         const open = d.tasks.filter(t => t.status !== 'done')
         const noDue = open.filter(t => !t.due), noProj = open.filter(t => !t.projectId), noEst = open.filter(t => !t.estimate)
@@ -99,7 +99,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'fechamento', icon: '🌙', name: 'Fechamento do dia', desc: 'No fim do expediente: o que você fez hoje, o que ficou e o que puxar para amanhã. Guarda no Diário.',
+      id: 'fechamento', icon: '🌙', name: 'Fechamento do dia', desc: 'O que fez, o que ficou e o que vai para amanhã.',
       run: d => {
         const t = today(), amanha = iso(nextWorkday(new Date()))
         const feitas = d.tasks.filter(x => x.doneAt === t)
@@ -120,7 +120,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'reunioes', icon: '🗓', name: 'Preparar reuniões', desc: 'Lista as reuniões de amanhã e cria uma nota de pauta para cada uma, já com as tarefas do projeto ligadas.',
+      id: 'reunioes', icon: '🗓', name: 'Preparar reuniões', desc: 'Cria a pauta das reuniões de amanhã.',
       run: d => {
         const amanha = iso(nextWorkday(new Date()))
         const evs = eventsOn(d.events, amanha).filter(e => !e.title.startsWith('Foco: ')).sort((a, b) => a.start.localeCompare(b.start))
@@ -137,7 +137,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'prioridades', icon: '🎯', name: 'Prioridades da semana', desc: 'Escolhe as 5 entregas mais importantes da semana (prazo, prioridade e tamanho) e marca como prioridade alta.',
+      id: 'prioridades', icon: '🎯', name: 'Prioridades da semana', desc: 'Escolhe as 5 entregas mais importantes.',
       run: d => {
         const fim = iso(addDays(startOfWeek(new Date(), d.settings.weekStart), 7))
         const peso = (x: Task) => (x.due && x.due < fim ? 0 : 10) + ({ alta: 0, media: 3, baixa: 6 }[x.priority] ?? 3) + (x.due ? 0 : 4) + (x.status === 'doing' ? -2 : 0)
@@ -151,7 +151,7 @@ export function makeRoutines(store: RoutineApi): Routine[] {
       },
     },
     {
-      id: 'pausas', icon: '🧘', name: 'Pausas do dia', desc: 'Acha os buracos entre reuniões de hoje e sugere pausas curtas (água, alongar, almoço sem tela).',
+      id: 'pausas', icon: '🧘', name: 'Pausas do dia', desc: 'Sugere pausas curtas entre as reuniões.',
       run: d => {
         const t = today(), evs = eventsOn(d.events, t).map(e => [toMin(e.start), toMin(e.end)] as const).sort((a, b) => a[0] - b[0])
         const agora = new Date().getHours() * 60 + new Date().getMinutes()
