@@ -48,7 +48,7 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
     const tks = noDia(sel)
     return <Page>
       <div className="head"><div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1>{data.settings.feriadosDE && <HoraAlemanha />}</div>
-        {switcher}<div className="row" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn><MenuMais rotulo="Mais do calendário">{botaoFeitas}{mais}</MenuMais></div></div>
+        {switcher}<div className="row cal-nav" style={{ gap: 6, marginLeft: 'auto' }}><Btn variant="icon" onClick={() => go(-1)} aria-label="Mês anterior"><Icon n="left" /></Btn><Btn variant="icon" onClick={() => go(1)} aria-label="Próximo mês"><Icon n="right" /></Btn><MenuMais rotulo="Mais do calendário">{botaoFeitas}{mais}</MenuMais></div></div>
       <div className="card mcal">
         <div className="mcal-h">{order.map(i => <span key={i}>{WD[i][0]}</span>)}</div>
         <motion.div key={`${cur.y}-${cur.m}`} className="mcal-g" initial={{ opacity: 0, x: dir * 20 }} animate={{ opacity: 1, x: 0 }}>
@@ -71,7 +71,7 @@ export default function Planner({ switcher, mais, inicio }: { switcher?: ReactNo
   }
   return <Page wide>
     <div className="head">
-      <div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1><p>{data.settings.feriadosDE && <><HoraAlemanha /> · </>}Duplo clique cria evento</p></div>
+      <div><h1>{MONTHS[cur.m]} <span className="muted" style={{ fontWeight: 500 }}>{cur.y}</span></h1>{data.settings.feriadosDE && <p><HoraAlemanha /></p>}</div>
       <div className="sp" />
       {switcher}
       {show !== 'tudo' && <button className="chip on" title="Mostrar tudo de novo" onClick={() => setShow('tudo')}>só {show === 'tarefas' ? 'entregas' : 'eventos'} ✕</button>}

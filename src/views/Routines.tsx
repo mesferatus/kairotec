@@ -24,7 +24,7 @@ export default function Routines() {
   const setAg = (id: string, p: Partial<RotinaAgenda>) => store.setSettings({ rotinas: { ...data.settings.rotinas, [id]: { ...ag(id), ...p } } })
 
   return <Page>
-    <div className="head"><div><h1>Rotinas</h1><p>Aperte <b>Rodar</b> e veja o resultado aqui. Nada muda sem você confirmar.</p></div><div className="sp" /><AbasKai aba="rotinas" /></div>
+    <div className="head"><div><h1>Rotinas</h1><p>Nada muda sem você confirmar.</p></div><div className="sp" /><AbasKai aba="rotinas" /></div>
     <div className="routines">
       {routines.map((r, i) => <Card key={r.id} delay={i * .05}>
         <div className="agent" style={{ padding: 0 }}>
@@ -32,7 +32,7 @@ export default function Routines() {
           <div><b>{r.name}</b><div className="muted" style={{ fontSize: 13 }}>{r.desc}</div></div>
           <Btn variant="sm" onClick={() => setOut(o => ({ ...o, [r.id]: r.run(data) }))}><Icon n="play" s={12} /> Rodar</Btn>
         </div>
-        <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', fontSize: 13 }}>
+        <div className="row rot-ag" style={{ gap: 6, flexWrap: 'wrap', fontSize: 13 }}>
           <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={ag(r.id).on} onChange={e => setAg(r.id, { on: e.target.checked })} aria-label={`Rodar ${r.name} sozinha`} /> Rodar sozinha</label>
           {ag(r.id).on && <>
             <select className="input" style={{ width: 'auto', height: 30 }} value={String(ag(r.id).dia)} onChange={e => setAg(r.id, { dia: Number(e.target.value) })} aria-label="Dia">

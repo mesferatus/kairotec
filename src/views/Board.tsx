@@ -20,7 +20,6 @@ import { comIcones } from '../lib/comIcones'
 
 const COLS: Status[] = ['backlog', 'todo', 'doing', 'review', 'done']
 const CC: Record<Status, string> = { backlog: 'var(--c4)', todo: 'var(--faint)', doing: 'var(--info)', review: 'var(--warn)', done: 'var(--ok)' }
-const PR = { alta: 'var(--bad)', media: 'var(--warn)', baixa: 'var(--muted)' }
 
 export default function Board() {
   const t0 = useRef(performance.now()); useEffect(() => { medirAtePintar('Entregas', t0.current) }, [])
@@ -98,7 +97,6 @@ export default function Board() {
   const visiveis = ocultas ? tasks.filter(x => x.status !== 'done') : tasks
   const trocaFeitas = () => setSettings({ ocultarFeitas: !ocultas || undefined })
   const filtros = data.settings.filtrosSalvos ?? []
-  const campoNome = (id: string) => data.settings.camposTarefa?.find(c => c.id === id)?.nome
   // mapas prontos: evita procurar projeto e subtarefas em cada cartão (lista grande fica leve)
   const projMap = useMemo(() => new Map(data.projects.map(p => [p.id, p])), [data.projects])
   const filhosMap = useMemo(() => { const m = new Map<string, Task[]>(); for (const y of data.tasks) if (y.paiId) m.set(y.paiId, [...(m.get(y.paiId) ?? []), y]); return m }, [data.tasks])
@@ -127,7 +125,7 @@ export default function Board() {
   }
 
   return <Page wide>
-    <div className="head"><div><h1>Entregas</h1><p>{descanso ? <><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></> : view === 'quadro' ? 'Arraste entre as colunas' : view === 'linha' ? 'Início e prazo de cada uma' : 'Tudo o que falta entregar'}</p></div><div className="sp" />
+    <div className="head"><div><h1>Entregas</h1>{descanso && <p><Ic n="moon" /> Fim de expediente: as tarefas do trabalho estão escondidas · <button className="link" onClick={() => setVerTrabalho(true)}>mostrar</button></p>}</div><div className="sp" />
       <input className="input board-filtro" placeholder={mobile ? 'Filtrar' : 'Filtrar entregas'} aria-label="Filtrar entregas" title="Filtra por nome, pessoa ou área" value={q} onChange={e => setQ(e.target.value)} style={{ width: 170 }} />
       <select className="input board-proj" aria-label="Filtrar por projeto" value={pf} onChange={e => setPf(e.target.value)} style={{ width: 170 }}><option value="all">Todos os projetos</option><option value="entrada">Caixa de entrada{nEntrada ? ` (${nEntrada})` : ''}</option>{tres.length > 0 && <option value="semana">As 3 da semana</option>}
         <optgroup label="Áreas da vida">{AREAS_VIDA.map(a => <option key={a} value={'area:' + a}>{a}</option>)}</optgroup>
@@ -177,21 +175,16 @@ export default function Board() {
             <div className="body">
             <div className="t" style={{ textDecoration: s === 'done' ? 'line-through' : undefined, opacity: s === 'done' ? .65 : 1 }}>{x.estrela && <span title="Fixada no topo"><Ic n="pin" /> </span>}{x.estrelaDia === t && <span title="Uma das minhas 3 de hoje"><Ic n="star" /> </span>}{x.title}</div>
             <div className="meta">
+              {x.priority === 'alta' && s !== 'done' && <span className="prio-alta" role="img" aria-label="Prioridade alta" title="Prioridade alta"><Ic n="flag" /></span>}
               {proj(x.projectId) && <span className="chip"><span className="dot" style={{ background: proj(x.projectId)!.color }} /><span className="chip-n">{proj(x.projectId)!.name}</span></span>}
               <Due due={x.due} done={s === 'done'} hora={x.prazoHora} />
               {x.resp && <span className="chip" title="Responsável"><Ic n="user" /> {x.resp}</span>}
-              {x.area && <span className="chip" title="Área"><Ic n="tag" /> {x.area}</span>}
-              {x.tags?.filter(g => g && g !== 'rotina').slice(0, 3).map(g => <span key={g} className="chip etq" style={{ '--etq': corEtiqueta(g, data.settings.coresEtiquetas) } as React.CSSProperties}>{textoEtiqueta(g)}</span>)}
-              {Object.entries(x.campos ?? {}).filter(([k, v]) => v && campoNome(k)).slice(0, 2).map(([k, v]) => <span key={k} className="chip" title={campoNome(k)}>{campoNome(k)}: {v}</span>)}
+              {(() => { const gs = x.tags?.filter(g => g && g !== 'rotina') ?? []; return gs.length > 0 && <span className="chip etq" title={gs.map(textoEtiqueta).join(', ')} style={{ '--etq': corEtiqueta(gs[0], data.settings.coresEtiquetas) } as React.CSSProperties}>{textoEtiqueta(gs[0])}{gs.length > 1 ? ` +${gs.length - 1}` : ''}</span> })()}
               {x.repeat && <span title="Repete">↻</span>}
               {(() => { const f = filhosMap.get(x.id) ?? []; return f.length ? <span className="chip" title="Subtarefas">↳ {f.filter(y => y.status === 'done').length}/{f.length}</span> : null })()}
               {x.paiId && <span className="chip" title={`Subtarefa de ${data.tasks.find(y => y.id === x.paiId)?.title ?? ''}`}>↳</span>}
               {x.checklist?.length ? <span className="chip"><Ic n="square-check" /> {x.checklist.filter(c => c.done).length}/{x.checklist.length}</span> : null}
-              <span title={`Prioridade ${x.priority}`} style={{ color: PR[x.priority], fontWeight: 800 }}>{'▮'.repeat(x.priority === 'alta' ? 3 : x.priority === 'media' ? 2 : 1)}</span>
-              {x.estimate ? <span className="mono" style={{ marginLeft: 'auto' }}>{x.estimate}h</span> : null}
-              {s !== 'done' && <button className="play" title="Iniciar foco (pomodoro 25 min)" onClick={e => { e.stopPropagation(); startTimer(x.id); toast('Foco iniciado 🍅') }}><Ic n="play" /></button>}
             </div>
-            {x.checklist?.length ? <div className="ck-barra" role="progressbar" aria-label="Checklist" aria-valuemin={0} aria-valuemax={x.checklist.length} aria-valuenow={x.checklist.filter(c => c.done).length}><i style={{ width: `${Math.round(x.checklist.filter(c => c.done).length / x.checklist.length * 100)}%` }} /></div> : null}
           </div></div></motion.div>)}</AnimatePresence>{items.length > ate && <MaisCartoes key={ate} falta={items.length - ate} onVer={() => setQtd(q => ({ ...q, [s]: ate + PASSO }))} />}</div>}
       </div>
     })}</div> :

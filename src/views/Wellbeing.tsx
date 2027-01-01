@@ -53,7 +53,7 @@ export default function Wellbeing() {
   const add = (name: string, icon = '⭐') => { if (!name.trim()) return; replaceAll({ ...data, habitos: [...(data.habitos ?? []), { id: nid(), name: name.trim(), icon, days: [] }] }); setNovo(''); play('send') }
 
   return <Page>
-    <div className="head"><div><h1>Bem-estar</h1><p>Humor, hábitos e metas</p></div><div className="sp" />
+    <div className="head"><div><h1>Bem-estar</h1></div><div className="sp" />
       <button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:noite'))}><Ic n="moon" /> Rotina da noite</button><button className="btn sm ghost" onClick={() => window.dispatchEvent(new Event('kairotec:jogo'))}><Ic n="star" /> Pausa de 1 min</button></div>
     <div className="col-rola"><div className="wb">
       <Card title="Como você está hoje?" sub={`${WD[new Date().getDay()]}, ${fmt(t)}`}>
@@ -70,7 +70,7 @@ export default function Wellbeing() {
         <div className="wb-habits">{habitos.map(h => { const s = streak(h.days), done = h.days.includes(t)
           return <motion.div key={h.id} layout className={`wb-h ${done ? 'done' : ''}`}>
             <motion.button className="wb-check" whileTap={{ scale: .8 }} onClick={() => toggle(h.id, t)} aria-label={done ? 'Desmarcar' : 'Feito hoje'}>{comIcones(done ? '✓' : h.icon)}</motion.button>
-            <div className="wb-hn"><b>{h.name}</b><small className="muted">{comIcones(s ? `🔥 ${s} ${s === 1 ? 'dia' : 'dias'} seguidos` : 'comece hoje!')} · recorde {bestStreak(h.days)}</small></div>
+            <div className="wb-hn"><b>{h.name}</b><small className="muted">{comIcones(s ? `🔥 ${s} ${s === 1 ? 'dia' : 'dias'} seguidos` : 'comece hoje!')} {bestStreak(h.days) > s ? ` · recorde ${bestStreak(h.days)}` : ''}</small></div>
             <div className="wb-dots">{week.map(ds => <button key={ds} className={h.days.includes(ds) ? 'on' : ''} onClick={() => toggle(h.id, ds)} title={fmt(ds)} />)}</div>
             <button className="btn ghost icon sm" title="Arquivar" onClick={() => replaceAll({ ...data, habitos: (data.habitos ?? []).map(x => x.id === h.id ? { ...x, archived: true } : x) })}><Icon n="x" s={13} /></button>
           </motion.div> })}</div>
@@ -78,7 +78,7 @@ export default function Wellbeing() {
         {habitos.length < 3 && <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>{SUGG.filter(s => !habitos.some(h => h.name === s.name)).slice(0, 4).map(s => <button key={s.name} className="chip" onClick={() => add(s.name, s.icon)}>{comIcones(s.icon)} {s.name}</button>)}</div>}
       </Card>
 
-      <Card title="O que a Kai percebeu" sub="humor × entregas">
+      <Card title="O que a Kai percebeu">
         {!ins ? <div className="muted" style={{ fontSize: 13.5 }}>Registre o humor por pelo menos 5 dias e eu te conto como ele se relaciona com as suas entregas <Ic n="heart" /> ({(data.diario ?? []).length}/5)</div> :
           <div className="wb-ins"><KaiFace size={48} mood="happy" /><div>
             <div>Humor médio: <b>{MOODS[Math.round(ins.mediaHumor) - 1].e} {ins.mediaHumor.toFixed(1)}</b> em {ins.dias} dias.</div>

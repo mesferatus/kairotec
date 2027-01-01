@@ -57,7 +57,7 @@ export default function Diario() {
   const ws = data.settings.weekStart ?? 1, grade = monthGrid(mes.a, mes.m, ws)
 
   return <Page>
-    <div className="head"><div><h1>Diário</h1><p>Todos os seus dias num lugar só</p></div></div>
+    <div className="head"><div><h1>Diário</h1></div></div>
     <div className="di">
       <aside className="card di-lado">
         <div className="di-mes"><button className="btn ghost icon sm" aria-label="Mês anterior" onClick={() => muda(-1)}><Ic n="chevron-left" /></button>

@@ -36,7 +36,7 @@ export function Comments({ note, save, quem }: { note: Note; save: (p: Partial<N
   }, [])
   const add = () => { if (!txt.trim()) return; save({ comments: [...list, { id: Date.now().toString(36), text: txt.trim(), at: new Date().toISOString(), quem, ...(quote ? { quote } : {}) }] }); setTxt(''); setQuote('') }
   return <div className="comments">
-    <div className="side-sec" style={{ padding: '0 0 8px' }}>Comentários {list.length ? `· ${list.filter(c => !c.done).length} abertos` : ''}</div>
+    {list.length > 0 && <div className="side-sec" style={{ padding: '0 0 8px' }}>Comentários · {list.filter(c => !c.done).length} abertos</div>}
     <AnimatePresence initial={false}>{list.map(c => <motion.div key={c.id} layout className={`cmt ${c.done ? 'done' : ''}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
       <span className="cmt-a"><Ic n="message-circle" /></span><div style={{ flex: 1, minWidth: 0 }}>
         {c.quote && <button className="cmt-q" onClick={() => goToQuote(c.quote!)} title="Ir até o trecho">“{c.quote}”</button>}
@@ -48,6 +48,6 @@ export function Comments({ note, save, quem }: { note: Note; save: (p: Partial<N
       <button title="Excluir" onClick={() => save({ comments: list.filter(x => x.id !== c.id) })}>✕</button>
     </motion.div>)}</AnimatePresence>
     {quote && <div className="cmt-quote-new"><span>Comentando o trecho: “{quote.slice(0, 90)}{quote.length > 90 ? '…' : ''}”</span><button className="btn ghost icon sm" onClick={() => setQuote('')} aria-label="Sem trecho"><Icon n="x" s={12} /></button></div>}
-    <div className="row"><input className="input" placeholder={quote ? 'Seu comentário sobre o trecho… (Enter)' : 'Selecione um trecho do texto para comentar nele, ou escreva aqui… (Enter)'} value={txt} onChange={e => setTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} /></div>
+    <div className="row"><input className="input" aria-label="Comentar na página" title="Selecione um trecho do texto para comentar nele" placeholder={quote ? 'Seu comentário sobre o trecho… (Enter)' : 'Comentar…'} value={txt} onChange={e => setTxt(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} /></div>
   </div>
 }

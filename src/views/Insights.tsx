@@ -13,6 +13,7 @@ import { startOfWeek, iso } from '../lib/date'
 import { KpiPanel } from '../components/Extras'
 import { Card, Page, Seg, CountUp, Empty, plural } from '../components/ui'
 import { Ic } from '../components/Ic'
+import { MenuMais } from '../components/MenuMais'
 import { comIcones } from '../lib/comIcones'
 
 /** Painel de BI pessoal: horas, prazos, lead time e ritmo, por período. */
@@ -43,33 +44,34 @@ export default function Insights() {
   const best = r.weekday.reduce((a, b) => b.n > a.n ? b : a, r.weekday[0])
 
   return <Page>
-    <div className="head"><div><h1>Insights</h1><p>Como você entrega e onde vai seu tempo</p></div><div className="sp" />
+    <div className="head ins-head"><div><h1>Insights</h1></div><div className="sp" />
       <Seg value={days} onChange={setDays} options={[{ v: '7', l: '7 dias' }, { v: '30', l: '30 dias' }, { v: '90', l: '90 dias' }, { v: '365', l: '12 meses' }]} />
-      <button className={`btn sm ghost ${escolher ? 'on' : ''}`} title="Escolher quais gráficos aparecem" onClick={() => setEscolher(v => !v)}><Ic n="settings" />︎ Gráficos</button>
-      <details className="ins-baixar"><summary className="btn sm ghost"><Ic n="download" /> Relatórios</summary><div className="ins-baixar-m">
-      <button className="btn sm ghost" title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}><Ic n="download" /> PDF do mês</button>
-
-      <button className="btn sm ghost" title="Relatório do mês em Excel (com barras coloridas)" onClick={async () => { try { const { relatorioMesExcel } = await import('../lib/excel'); const b = await relatorioMesExcel(data); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-mes-${iso(new Date()).slice(0, 7)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('📗 Excel do mês baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Excel</button>
-      <button className="btn sm ghost" title="Horas por tarefa, projeto e cliente (etiqueta cliente:Nome), em Excel, para apontamento" onClick={async () => { try { const { relatorioHorasExcel } = await import('../lib/excel'); const b = await relatorioHorasExcel(data, Number(days)); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-horas-${iso(new Date())}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('⏱️ Horas baixadas em Excel') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Horas</button>
-      <button className="btn sm ghost" title="Retrospectiva do ano: seu ano em números" onClick={() => printMd(`Meu ${new Date().getFullYear()} em números`, anoEmNumeros(data))}><Ic n="party-popper" /> Meu ano</button>
-      <button className="btn sm ghost" title="Baixar o painel como apresentação PowerPoint" onClick={async () => { toast('Montando a apresentação…'); try { await exportarPptx(data, Number(days)); toast('📊 PowerPoint baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> PowerPoint</button>
-      </div></details></div>
+      <MenuMais rotulo="Mais de Insights">
+        <button onClick={() => setEscolher(v => !v)}><Ic n="settings" /> Escolher gráficos</button>
+        <button onClick={definirMeta}><Ic n="target" /> Meta do mês</button>
+        <button onClick={definirMetaFoco}><Ic n="target" /> Meta de foco da semana</button>
+      <button title="Relatório do mês em PDF" onClick={() => printMonthReport(data)}><Ic n="download" /> Mês em PDF</button>
+      <button title="Relatório do mês em Excel (com barras coloridas)" onClick={async () => { try { const { relatorioMesExcel } = await import('../lib/excel'); const b = await relatorioMesExcel(data); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-mes-${iso(new Date()).slice(0, 7)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('📗 Excel do mês baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Mês em Excel</button>
+      <button title="Horas por tarefa, projeto e cliente (etiqueta cliente:Nome), em Excel, para apontamento" onClick={async () => { try { const { relatorioHorasExcel } = await import('../lib/excel'); const b = await relatorioHorasExcel(data, Number(days)); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kairotec-horas-${iso(new Date())}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('⏱️ Horas baixadas em Excel') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> Horas</button>
+      <button title="Retrospectiva do ano: seu ano em números" onClick={() => printMd(`Meu ${new Date().getFullYear()} em números`, anoEmNumeros(data))}><Ic n="party-popper" /> Meu ano</button>
+      <button title="Baixar o painel como apresentação PowerPoint" onClick={async () => { toast('Montando a apresentação…'); try { await exportarPptx(data, Number(days)); toast('📊 PowerPoint baixado') } catch (e) { toast(`Não consegui gerar: ${(e as Error).message}`) } }}><Ic n="download" /> PowerPoint</button>
+      </MenuMais></div>
     {escolher && <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>{CARTOES.map(([k, l]) => <button key={k} className={`chip ${ve(k) ? 'on' : ''}`} onClick={() => setSettings({ insightsOcultos: ve(k) ? [...ocultos, k] : ocultos.filter(x => x !== k) })}>{comIcones(ve(k) ? '✓ ' : '')}{l}</button>)}</div>}
     <div className="ins">
       {ve('kpis') && <div className="kpis ins-k" tabIndex={0} aria-label="Indicadores">
         {[
-          { l: 'Entregas', v: r.done, s: 'concluídas no período', d: dl(r.done, prev.done) },
-          { l: 'No prazo', v: r.onTimeRate, suf: '%', s: r.onTimeRate === null ? 'sem prazos no período' : 'das que tinham prazo', c: r.onTimeRate !== null && r.onTimeRate < 70 ? 'var(--warn)' : 'var(--ok)', d: dl(r.onTimeRate, prev.onTimeRate) },
+          { l: 'Entregas', v: r.done, s: 'concluídas', d: dl(r.done, prev.done) },
+          { l: 'No prazo', v: r.onTimeRate, suf: '%', s: r.onTimeRate === null ? 'sem prazos' : 'das que tinham prazo', c: r.onTimeRate !== null && r.onTimeRate < 70 ? 'var(--warn)' : 'var(--ok)', d: dl(r.onTimeRate, prev.onTimeRate) },
           { l: 'Lead time', v: r.avgLead, suf: 'd', s: 'da criação à entrega', d: dl(r.avgLead, prev.avgLead, true) },
-          { l: 'Foco', v: r.hours, suf: 'h', s: 'registradas no cronômetro', d: dl(r.hours, prev.hours) },
+          { l: 'Foco', v: r.hours, suf: 'h', s: 'no cronômetro', d: dl(r.hours, prev.hours) },
           { l: 'Reuniões', v: r.meetingH, suf: 'h', s: 'na agenda', d: dl(r.meetingH, prev.meetingH, true) },
         ].map((k, i) => <Card key={k.l} className="kpi" delay={i * .04}><div className="l">{k.l}</div>
           <div className="v" style={{ color: k.c }}>{k.v === null ? '—' : <CountUp value={k.v} suffix={k.suf ?? ''} />}</div><div className="s">{k.s}{k.d && <> · {k.d} <span className="muted">{days === '7' ? 'vs semana anterior' : 'vs período anterior'}</span></>}</div>
-          {k.l === 'No prazo' && <button className="meta-mes" onClick={definirMeta} title="Definir a meta do mês">
-            {mm ? <><span className="bar"><i style={{ width: `${Math.min(100, (mm.pct ?? 0) / meta! * 100)}%`, background: mm.bateu ? 'var(--ok)' : 'var(--accent)' }} /></span><small>{comIcones(mm.pct === null ? `meta ${meta}% · sem entregas com prazo no mês` : `mês: ${mm.pct}% de ${meta}%${mm.bateu ? ' 🎯' : ''}`)}</small></> : <small><Ic n="target" /> definir meta do mês</small>}
+          {k.l === 'No prazo' && mm && <button className="meta-mes" onClick={definirMeta} title="Definir a meta do mês">
+            {<><span className="bar"><i style={{ width: `${Math.min(100, (mm.pct ?? 0) / meta! * 100)}%`, background: mm.bateu ? 'var(--ok)' : 'var(--accent)' }} /></span><small>{comIcones(mm.pct === null ? `meta ${meta}% · sem entregas com prazo no mês` : `mês: ${mm.pct}% de ${meta}%${mm.bateu ? ' 🎯' : ''}`)}</small></>}
           </button>}
-          {k.l === 'Foco' && <button className="meta-mes" onClick={definirMetaFoco} title="Definir a meta de foco da semana">
-            {metaFoco ? <><span className="bar"><i style={{ width: `${Math.min(100, focoSemana / metaFoco * 100)}%`, background: focoSemana >= metaFoco ? 'var(--ok)' : 'var(--accent)' }} /></span><small>semana: {focoSemana}h de {metaFoco}h{comIcones(focoSemana >= metaFoco ? ' 🎯' : '')}</small></> : <small><Ic n="target" /> meta de foco semanal</small>}
+          {k.l === 'Foco' && !!metaFoco && <button className="meta-mes" onClick={definirMetaFoco} title="Definir a meta de foco da semana">
+            {<><span className="bar"><i style={{ width: `${Math.min(100, focoSemana / metaFoco * 100)}%`, background: focoSemana >= metaFoco ? 'var(--ok)' : 'var(--accent)' }} /></span><small>semana: {focoSemana}h de {metaFoco}h{comIcones(focoSemana >= metaFoco ? ' 🎯' : '')}</small></>}
           </button>}</Card>)}
       </div>}
 
@@ -85,7 +87,7 @@ export default function Insights() {
         <div className="row" style={{ gap: 14, fontSize: 12, marginTop: 8 }}><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--accent)' }} />entregas</span><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--c4)' }} />horas de foco</span><span className="row" style={{ gap: 6 }}><span className="ins-late" style={{ position: 'static' }}>n</span>com atraso</span></div>
       </Card>}
 
-      {ve('projeto') && <Card title="Por projeto" sub={<><Explica f={() => explicaProjetos(r)} /> · {mam ? `${mam.mes} × ${mam.mesAnt} · ` : ''}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
+      {ve('projeto') && <Card title="Por projeto" sub={<><Explica f={() => explicaProjetos(r)} /> {mam ? `${mam.mes} × ${mam.mesAnt} · ` : ''}<button className="link-btn" onClick={() => setMesVer(v => !v)}>{mam ? '◂ período' : 'mês a mês ▸'}</button></>} delay={.14}>
         {mam ? <div className="scroll" tabIndex={0} style={{ height: '100%' }}>
           <div className="mam-tot"><span><b>{mam.total.agora.h}h</b> de foco {dl(mam.total.agora.h, mam.total.antes.h)}</span><span><b>{mam.total.agora.n}</b> {mam.total.agora.n === 1 ? 'entrega' : 'entregas'} {dl(mam.total.agora.n, mam.total.antes.n)}</span><small className="muted">em {mam.mesAnt}: {mam.total.antes.h}h · {mam.total.antes.n}</small></div>
           {!mam.linhas.length && <Empty icon="board" text="Sem horas nem entregas nestes dois meses" />}
@@ -98,14 +100,14 @@ export default function Insights() {
           {!r.byProject.length && <Empty icon="board" text="Sem dados no período" />}
           {r.byProject.map((p, i) => <div key={p.name} className="ins-p">
             <div className="row" style={{ fontSize: 14 }}><span className="dot" style={{ background: p.color }} /><b style={{ fontWeight: 600, flex: 1 }}>{p.name}</b>
-              <span className="chip">{plural(p.done, 'entrega', 'entregas')}</span>{p.onTime !== null && <span className="chip" style={{ color: p.onTime < 70 ? 'var(--warn)' : 'var(--ok)' }}>{p.onTime}% no prazo</span>}{p.lead !== null && <span className="chip">{p.lead}d</span>}</div>
+              <small className="muted">{plural(p.done, 'entrega', 'entregas')}{p.onTime !== null && <> · <span style={{ color: p.onTime < 70 ? 'var(--warn)' : 'var(--ok)' }}>{p.onTime}% no prazo</span></>}</small></div>
             <div className="bar" style={{ marginTop: 6 }}><motion.i style={{ background: p.color }} initial={{ width: 0 }} animate={{ width: `${(p.hours / maxH) * 100}%` }} transition={{ delay: .2 + i * .05, duration: .7 }} /></div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{p.hours}h de foco{p.est ? ` · ${p.est}h estimadas em aberto` : ''}</div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{p.hours}h de foco{p.est ? ` · ${p.est}h em aberto` : ''}{p.lead !== null ? ` · ${p.lead}d da criação à entrega` : ''}</div>
           </div>)}
         </div>}
       </Card>}
 
-      {ve('dias') && <Card title="Seus dias mais produtivos" sub={<><Explica f={() => explicaDias(r, heat, [...FAIXAS])} /> · {!calor && best.n ? `pico: ${best.day} · ` : ''}<button className="link-btn" onClick={() => setCalorModo(c => c === 'dia' ? 'entregas' : c === 'entregas' ? 'foco' : 'dia')}>{calorModo === 'dia' ? 'entregas por hora ▸' : calorModo === 'entregas' ? 'foco por hora ▸' : '◂ por dia'}</button></>} delay={.18}>
+      {ve('dias') && <Card title="Seus dias mais produtivos" sub={<><Explica f={() => explicaDias(r, heat, [...FAIXAS])} /> {!calor && best.n ? `pico: ${best.day} · ` : ''}<button className="link-btn" onClick={() => setCalorModo(c => c === 'dia' ? 'entregas' : c === 'entregas' ? 'foco' : 'dia')}>{calorModo === 'dia' ? 'entregas por hora ▸' : calorModo === 'entregas' ? 'foco por hora ▸' : '◂ por dia'}</button></>} delay={.18}>
         {calor ? <div className="heat" role="table" aria-label={calorModo === 'foco' ? 'Horas de foco por dia e hora' : 'Entregas por dia e hora'}>
           <span />{FAIXAS.map(f => <small key={f}>{f}</small>)}
           {[1, 2, 3, 4, 5, 6, 0].map(di => <Fragment key={di}><small>{r.weekday[di].day}</small>{heat[di].map((n, hi) => <i key={di + '-' + hi} title={`${r.weekday[di].day} ${FAIXAS[hi]}: ${n}`} style={{ background: n ? `color-mix(in srgb, var(--accent) ${20 + n / maxHeat * 80}%, var(--hover))` : 'var(--hover)' }} />)}</Fragment>)}
@@ -122,5 +124,5 @@ export default function Insights() {
 /** 💬 A Kai explica o gráfico numa frase (aparece no aviso e é lida em voz alta se a voz estiver ligada). */
 function Explica({ f }: { f: () => string }) {
   const { toast } = useStore()
-  return <button className="link-btn" title="A Kai explica este gráfico" onClick={() => toast('💬 ' + f())}><Ic n="message-circle" /> Explicar</button>
+  return <button className="link-btn" title="A Kai explica este gráfico" aria-label="Explicar" onClick={() => toast('💬 ' + f())}><Ic n="message-circle" /></button>
 }

@@ -45,7 +45,7 @@ test('celular: botões do cartão com área de toque de pelo menos 40 px e filtr
   test.skip(!isMobile, 'só no celular')
   await page.setViewportSize({ width: 360, height: 740 })
   await abrir(page, base(hoje, [T('a', 'Uma tarefa')]), 'entregas')
-  for (const nome of ['Concluir', 'Iniciar foco (pomodoro 25 min)']) {
+  for (const nome of ['Concluir']) {
     const b = page.locator('.tcard').getByRole('button', { name: nome }), r = (await b.boundingBox())!
     const ok = await b.evaluate((el, [x, y]) => [[-19, 0], [19, 0], [0, -19], [0, 19]].every(([a, c]) => el.contains(document.elementFromPoint(x + a, y + c))), [r.x + r.width / 2, r.y + r.height / 2])
     expect(ok, nome).toBe(true)
